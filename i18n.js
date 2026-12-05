@@ -8,6 +8,25 @@
   // App text. Key = the English text. {0}, {1} = values filled in.
   var UI = {
     ko: {
+      '+ Add cardio': '+ 유산소 추가',
+      'Keep both': '둘 다 유지', 'Replace': '바꾸기', 'Skip': '건너뛰기',
+      'You already have one for this date ({0}). Save this one too?': '이 날짜에 이미 기록이 있어요 ({0}). 이것도 저장할까요?',
+      'The saved one is deleted and this one is saved instead.': '저장된 기록은 삭제되고 이것으로 바뀌어요.',
+      'Listed twice. It will be skipped.': '두 번 들어 있어요. 건너뛸게요.', 'Looks right': '맞아요',
+      '“{0}” was saved as part of {1}. Does this look right?': '“{0}”을(를) {1}에 포함했어요. 맞나요?',
+      'Make “{0}” its own exercise': '“{0}” 따로 운동으로', '“{0}” is a very short name. Is that the exercise?': '“{0}”는 아주 짧은 이름이에요. 이 운동이 맞나요?',
+      'Some numbers look unusual. Check the highlighted ones.': '이상해 보이는 숫자가 있어요. 표시된 칸을 확인하세요.',
+      '1 thing to check below (⚠).': '아래 확인할 것 1개 (⚠).', '{0} things to check below (⚠).': '아래 확인할 것 {0}개 (⚠).',
+      'These lines were not read. Tap Edit text to fix them, or ignore them.': '이 줄들은 읽지 못했어요. 텍스트 수정을 눌러 고치거나 무시하세요.',
+      '1 thing still looks odd. Import anyway?': '아직 확인 안 한 것이 1개 있어요. 그래도 가져올까요?',
+      '{0} things still look odd. Import anyway?': '아직 확인 안 한 것이 {0}개 있어요. 그래도 가져올까요?',
+      'Delete': '삭제', 'Keep': '유지', 'Undo': '되돌리기', 'Workout deleted': '운동이 삭제됐어요',
+      'Looks like a duplicate': '중복된 기록 같아요',
+      'Delete all workouts': '모든 운동 삭제', 'Delete all {0} workouts': '운동 {0}개 모두 삭제',
+      'All workouts deleted': '모든 운동이 삭제됐어요', 'Type DELETE to confirm': '확인하려면 DELETE를 입력하세요',
+      'This removes all {0} workouts from this phone and your cloud account. It can\'t be undone.': '이 휴대폰과 클라우드 계정에서 운동 {0}개가 모두 삭제돼요. 되돌릴 수 없어요.',
+      'This removes all {0} workouts from this phone. It can\'t be undone.': '이 휴대폰에서 운동 {0}개가 모두 삭제돼요. 되돌릴 수 없어요.',
+      'Save a backup first so you can bring them back later.': '나중에 되살릴 수 있도록 먼저 백업을 저장하세요.',
       'Upper body': '상체', 'Lower body': '하체', 'Core': '코어',
       'Upper': '상체', 'Lower': '하체',
       'Black': '블랙', 'Charcoal': '차콜', 'Midnight': '미드나잇',
@@ -87,6 +106,25 @@
       'Sign in': '로그인',
     },
     es: {
+      '+ Add cardio': '+ Añadir cardio',
+      'Keep both': 'Guardar ambos', 'Replace': 'Reemplazar', 'Skip': 'Omitir',
+      'You already have one for this date ({0}). Save this one too?': 'Ya tienes uno en esta fecha ({0}). ¿Guardar este también?',
+      'The saved one is deleted and this one is saved instead.': 'Se borra el guardado y se guarda este en su lugar.',
+      'Listed twice. It will be skipped.': 'Aparece dos veces. Se omitirá.', 'Looks right': 'Está bien',
+      '“{0}” was saved as part of {1}. Does this look right?': '“{0}” se guardó como parte de {1}. ¿Está bien?',
+      'Make “{0}” its own exercise': 'Hacer “{0}” un ejercicio aparte', '“{0}” is a very short name. Is that the exercise?': '“{0}” es un nombre muy corto. ¿Es ese el ejercicio?',
+      'Some numbers look unusual. Check the highlighted ones.': 'Algunos números parecen raros. Revisa los marcados.',
+      '1 thing to check below (⚠).': '1 cosa para revisar abajo (⚠).', '{0} things to check below (⚠).': '{0} cosas para revisar abajo (⚠).',
+      'These lines were not read. Tap Edit text to fix them, or ignore them.': 'Estas líneas no se leyeron. Toca Editar texto para arreglarlas, o ignóralas.',
+      '1 thing still looks odd. Import anyway?': 'Aún queda 1 cosa rara. ¿Importar de todos modos?',
+      '{0} things still look odd. Import anyway?': 'Aún quedan {0} cosas raras. ¿Importar de todos modos?',
+      'Delete': 'Borrar', 'Keep': 'Mantener', 'Undo': 'Deshacer', 'Workout deleted': 'Entrenamiento borrado',
+      'Looks like a duplicate': 'Parece repetido',
+      'Delete all workouts': 'Borrar todos los entrenamientos', 'Delete all {0} workouts': 'Borrar los {0} entrenamientos',
+      'All workouts deleted': 'Todos los entrenamientos borrados', 'Type DELETE to confirm': 'Escribe DELETE para confirmar',
+      'This removes all {0} workouts from this phone and your cloud account. It can\'t be undone.': 'Esto borra los {0} entrenamientos de este teléfono y de tu cuenta en la nube. No se puede deshacer.',
+      'This removes all {0} workouts from this phone. It can\'t be undone.': 'Esto borra los {0} entrenamientos de este teléfono. No se puede deshacer.',
+      'Save a backup first so you can bring them back later.': 'Guarda una copia primero para poder recuperarlos después.',
       'Upper body': 'Tren superior', 'Lower body': 'Tren inferior', 'Core': 'Core',
       'Upper': 'Superior', 'Lower': 'Inferior',
       'Black': 'Negro', 'Charcoal': 'Carbón', 'Midnight': 'Medianoche',
@@ -211,7 +249,9 @@
     'Side plank': ['사이드 플랭크', 'Plancha lateral'],
     'Bird dog': ['버드독', 'Bird dog'],
     'Reverse crunch': ['리버스 크런치', 'Crunch inverso'],
-    'Stairmaster': ['천국의 계단', 'Escaladora']
+    'Stairmaster': ['천국의 계단', 'Escaladora'],
+    'Treadmill': ['러닝머신', 'Cinta de correr'], 'Incline walk': ['인클라인 걷기', 'Caminata inclinada'],
+    'Bike': ['실내 자전거', 'Bicicleta'], 'Elliptical': ['일립티컬', 'Elíptica'], 'Rowing machine': ['로잉 머신', 'Remo']
   };
 
   // Goals: id -> { ko: [name, note], es: [name, note] }
