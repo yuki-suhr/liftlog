@@ -1,4 +1,5 @@
-// LiftLog: a tiny gym tracker. All data stays on this phone (localStorage).
+// LiftLog: a tiny gym tracker. Data lives on this phone (localStorage) and,
+// if you sign in, is also saved to your own cloud account (see cloud section).
 (function () {
   'use strict';
 
@@ -123,7 +124,29 @@
     return { unit: 'lb', workouts: [] };
   }
   var db = load();
-  function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
+  function save() { stamp(); store(); queueSync(); }
+  function store() { localStorage.setItem(KEY, JSON.stringify(db)); }
+
+  // Remember when each workout (and the settings) last changed, so two
+  // devices can be merged without losing anything: the newest edit wins.
+  var snap = {}, snapSettings = '';
+  function bare(w) { return JSON.stringify(w, function (k, v) { return k === 'updated' ? undefined : v; }); }
+  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.queued || {}, db.colors || {}, db.theme || '', db.lang || '']); }
+  function resetSnap() {
+    snap = {};
+    db.workouts.forEach(function (w) { snap[w.id] = bare(w); });
+    snapSettings = settingsJSON();
+  }
+  function stamp() {
+    var now = Date.now();
+    db.workouts.forEach(function (w) {
+      var c = bare(w);
+      if (snap[w.id] !== c) { w.updated = now; snap[w.id] = c; }
+    });
+    var st = settingsJSON();
+    if (st !== snapSettings) { db.settingsUpdated = now; snapSettings = st; }
+  }
+  resetSnap();
 
   function today() {
     var d = new Date();
@@ -280,7 +303,17 @@
       el('button', { text: '🌐 ' + langName(lang), 'aria-label': tr('Language'), on: { click: function () { location.hash = '#language'; } } }),
       file
     ]));
-    app.appendChild(el('p', { class: 'hint', text: tr('Your data is saved on this phone only.') }));
+    if (cloudOn()) {
+      app.appendChild(el('button', { class: 'row cloud-row', on: { click: function () { location.hash = '#account'; } } }, [
+        el('div', { class: 'grow' }, [
+          el('div', { text: tr('Cloud saving') }),
+          el('div', { class: 'sub', text: user ? tr('On · {0}', user.email || '') : tr('Off · sign in to keep your data safe') })
+        ]),
+        el('span', { class: 'dot' + (user ? ' on' : '') })
+      ]));
+    } else {
+      app.appendChild(el('p', { class: 'hint', text: tr('Your data is saved on this phone only.') }));
+    }
   }
 
   function backup() {
@@ -343,7 +376,8 @@
 
     app.appendChild(el('button', { class: 'danger', text: tr('Delete this workout'), on: { click: function () {
       if (!confirm(tr('Delete this workout?'))) return;
-      db.workouts = db.workouts.filter(function (x) { return x.id !== w.id; }); save();
+      db.workouts = db.workouts.filter(function (x) { return x.id !== w.id; });
+      db.deleted = db.deleted || {}; db.deleted[w.id] = Date.now(); save();
       location.hash = '';
     } } }));
   }
@@ -633,6 +667,210 @@
     if (picked.length) app.appendChild(el('p', { class: 'hint', text: tr('Added exercises show up in your next workout of that day. Remove any you don’t like with ×.') }));
   }
 
+  // ---------- cloud saving (optional) ----------
+  // Uses Supabase (free). Each person's data is one row that only they can
+  // read or write (row-level security). The key in config.js is public on purpose.
+  var CLOUD = window.LIFTLOG_CLOUD || {};
+  var SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
+  var sb = null, user = null;
+  var sync$ = { busy: false, again: false, timer: null, at: 0, err: '' };
+  function cloudOn() { return !!(CLOUD.url && CLOUD.key); }
+
+  function ver(w) { return w.updated || w.created || 0; }
+  // Combine two copies of the data. Nothing is dropped unless it was deleted
+  // after its last edit. Local objects are kept when they are as new or newer.
+  function merge(a, b) {
+    var out = { workouts: [], deleted: {} };
+    [a.deleted || {}, b.deleted || {}].forEach(function (d) {
+      for (var k in d) out.deleted[k] = Math.max(out.deleted[k] || 0, d[k]);
+    });
+    var map = {}, order = [];
+    a.workouts.concat(b.workouts || []).forEach(function (w) {
+      if (!map[w.id]) order.push(w.id);
+      if (!map[w.id] || ver(w) > ver(map[w.id])) map[w.id] = w;
+    });
+    order.forEach(function (id) {
+      if (!(out.deleted[id] >= ver(map[id]))) out.workouts.push(map[id]);
+    });
+    var s = (a.settingsUpdated || 0) >= (b.settingsUpdated || 0) ? a : b;
+    out.unit = s.unit || a.unit || 'lb';
+    if (s.goals) out.goals = s.goals;
+    if (s.queued) out.queued = s.queued;
+    if (s.colors) out.colors = s.colors;
+    if (s.theme) out.theme = s.theme;
+    if (s.lang) out.lang = s.lang;
+    out.settingsUpdated = s.settingsUpdated || 0;
+    return out;
+  }
+
+  function startCloud() {
+    if (!cloudOn()) return;
+    var tag = document.createElement('script');
+    tag.src = SB_LIB;
+    tag.onload = function () {
+      sb = window.supabase.createClient(CLOUD.url, CLOUD.key, { auth: { flowType: 'implicit' } });
+      refresh(true);
+      sb.auth.onAuthStateChange(function (ev, session) {
+        var was = user && user.id;
+        if (ev === 'PASSWORD_RECOVERY') {
+          acct.recover = true; acct.msg = '';
+          setTimeout(function () { location.hash = '#account'; refresh(true); }, 0);
+        }
+        user = session ? session.user : null;
+        if (user && user.id !== was) { acct.msg = ''; setTimeout(sync, 0); }
+        if (!user && was) setTimeout(refresh, 0);
+      });
+    };
+    tag.onerror = function () { sync$.err = tr('Offline. Your data is safe on this phone.'); refresh(true); };
+    document.head.appendChild(tag);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
+    window.addEventListener('online', function () { sync(); });
+  }
+
+  function queueSync() {
+    if (!user) return;
+    clearTimeout(sync$.timer);
+    sync$.timer = setTimeout(sync, 1500);
+  }
+
+  function sync() {
+    if (!sb || !user) return;
+    if (sync$.busy) { sync$.again = true; return; }
+    sync$.busy = true; sync$.err = ''; refresh(true);
+    var uidNow = user.id;
+    var before = JSON.stringify(db);
+    sb.from('liftlog').select('data').eq('user_id', uidNow).maybeSingle().then(function (r) {
+      if (r.error) throw r.error;
+      var remote = r.data && r.data.data;
+      stamp();
+      db = merge(db, remote && Array.isArray(remote.workouts) ? remote : { workouts: [] });
+      resetSnap(); store();
+      var after = JSON.stringify(db);
+      if (after !== before) refresh();
+      if (remote && JSON.stringify(remote) === after) return null;
+      return sb.from('liftlog').upsert({ user_id: uidNow, data: db, updated_at: new Date().toISOString() })
+        .then(function (u) { if (u.error) throw u.error; });
+    }).then(function () {
+      sync$.at = Date.now();
+    }).catch(function (e) {
+      sync$.err = navigator.onLine === false ? tr('Offline. Will save to the cloud when you’re back online.')
+        : tr('Couldn’t reach the cloud ({0}). Your data is safe on this phone.', (e && e.message) || e);
+    }).then(function () {
+      sync$.busy = false;
+      refresh(true);
+      if (sync$.again) { sync$.again = false; sync(); }
+    });
+  }
+
+  // Re-draw after cloud changes, but never while you're typing.
+  function refresh(statusOnly) {
+    unitBtn.textContent = db.unit;
+    applyColors(); setLang();
+    if (location.hash === '#account') { renderAccount(); return; }
+    if (statusOnly) return;
+    var a = document.activeElement;
+    if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+    var y = window.scrollY; route(); window.scrollTo(0, y);
+  }
+
+  var acct = { email: '', msg: '', ok: false, busy: false, recover: false };
+  function renderAccount() {
+    titleEl.textContent = tr('Cloud saving');
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    var box = el('div', { class: 'section account' });
+    app.appendChild(box);
+
+    if (user && acct.recover) { renderNewPassword(box); return; }
+    if (user) {
+      var status = sync$.busy ? tr('Saving…') : sync$.err ? sync$.err
+        : sync$.at ? tr('Saved ✓ {0}', new Date(sync$.at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })) : tr('Saved ✓');
+      box.appendChild(el('h3', { text: tr('You’re signed in') }));
+      box.appendChild(el('p', { class: 'sub wrap', text: user.email || '' }));
+      box.appendChild(el('p', { class: 'status' + (sync$.err ? ' warn' : ''), text: status }));
+      box.appendChild(el('p', { class: 'hint left', text: tr('Every change saves to your account. Sign in with the same email on another phone to see the same workouts.') }));
+      box.appendChild(el('div', { class: 'tools' }, [
+        el('button', { text: tr('Sync now'), on: { click: sync } }),
+        el('button', { text: tr('Sign out'), on: { click: function () { sb.auth.signOut(); } } })
+      ]));
+      box.appendChild(el('p', { class: 'hint left', text: tr('Signing out keeps your workouts on this phone.') }));
+      return;
+    }
+    if (!sb) {
+      box.appendChild(el('p', { class: 'sub wrap', text: sync$.err || tr('Loading…') }));
+      return;
+    }
+
+    box.appendChild(el('h3', { text: tr('Keep your workouts safe') }));
+    box.appendChild(el('p', { class: 'sub wrap', text: tr('Sign in to save everything to your own account and use it on any phone. Workouts already on this phone are kept and uploaded.') }));
+    var email = el('input', { type: 'email', placeholder: 'you@example.com', autocomplete: 'email', value: acct.email, 'aria-label': tr('Email') });
+    var pass = el('input', { type: 'password', placeholder: tr('Password (6+ characters)'), autocomplete: 'current-password', 'aria-label': tr('Password') });
+    var msg = el('p', { class: 'status' + (acct.ok ? '' : ' warn'), text: acct.msg });
+    function back() { return location.origin + location.pathname; }
+    function done(text, ok) { acct.busy = false; acct.msg = text; acct.ok = !!ok; renderAccount(); }
+    function why(err) {
+      var c = err && err.code;
+      if (c === 'invalid_credentials') return tr('Email or password is wrong.');
+      if (c === 'email_not_confirmed') return tr('Confirm your email first: tap the link we sent you.');
+      if (c === 'over_email_send_rate_limit') return tr('Too many emails. Try again in an hour.');
+      if (c === 'weak_password') return tr('Password must be at least 6 characters.');
+      return (err && err.message) || String(err);
+    }
+    function read(needPass) {
+      acct.email = email.value.trim();
+      if (!/.+@.+\..+/.test(acct.email)) { msg.textContent = tr('Enter your email.'); return false; }
+      if (needPass && pass.value.length < 6) { msg.textContent = tr('Password must be at least 6 characters.'); return false; }
+      acct.busy = true; return true;
+    }
+    function signIn() {
+      if (!read(true)) return;
+      sb.auth.signInWithPassword({ email: acct.email, password: pass.value }).then(function (r) {
+        done(r.error ? why(r.error) : '');
+      });
+    }
+    function signUp() {
+      if (!read(true)) return;
+      sb.auth.signUp({ email: acct.email, password: pass.value, options: { emailRedirectTo: back() } }).then(function (r) {
+        if (r.error) return done(why(r.error));
+        if (r.data && r.data.session) return done('');
+        if (r.data && r.data.user && r.data.user.identities && !r.data.user.identities.length)
+          return done(tr('That email already has an account. Sign in instead.'));
+        done(tr('Check your email and tap the link to confirm. Then come back here and sign in.'), true);
+      });
+    }
+    function forgot() {
+      if (!read(false)) return;
+      sb.auth.resetPasswordForEmail(acct.email, { redirectTo: back() }).then(function (r) {
+        done(r.error ? why(r.error) : tr('We sent a link to reset your password to {0}.', acct.email), !r.error);
+      });
+    }
+
+    box.appendChild(email);
+    box.appendChild(pass);
+    box.appendChild(el('button', { class: 'primary', text: tr('Sign in'), disabled: acct.busy, on: { click: signIn } }));
+    box.appendChild(el('button', { class: 'secondary', text: tr('Create account'), disabled: acct.busy, on: { click: signUp } }));
+    box.appendChild(msg);
+    box.appendChild(el('button', { class: 'ghost', text: tr('Forgot password?'), on: { click: forgot } }));
+    pass.addEventListener('keydown', function (e) { if (e.key === 'Enter') signIn(); });
+  }
+
+  // After tapping the reset link in the email: choose a new password.
+  function renderNewPassword(box) {
+    var pass = el('input', { type: 'password', placeholder: tr('Password (6+ characters)'), autocomplete: 'new-password', 'aria-label': tr('Password') });
+    var msg = el('p', { class: 'status warn', text: acct.msg });
+    box.appendChild(el('h3', { text: tr('Set a new password') }));
+    box.appendChild(pass);
+    box.appendChild(el('button', { class: 'primary', text: tr('Save new password'), on: { click: function () {
+      if (pass.value.length < 6) { msg.textContent = tr('Password must be at least 6 characters.'); return; }
+      sb.auth.updateUser({ password: pass.value }).then(function (r) {
+        acct.recover = !!r.error;
+        acct.msg = r.error ? ((r.error && r.error.message) || '') : '';
+        renderAccount();
+      });
+    } } }));
+    box.appendChild(msg);
+  }
+
   // How-to panel under an exercise: setup, feet, what to feel, tips, mistakes.
   function guideBox(name, gd, type) {
     var loc = lang !== 'en' && I18N.guide[name] && I18N.guide[name][lang];
@@ -729,12 +967,14 @@
     else if (p) renderExercise(decodeURIComponent(p[1]));
     else if (h === '#progress') renderProgress();
     else if (h === '#goals') renderGoals();
+    else if (h === '#account' && cloudOn()) renderAccount();
     else if (h === '#colors') renderColors();
     else if (h === '#language') renderLanguage();
     else renderHome();
     window.scrollTo(0, 0);
   }
   route();
+  startCloud();
 
   if ('serviceWorker' in navigator) {
     // Check for a new version on every open, and reload once it's installed.

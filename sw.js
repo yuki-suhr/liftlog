@@ -1,6 +1,6 @@
 // Lets the app open even with no internet. Bump VERSION when files change.
-var VERSION = 'liftlog-v11';
-var FILES = ['./', 'index.html', 'style.css', 'app.js', 'guides.js', 'i18n.js', 'guides-i18n.js', 'manifest.json',
+var VERSION = 'liftlog-v13';
+var FILES = ['./', 'index.html', 'style.css', 'app.js', 'guides.js', 'i18n.js', 'guides-i18n.js', 'config.js', 'manifest.json',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -16,6 +16,9 @@ self.addEventListener('activate', function (e) {
 // Network first (so updates show up), fall back to the saved copy when offline.
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+  // Only cache the app itself and the sign-in library, never cloud data.
+  var host = new URL(e.request.url).host;
+  if (host !== self.location.host && host !== 'cdn.jsdelivr.net') return;
   // no-cache: always ask the server for the newest copy (not the browser's 10-minute cache).
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(function (res) {
     var copy = res.clone();

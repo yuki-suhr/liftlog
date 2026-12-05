@@ -160,6 +160,33 @@ h2 {
 .add-btn.core { color: var(--pink); }
 .added { color: var(--muted); font-size: 14px; white-space: nowrap; }
 
+/* Cloud saving */
+.cloud-row { margin-top: 28px; border-top: 1px solid var(--line); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: none; }
+.dot.on { background: linear-gradient(135deg, var(--blue), var(--purple)); }
+.account { border-top: 0; display: flex; flex-direction: column; gap: 12px; }
+.account p { margin: 0; }
+.account .sub.wrap { white-space: normal; }
+.account input {
+  background: var(--soft); border: 1px solid transparent; border-radius: 10px;
+  padding: 12px; min-height: 48px; font-size: 17px;
+}
+.primary {
+  background: linear-gradient(135deg, var(--blue), var(--purple)); color: #fff; border: 0;
+  border-radius: var(--radius); padding: 14px; font-weight: 600; min-height: 48px;
+}
+.primary[disabled], .secondary[disabled] { opacity: 0.5; }
+.secondary {
+  background: none; color: var(--text); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 13px; font-weight: 600; min-height: 48px;
+}
+.account .ghost { align-self: center; }
+.status { font-size: 14px; color: var(--muted); }
+.status.warn { color: var(--warn); }
+.status:empty { display: none; }
+.hint.left { text-align: left; font-size: 13px; }
+.account .tools { margin-top: 12px; }
+
 /* Exercise guides (Goals) */
 .fig { width: 100%; height: auto; display: block; overflow: hidden; }
 .fig .floor { stroke: #26262f; stroke-width: 1.5; }
