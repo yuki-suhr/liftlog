@@ -23,7 +23,45 @@
     charcoal: { name: 'Charcoal', bg: '#141418', soft: '#202028', line: '#2c2c36' },
     midnight: { name: 'Midnight', bg: '#060a18', soft: '#111830', line: '#1c2542' }
   };
-  function short(t) { return SHORT[t] || 'Upper'; }
+  function short(t) { return tr(SHORT[t] || 'Upper'); }
+  function label(t) { return tr(LABEL[t] || LABEL.upper); }
+
+  // ---------- language ----------
+  // English, Korean, Spanish. Saved names stay in English; only what you see changes.
+  var I18N = window.LIFTLOG_I18N;
+  var LIDX = { ko: 0, es: 1 };
+  var lang = 'en';
+  function tr(s) {
+    var d = I18N.ui[lang], out = (d && d[s]) || s, args = arguments;
+    return out.replace(/\{(\d)\}/g, function (m, i) { return args[+i + 1]; });
+  }
+  function phoneLang() {
+    var list = navigator.languages || [navigator.language || 'en'];
+    for (var i = 0; i < list.length; i++) {
+      var c = String(list[i]).slice(0, 2).toLowerCase();
+      if (c === 'en' || c === 'ko' || c === 'es') return c;
+    }
+    return 'en';
+  }
+  function setLang() {
+    lang = ['en', 'ko', 'es'].indexOf(db.lang) >= 0 ? db.lang : phoneLang();
+    document.documentElement.lang = lang;
+    backBtn.setAttribute('aria-label', tr('Back'));
+    unitBtn.setAttribute('aria-label', tr('Change weight unit'));
+  }
+  function locale() { return lang === 'en' && !/^en/i.test(navigator.language || '') ? 'en-US' : lang === 'en' ? undefined : lang; }
+  // Exercise name as shown on screen. Names you typed yourself stay as typed.
+  function exName(n) {
+    var m = lang !== 'en' && I18N.ex[n];
+    return m ? m[LIDX[lang]] : n;
+  }
+  // Turn a shown name (any language) back into the saved English name.
+  var REV = {};
+  Object.keys(I18N.ex).forEach(function (en) {
+    REV[en.toLowerCase()] = en;
+    I18N.ex[en].forEach(function (x) { REV[x.toLowerCase()] = en; });
+  });
+  function canon(n) { return REV[n.trim().toLowerCase()] || n.trim(); }
 
   // Goals -> well-known exercises that train that area. type = which day it fits.
   var GOALS = [
@@ -70,6 +108,8 @@
       ['Hanging knee raise', 'core', 'Lift knees without swinging.'],
       ['Reverse crunch', 'core', 'Curl hips up toward your chest.']] }
   ];
+  function goalText(g, i) { var m = lang !== 'en' && I18N.goals[g.id]; return m ? m[lang][i] : i ? g.note : g.name; }
+  function hintText(e) { var m = lang !== 'en' && I18N.hint[e[0]]; return m ? m[LIDX[lang]] : e[2]; }
   GOALS.forEach(function (g) { g.ex.forEach(function (e) {
     if (SUGGEST[e[1]].indexOf(e[0]) < 0) SUGGEST[e[1]].push(e[0]);
   }); });
@@ -100,7 +140,7 @@
   function niceDate(iso) {
     var p = iso.split('-');
     var d = new Date(+p[0], +p[1] - 1, +p[2]);
-    return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    return d.toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   }
   function num(v) { var n = parseFloat(v); return isNaN(n) ? null : n; }
 
@@ -150,6 +190,7 @@
   var backBtn = document.getElementById('backBtn');
   var unitBtn = document.getElementById('unitBtn');
 
+  setLang();
   unitBtn.textContent = db.unit;
   unitBtn.addEventListener('click', function () {
     db.unit = db.unit === 'kg' ? 'lb' : 'kg';
@@ -160,6 +201,8 @@
     location.hash = /^#progress\/./.test(location.hash) ? '#progress' : '';
   });
   window.addEventListener('hashchange', route);
+  // Lets iPhone show the red "pressed" look on delete buttons.
+  document.addEventListener('touchstart', function () {}, { passive: true });
 
   // ---------- home ----------
   // First-time routines. After that, each day copies your last day of the same type.
@@ -200,24 +243,24 @@
     backBtn.hidden = true;
     app.innerHTML = '';
     app.appendChild(el('div', { class: 'start' }, TYPES.map(function (t) {
-      return el('button', { class: 'big ' + t, text: LABEL[t], on: { click: function () { startWorkout(t); } } });
+      return el('button', { class: 'big ' + t, text: label(t), on: { click: function () { startWorkout(t); } } });
     })));
 
     app.appendChild(el('div', { class: 'nav' }, [
       el('button', { on: { click: function () { location.hash = '#progress'; } } }, [
-        el('span', { class: 'nav-t', text: 'Progress' }), el('span', { class: 'sub', text: 'Weights over time' })]),
+        el('span', { class: 'nav-t', text: tr('Progress') }), el('span', { class: 'sub', text: tr('Weights over time') })]),
       el('button', { on: { click: function () { location.hash = '#goals'; } } }, [
-        el('span', { class: 'nav-t', text: 'Goals' }), el('span', { class: 'sub', text: 'Suggested exercises' })])
+        el('span', { class: 'nav-t', text: tr('Goals') }), el('span', { class: 'sub', text: tr('Suggested exercises') })])
     ]));
 
-    app.appendChild(el('h2', { text: 'History' }));
+    app.appendChild(el('h2', { text: tr('History') }));
     var list = el('div', { class: 'list' });
     var ws = sorted();
-    if (!ws.length) list.appendChild(el('p', { class: 'empty', text: 'No workouts yet. Tap a button above to start.' }));
+    if (!ws.length) list.appendChild(el('p', { class: 'empty', text: tr('No workouts yet. Tap a button above to start.') }));
     ws.forEach(function (w) {
-      var parts = w.exercises.map(function (e) { return e.name; });
-      if (w.cardio && w.cardio.minutes) parts.unshift((w.cardio.name || 'Cardio') + ' ' + w.cardio.minutes + ' min');
-      var names = parts.join(' · ') || 'Nothing logged yet';
+      var parts = w.exercises.map(function (e) { return exName(e.name); });
+      if (w.cardio && w.cardio.minutes) parts.unshift((w.cardio.name ? exName(w.cardio.name) : tr('Cardio')) + ' ' + tr('{0} min', w.cardio.minutes));
+      var names = parts.join(' · ') || tr('Nothing logged yet');
       list.appendChild(el('button', { class: 'row', on: { click: function () { location.hash = '#w/' + w.id; } } }, [
         el('div', { class: 'grow' }, [
           el('div', { text: niceDate(w.date) }),
@@ -231,12 +274,13 @@
     // Backup / restore so data isn't lost if the phone is reset.
     var file = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, on: { change: restore } });
     app.appendChild(el('div', { class: 'tools' }, [
-      el('button', { text: 'Save backup', on: { click: backup } }),
-      el('button', { text: 'Load backup', on: { click: function () { file.click(); } } }),
-      el('button', { text: 'Colors', on: { click: function () { location.hash = '#colors'; } } }),
+      el('button', { text: tr('Save backup'), on: { click: backup } }),
+      el('button', { text: tr('Load backup'), on: { click: function () { file.click(); } } }),
+      el('button', { text: tr('Colors'), on: { click: function () { location.hash = '#colors'; } } }),
+      el('button', { text: '🌐 ' + langName(lang), 'aria-label': tr('Language'), on: { click: function () { location.hash = '#language'; } } }),
       file
     ]));
-    app.appendChild(el('p', { class: 'hint', text: 'Your data is saved on this phone only.' }));
+    app.appendChild(el('p', { class: 'hint', text: tr('Your data is saved on this phone only.') }));
   }
 
   function backup() {
@@ -251,17 +295,17 @@
       try {
         var d = JSON.parse(r.result);
         if (!d || !Array.isArray(d.workouts)) throw new Error('bad');
-        if (!confirm('Replace everything on this phone with this backup?')) return;
-        db = d; db.unit = db.unit || 'kg'; save();
+        if (!confirm(tr('Replace everything on this phone with this backup?'))) return;
+        db = d; db.unit = db.unit || 'kg'; save(); setLang();
         unitBtn.textContent = db.unit; route();
-      } catch (err) { alert('That file is not a LiftLog backup.'); }
+      } catch (err) { alert(tr('That file is not a LiftLog backup.')); }
     };
     r.readAsText(f);
   }
 
   // ---------- workout ----------
   function renderWorkout(w) {
-    titleEl.textContent = LABEL[w.type] || LABEL.upper;
+    titleEl.textContent = label(w.type);
     backBtn.hidden = false;
     app.innerHTML = '';
 
@@ -272,7 +316,7 @@
       });
     }));
     app.appendChild(el('div', { class: 'meta' }, [
-      el('input', { type: 'date', value: w.date, 'aria-label': 'Date',
+      el('input', { type: 'date', value: w.date, 'aria-label': tr('Date'),
         on: { change: function (e) { if (e.target.value) { w.date = e.target.value; save(); renderWorkout(w); } } } }),
       typeToggle
     ]));
@@ -285,20 +329,20 @@
     var used = {};
     db.workouts.forEach(function (x) { if (x.type === w.type) x.exercises.forEach(function (e) { used[e.name] = 1; }); });
     (SUGGEST[w.type] || []).forEach(function (n) { used[n] = 1; });
-    var dl = el('datalist', { id: listId }, Object.keys(used).map(function (n) { return el('option', { value: n }); }));
-    var input = el('input', { placeholder: 'Add exercise', list: listId, enterkeyhint: 'done' });
+    var dl = el('datalist', { id: listId }, Object.keys(used).map(function (n) { return el('option', { value: exName(n) }); }));
+    var input = el('input', { placeholder: tr('Add exercise'), list: listId, enterkeyhint: 'done' });
     function add() {
-      var name = input.value.trim(); if (!name) { input.focus(); return; }
+      var name = canon(input.value); if (!name) { input.focus(); return; }
       var prev = lastTime(name, w);
       var sets = prev ? prev.ex.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; })
                       : blankSets();
       w.exercises.push({ name: name, sets: sets }); save(); renderWorkout(w);
     }
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
-    app.appendChild(el('div', { class: 'add-ex' }, [input, el('button', { text: 'Add', on: { click: add } }), dl]));
+    app.appendChild(el('div', { class: 'add-ex' }, [input, el('button', { text: tr('Add'), on: { click: add } }), dl]));
 
-    app.appendChild(el('button', { class: 'danger', text: 'Delete this workout', on: { click: function () {
-      if (!confirm('Delete this workout?')) return;
+    app.appendChild(el('button', { class: 'danger', text: tr('Delete this workout'), on: { click: function () {
+      if (!confirm(tr('Delete this workout?'))) return;
       db.workouts = db.workouts.filter(function (x) { return x.id !== w.id; }); save();
       location.hash = '';
     } } }));
@@ -308,25 +352,25 @@
   function cardioSection(w) {
     var box = el('div', { class: 'section' });
     if (!w.cardio) {
-      box.appendChild(el('button', { class: 'ghost', style: 'padding-top:0', text: '+ Add cardio warm-up', on: { click: function () {
+      box.appendChild(el('button', { class: 'ghost', style: 'padding-top:0', text: tr('+ Add cardio warm-up'), on: { click: function () {
         var prev = sorted().filter(function (x) { return x.cardio && x.id !== w.id; })[0];
         w.cardio = { name: prev ? prev.cardio.name : 'Stairmaster', minutes: '' };
         save(); renderWorkout(w);
       } } }));
       return box;
     }
-    function upd(key) { return function (e) { w.cardio[key] = e.target.value; save(); }; }
+    function upd(key) { return function (e) { w.cardio[key] = key === 'name' ? canon(e.target.value) : e.target.value; save(); }; }
     box.appendChild(el('div', { class: 'card-head' }, [
-      el('h3', { text: 'Cardio warm-up' }),
-      el('button', { class: 'x', 'aria-label': 'Remove cardio', text: '×', on: { click: function () {
+      el('h3', { text: tr('Cardio warm-up') }),
+      el('button', { class: 'x del', 'aria-label': tr('Remove cardio'), text: '×', on: { click: function () {
         delete w.cardio; save(); renderWorkout(w);
       } } })
     ]));
     box.appendChild(el('div', { class: 'cardio' }, [
-      el('input', { value: w.cardio.name, 'aria-label': 'Cardio machine', placeholder: 'Stairmaster', on: { input: upd('name') } }),
-      el('input', { type: 'number', inputmode: 'numeric', min: '0', value: w.cardio.minutes, 'aria-label': 'Minutes',
+      el('input', { value: exName(w.cardio.name), 'aria-label': tr('Cardio machine'), placeholder: exName('Stairmaster'), on: { input: upd('name') } }),
+      el('input', { type: 'number', inputmode: 'numeric', min: '0', value: w.cardio.minutes, 'aria-label': tr('Minutes'),
         placeholder: '0', on: { input: upd('minutes') } }),
-      el('span', { text: 'min' })
+      el('span', { text: tr('min') })
     ]));
     return box;
   }
@@ -345,16 +389,16 @@
       var n = num(s.weight);
       if (!prevMax || n === null || n <= prevMax * 1.1) return '';
       var pct = Math.round((n / prevMax - 1) * 100);
-      return '+' + pct + '% over last time (' + prevMax + ' ' + db.unit + '). Go up slowly.';
+      return tr('+{0}% over last time ({1}). Go up slowly.', pct, prevMax + ' ' + db.unit);
     }
 
     ex.sets.forEach(function (s, j) {
       var warn = el('div', { class: 'warn', text: warnText(s) });
       var wRow = el('tr', {}, [el('td', { colspan: 5 }, [warn])]);
       wRow.hidden = !warn.textContent;
-      function field(key, label) {
+      function field(key, lbl) {
         return el('input', { type: 'number', inputmode: key === 'reps' ? 'numeric' : 'decimal', min: '0',
-          step: key === 'reps' ? '1' : 'any', value: s[key], 'aria-label': label + ' set ' + (j + 1),
+          step: key === 'reps' ? '1' : 'any', value: s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
           on: { input: function (e) {
             s[key] = e.target.value; save();
             if (key === 'weight') { warn.textContent = warnText(s); wRow.hidden = !warn.textContent; }
@@ -364,10 +408,10 @@
         el('td', { class: 'n', text: String(j + 1) }),
         el('td', {}, [field('reps', 'Reps')]),
         el('td', {}, [field('weight', 'Weight')]),
-        el('td', { class: 'r' }, [el('button', { class: 'again', 'aria-label': 'Did set ' + (j + 1) + ' again', text: '×2', on: { click: function () {
+        el('td', { class: 'r' }, [el('button', { class: 'again', 'aria-label': tr('Did set {0} again', j + 1), text: '×2', on: { click: function () {
           ex.sets.splice(j + 1, 0, { reps: s.reps, weight: s.weight }); save(); renderWorkout(w);
         } } })]),
-        el('td', { class: 'd' }, [el('button', { class: 'x', 'aria-label': 'Remove set', text: '×', on: { click: function () {
+        el('td', { class: 'd' }, [el('button', { class: 'x del', 'aria-label': tr('Remove set'), text: '×', on: { click: function () {
           ex.sets.splice(j, 1); save(); renderWorkout(w);
         } } })])
       ]));
@@ -376,21 +420,21 @@
 
     return el('div', { class: 'section' }, [
       el('div', { class: 'card-head' }, [
-        el('h3', { text: ex.name }),
-        i > 0 && el('button', { class: 'x', 'aria-label': 'Move up', text: '↑', on: { click: function () { move(w, i, -1); } } }),
-        i < w.exercises.length - 1 && el('button', { class: 'x', 'aria-label': 'Move down', text: '↓', on: { click: function () { move(w, i, 1); } } }),
-        el('button', { class: 'x', 'aria-label': 'Remove exercise', text: '×', on: { click: function () {
-          if (!confirm('Remove ' + ex.name + '?')) return;
+        el('h3', { text: exName(ex.name) }),
+        i > 0 && el('button', { class: 'x', 'aria-label': tr('Move up'), text: '↑', on: { click: function () { move(w, i, -1); } } }),
+        i < w.exercises.length - 1 && el('button', { class: 'x', 'aria-label': tr('Move down'), text: '↓', on: { click: function () { move(w, i, 1); } } }),
+        el('button', { class: 'x del', 'aria-label': tr('Remove exercise'), text: '×', on: { click: function () {
+          if (!confirm(tr('Remove {0}?', exName(ex.name)))) return;
           w.exercises.splice(i, 1); save(); renderWorkout(w);
         } } })
       ]),
-      el('div', { class: 'last', text: prev ? 'Last time (' + niceDate(prev.date) + '): ' + setsText(prev.ex) + ' ' + db.unit
-                                           : 'First time. Fill in each set.' }),
+      el('div', { class: 'last', text: prev ? tr('Last time ({0}): {1}', niceDate(prev.date), setsText(prev.ex) + ' ' + db.unit)
+                                           : tr('First time. Fill in each set.') }),
       el('table', { class: 'sets' }, [
-        el('thead', {}, [el('tr', {}, [el('th'), el('th', { text: 'Reps' }), el('th', { text: 'Weight (' + db.unit + ')' }), el('th'), el('th')])]),
+        el('thead', {}, [el('tr', {}, [el('th'), el('th', { text: tr('Reps') }), el('th', { text: tr('Weight ({0})', db.unit) }), el('th'), el('th')])]),
         body
       ]),
-      el('button', { class: 'ghost', text: '+ Add set', on: { click: function () {
+      el('button', { class: 'ghost', text: tr('+ Add set'), on: { click: function () {
         var last = ex.sets[ex.sets.length - 1];
         ex.sets.push(last ? { reps: last.reps, weight: last.weight } : { reps: '', weight: '' });
         save(); renderWorkout(w);
@@ -415,7 +459,7 @@
   }
 
   function renderProgress() {
-    titleEl.textContent = 'Progress';
+    titleEl.textContent = tr('Progress');
     backBtn.hidden = false;
     app.innerHTML = '';
     var names = {};
@@ -425,19 +469,19 @@
     var rows = Object.keys(names).map(function (k) { return { name: names[k], h: historyOf(names[k]) }; })
       .filter(function (r) { return r.h.length; });
     var list = el('div', { class: 'list' });
-    if (!rows.length) list.appendChild(el('p', { class: 'empty', text: 'Log a workout and your progress shows up here.' }));
+    if (!rows.length) list.appendChild(el('p', { class: 'empty', text: tr('Log a workout and your progress shows up here.') }));
     TYPES.forEach(function (t) {
       var mine = rows.filter(function (r) { return r.h[r.h.length - 1].type === t; });
       if (!mine.length) return;
-      list.appendChild(el('h2', { class: 'grp', text: LABEL[t] }));
+      list.appendChild(el('h2', { class: 'grp', text: label(t) }));
       mine.forEach(function (r) {
         var first = r.h[0].top, last = r.h[r.h.length - 1].top, diff = last - first;
         list.appendChild(el('button', { class: 'row', on: { click: function () {
           location.hash = '#progress/' + encodeURIComponent(r.name);
         } } }, [
           el('div', { class: 'grow' }, [
-            el('div', { text: r.name }),
-            el('div', { class: 'sub', text: r.h.length + (r.h.length === 1 ? ' day' : ' days') +
+            el('div', { text: exName(r.name) }),
+            el('div', { class: 'sub', text: (r.h.length === 1 ? tr('1 day') : tr('{0} days', r.h.length)) +
               (r.h.length > 1 ? ' · ' + first + ' → ' + last + ' ' + db.unit : '') })
           ]),
           el('span', { class: 'top-w', text: last + ' ' + db.unit }),
@@ -451,23 +495,23 @@
 
   function renderExercise(name) {
     var h = historyOf(name);
-    titleEl.textContent = name;
+    titleEl.textContent = exName(name);
     backBtn.hidden = false;
     app.innerHTML = '';
-    if (!h.length) { app.appendChild(el('p', { class: 'empty', text: 'Nothing logged for this exercise yet.' })); return; }
+    if (!h.length) { app.appendChild(el('p', { class: 'empty', text: tr('Nothing logged for this exercise yet.') })); return; }
     var type = h[h.length - 1].type;
     var best = h.reduce(function (m, d) { return d.top > m.top ? d : m; }, h[0]);
     var diff = h[h.length - 1].top - h[0].top;
 
     app.appendChild(el('div', { class: 'stats' }, [
-      stat('Now', h[h.length - 1].top + ' ' + db.unit),
-      stat('Best', best.top + ' ' + db.unit),
-      stat('Change', (diff > 0 ? '+' : '') + fmt(diff) + ' ' + db.unit)
+      stat(tr('Now'), h[h.length - 1].top + ' ' + db.unit),
+      stat(tr('Best'), best.top + ' ' + db.unit),
+      stat(tr('Change'), (diff > 0 ? '+' : '') + fmt(diff) + ' ' + db.unit)
     ]));
-    app.appendChild(el('h2', { text: 'Heaviest set each day' }));
+    app.appendChild(el('h2', { text: tr('Heaviest set each day') }));
     app.appendChild(chart(h, type));
 
-    app.appendChild(el('h2', { class: 'grp', text: 'By date' }));
+    app.appendChild(el('h2', { class: 'grp', text: tr('By date') }));
     var list = el('div', { class: 'list' });
     h.slice().reverse().forEach(function (d) {
       list.appendChild(el('div', { class: 'row static' }, [
@@ -495,7 +539,7 @@
     function y(v) { return T + (hi - v) / (hi - lo) * (H - T - B); }
     var color = COLOR[type] || COLOR.upper;
     var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img',
-      'aria-label': 'Heaviest set per day, from ' + h[0].top + ' to ' + h[h.length - 1].top + ' ' + db.unit });
+      'aria-label': tr('Heaviest set per day, from {0} to {1}', h[0].top, h[h.length - 1].top + ' ' + db.unit) });
 
     [hi - pad, lo + pad].forEach(function (v) {
       v = Math.round(v);
@@ -506,7 +550,7 @@
       if (i && h.length === 1) return;
       var p = d.date.split('-');
       var t = s('text', { x: x(d), y: H - 6, 'text-anchor': h.length === 1 ? 'middle' : i ? 'end' : 'start', class: 'axis' });
-      t.textContent = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      t.textContent = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
       svg.appendChild(t);
     });
     if (h.length > 1) svg.appendChild(s('polyline', { points: h.map(function (d) { return x(d) + ',' + y(d.top); }).join(' '),
@@ -548,23 +592,23 @@
   }
 
   function renderGoals() {
-    titleEl.textContent = 'Goals';
+    titleEl.textContent = tr('Goals');
     backBtn.hidden = false;
     app.innerHTML = '';
     db.goals = db.goals || [];
-    app.appendChild(el('p', { class: 'last', text: 'Pick what you want to work on.' }));
+    app.appendChild(el('p', { class: 'last', text: tr('Pick what you want to work on.') }));
     app.appendChild(el('div', { class: 'chips' }, GOALS.map(function (g) {
       var on = db.goals.indexOf(g.id) >= 0;
-      return el('button', { class: 'chip' + (on ? ' on' : ''), text: g.name, on: { click: function () {
+      return el('button', { class: 'chip' + (on ? ' on' : ''), text: goalText(g, 0), on: { click: function () {
         if (on) db.goals = db.goals.filter(function (x) { return x !== g.id; }); else db.goals.push(g.id);
         save(); renderGoals();
       } } });
     })));
 
     var picked = GOALS.filter(function (g) { return db.goals.indexOf(g.id) >= 0; });
-    if (!picked.length) app.appendChild(el('p', { class: 'empty', text: 'Tap a goal above to see suggested exercises.' }));
+    if (!picked.length) app.appendChild(el('p', { class: 'empty', text: tr('Tap a goal above to see suggested exercises.') }));
     picked.forEach(function (g) {
-      var sec = el('div', { class: 'section' }, [el('h3', { text: g.name }), el('div', { class: 'last', text: g.note })]);
+      var sec = el('div', { class: 'section' }, [el('h3', { text: goalText(g, 0) }), el('div', { class: 'last', text: goalText(g, 1) })]);
       g.ex.forEach(function (e) {
         var name = e[0], type = e[1], has = inRoutine(name, type);
         var key = g.id + '/' + name, open = !!openGuide[key];
@@ -572,34 +616,36 @@
         sec.appendChild(el('div', { class: 'row static ex-row' }, [
           guide && el('div', { class: 'thumb' }, [GUIDES.draw(name, COLOR[type])]),
           el('div', { class: 'grow' }, [
-            el('div', { text: name }),
-            el('div', { class: 'sub wrap', text: e[2] }),
-            guide && el('button', { class: 'more', 'aria-expanded': open ? 'true' : 'false', text: open ? 'Less ▴' : 'More info ▾',
+            el('div', { text: exName(name) }),
+            el('div', { class: 'sub wrap', text: hintText(e) }),
+            guide && el('button', { class: 'more', 'aria-expanded': open ? 'true' : 'false', text: open ? tr('Less ▴') : tr('More info ▾'),
               on: { click: function () { openGuide[key] = !open; var y = window.scrollY; renderGoals(); window.scrollTo(0, y); } } })
           ]),
           has ? el('span', { class: 'added', text: '✓ ' + short(type) })
               : el('button', { class: 'add-btn ' + type, text: '+ ' + short(type),
-                  'aria-label': 'Add ' + name + ' to ' + LABEL[type] + ' day',
+                  'aria-label': tr('Add {0} to {1} day', exName(name), label(type)),
                   on: { click: function () { var y = window.scrollY; addToRoutine(name, type); renderGoals(); window.scrollTo(0, y); } } })
         ]));
         if (guide && open) sec.appendChild(guideBox(name, guide, type));
       });
       app.appendChild(sec);
     });
-    if (picked.length) app.appendChild(el('p', { class: 'hint', text: 'Added exercises show up in your next workout of that day. Remove any you don’t like with ×.' }));
+    if (picked.length) app.appendChild(el('p', { class: 'hint', text: tr('Added exercises show up in your next workout of that day. Remove any you don’t like with ×.') }));
   }
 
   // How-to panel under an exercise: setup, feet, what to feel, tips, mistakes.
   function guideBox(name, gd, type) {
+    var loc = lang !== 'en' && I18N.guide[name] && I18N.guide[name][lang];
+    if (loc) gd = { setup: loc[0], feet: loc[1], feel: loc[2], tips: loc[3], avoid: loc[4] };
     function item(label, kids) { return el('div', { class: 'gi' }, [el('div', { class: 'gl', text: label })].concat(kids)); }
     function list(a) { return el('ul', {}, a.map(function (t) { return el('li', { text: t }); })); }
     return el('div', { class: 'guide ' + type }, [
       el('div', { class: 'guide-fig' }, [GUIDES.draw(name, COLOR[type])]),
-      item('Set up', [el('p', { text: gd.setup })]),
-      item('Feet', [el('p', { text: gd.feet })]),
-      item('Feel it', [el('p', { text: gd.feel })]),
-      item('Tips', [list(gd.tips)]),
-      item('Avoid', [list(gd.avoid)])
+      item(tr('Set up'), [el('p', { text: gd.setup })]),
+      item(tr('Feet'), [el('p', { text: gd.feet })]),
+      item(tr('Feel it'), [el('p', { text: gd.feel })]),
+      item(tr('Tips'), [list(gd.tips)]),
+      item(tr('Avoid'), [list(gd.avoid)])
     ]);
   }
 
@@ -620,7 +666,7 @@
   }
 
   function renderColors() {
-    titleEl.textContent = 'Colors';
+    titleEl.textContent = tr('Colors');
     backBtn.hidden = false;
     app.innerHTML = '';
     db.colors = db.colors || {};
@@ -628,16 +674,16 @@
 
     // Live preview: the home screen buttons.
     app.appendChild(el('div', { class: 'start preview' }, TYPES.map(function (t) {
-      return el('div', { class: 'big ' + t, text: LABEL[t] });
+      return el('div', { class: 'big ' + t, text: label(t) });
     })));
 
     TYPES.forEach(function (t) {
       var cur = (db.colors[t] || DEFAULT_COLORS[t]).toLowerCase();
       app.appendChild(el('div', { class: 'section' }, [
-        el('h3', { text: LABEL[t] }),
+        el('h3', { text: label(t) }),
         el('div', { class: 'swatches' }, SWATCHES.map(function (c) {
           return el('button', { class: 'swatch' + (c === cur ? ' on' : ''), style: 'background:' + c,
-            'aria-label': LABEL[t] + ' color ' + c, 'aria-pressed': c === cur ? 'true' : 'false',
+            'aria-label': tr('{0} color {1}', label(t), c), 'aria-pressed': c === cur ? 'true' : 'false',
             on: { click: function () { set(function () { db.colors[t] = c; }); } } });
         }))
       ]));
@@ -645,16 +691,31 @@
 
     var curTheme = THEMES[db.theme] ? db.theme : 'black';
     app.appendChild(el('div', { class: 'section' }, [
-      el('h3', { text: 'Background' }),
+      el('h3', { text: tr('Background') }),
       el('div', { class: 'chips themes' }, Object.keys(THEMES).map(function (k) {
         return el('button', { class: 'chip' + (k === curTheme ? ' on' : ''), on: { click: function () {
           set(function () { db.theme = k; });
-        } } }, [el('span', { class: 'dot-sw', style: 'background:' + THEMES[k].bg }), THEMES[k].name]);
+        } } }, [el('span', { class: 'dot-sw', style: 'background:' + THEMES[k].bg }), tr(THEMES[k].name)]);
       }))
     ]));
-    app.appendChild(el('button', { class: 'danger', text: 'Reset to original colors', on: { click: function () {
+    app.appendChild(el('button', { class: 'danger', text: tr('Reset to original colors'), on: { click: function () {
       set(function () { db.colors = {}; delete db.theme; });
     } } }));
+  }
+
+  // ---------- language screen ----------
+  function langName(c) { return I18N.langs.filter(function (l) { return l[0] === c; })[0][1]; }
+  function renderLanguage() {
+    titleEl.textContent = tr('Language');
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    app.appendChild(el('p', { class: 'last', text: tr('Pick a language. Your saved workouts stay the same.') }));
+    app.appendChild(el('div', { class: 'list' }, I18N.langs.map(function (l) {
+      var on = l[0] === lang;
+      return el('button', { class: 'row', 'aria-pressed': on ? 'true' : 'false', lang: l[0], on: { click: function () {
+        db.lang = l[0]; save(); setLang(); renderLanguage();
+      } } }, [el('div', { class: 'grow', text: l[1] }), on ? el('span', { class: 'added', text: '✓' }) : null]);
+    })));
   }
 
   // ---------- router ----------
@@ -669,6 +730,7 @@
     else if (h === '#progress') renderProgress();
     else if (h === '#goals') renderGoals();
     else if (h === '#colors') renderColors();
+    else if (h === '#language') renderLanguage();
     else renderHome();
     window.scrollTo(0, 0);
   }
