@@ -20,13 +20,13 @@ Your data is always saved on your phone. Turn on **Cloud saving** (bottom of the
 
 ## Cloud saving (optional, free)
 
-Uses [Supabase](https://supabase.com). Setup is in `supabase/setup.sql`, and the project URL and publishable key go in `config.js`. Both are safe to be public: row-level security means each person can only read and write their own data. Sign-in is email + password (the first time, you confirm your email with a link). In Supabase, Auth → URL Configuration → Site URL must be `https://yukisuhr-bit.github.io/liftlog/`.
+Uses [Supabase](https://supabase.com). Setup is in `supabase/setup.sql`, and the project URL and publishable key go in `config.js`. Both are safe to be public: row-level security means each person can only read and write their own data. Sign-in is email + password (the first time, you confirm your email with a link). In Supabase, Auth → URL Configuration → Site URL must be `https://yuki-suhr.github.io/liftlog/`.
 
 ## Open it on your phone
 
 1. On GitHub, open this repo → **Settings** → **Pages**.
 2. Under **Branch**, pick `main` and `/ (root)`, then **Save**.
-3. Wait 1–2 minutes. Your link is `https://yukisuhr-bit.github.io/liftlog/`.
+3. Wait 1–2 minutes. Your link is `https://yuki-suhr.github.io/liftlog/`.
 4. Open that link on your phone.
 5. Add it to your home screen:
    - **iPhone (Safari):** Share button → **Add to Home Screen**.
