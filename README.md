@@ -1,45 +1,82 @@
 # LiftLog
 
-A very simple gym tracker for your phone.
+**A free, offline-first gym tracker for your phone, built from scratch in plain HTML, CSS and JavaScript.**
 
-| What you log | Where |
+**Live app:** https://yuki-suhr.github.io/liftlog/ (open it on your phone and tap *Add to Home Screen*)
+
+<p>
+  <img src="docs/screenshots/home.jpg" width="200" alt="Home screen with workout types and calendar">
+  <img src="docs/screenshots/import.jpg" width="200" alt="Workouts pasted from iPhone Notes, ready to import">
+  <img src="docs/screenshots/progress.jpg" width="200" alt="Progress graphs for each exercise">
+  <img src="docs/screenshots/coach.jpg" width="200" alt="Coach questions on the Goals screen">
+</p>
+
+## Why I built it
+
+I used to log every lift in my iPhone Notes app. Every workout meant scrolling to the bottom of a long note and typing out each exercise, set, rep and weight by hand. It was slow, and I could never see whether I was actually getting stronger. The tracking apps I found wanted a subscription, and I didn't want to pay for something this simple.
+
+So I built my own. And because months of my history already lived in Notes, I made it so you can **copy everything from Notes and paste it in**. LiftLog reads the messy text, turns it into real workouts, and asks you about anything it isn't sure of before saving.
+
+## Features
+
+| Area | What it does |
 |---|---|
-| Upper body, lower body or core day | Big buttons on the home screen |
-| Date | Top of each workout (today by default) |
-| Cardio warm-up (e.g. Stairmaster, minutes) | "+ Add cardio warm-up" |
-| Exercise | "Add exercise" box (starts with 3 sets) |
-| Reps and weight for each set (lb or kg) | Rows under each exercise |
+| **Logging** | Upper, Lower, Core and Cardio days. Sets, reps and weight (lb or kg), with a cardio warm-up. A new workout copies your last one of that type, so your routine is already filled in. |
+| **Injury check** | Shows what you lifted last time and warns if you jump more than 10% heavier. |
+| **Import from Notes** | Paste free-form workout notes. The parser handles many date and set formats (`10x70`, `3x10 @ 70`, `8 (60), 10 (75)`), works out the year from the note's order, and flags anything doubtful for review. |
+| **Progress** | A line graph per exercise, best lift over time, plus cardio minutes. Rename or merge exercises everywhere. |
+| **Calendar** | Month and year views with colored workout days, monthly/yearly totals and a weekly streak. |
+| **Goals + Coach** | Describe what you want in plain words ("rounder glutes", "lean arms") and get a plan. A free Coach answers common questions (sets and reps, rest, progress). |
+| **Exercise guides** | Code-drawn animations of each move, viewable from the front, side and back, with form tips. |
+| **Themes** | 4 looks (Classic, Coquette, Galaxy, Fairy), with canvas-drawn effects. |
+| **Languages** | English, Korean and Spanish. |
+| **Works offline** | Installs to the home screen as a PWA and works with no signal at the gym. |
+| **Cloud sync** | Optional sign-in to sync between devices. |
 
-**Same routine each time:** a new upper or leg day starts with the exercises from your last one, in the same order, with last time's numbers filled in. Delete (×), move (↑ ↓) or add exercises any time.
+<p>
+  <img src="docs/screenshots/workout.jpg" width="200" alt="Logging sets in a workout">
+  <img src="docs/screenshots/calendar.jpg" width="200" alt="Year calendar view">
+  <img src="docs/screenshots/theme-coquette.jpg" width="200" alt="Coquette theme">
+  <img src="docs/screenshots/theme-fairy.jpg" width="200" alt="Fairy theme">
+</p>
 
-**How to do each exercise:** in **Goals**, every suggested exercise has a small animation. Tap **More info** for setup, foot position, what you should feel, tips and common mistakes.
+## Tech stack
 
-**Helps avoid injury:** each exercise shows what you lifted last time, and warns you if you jump more than 10% heavier.
+| Part | Tool |
+|---|---|
+| App | Vanilla JavaScript, HTML, CSS (no framework, no build step) |
+| Offline + install | Service worker, Web App Manifest (PWA) |
+| Storage | `localStorage` on the phone, JSON backup file |
+| Cloud | [Supabase](https://supabase.com) (Postgres + Auth) with row-level security |
+| Graphics | SVG and Canvas 2D (graphs, animations, theme effects) |
+| Hosting | GitHub Pages |
 
-Your data is always saved on your phone. Turn on **Cloud saving** (bottom of the home screen) to also keep it in your own account and use it on any phone. **Save backup** still works too.
+## How it works
 
-## Cloud saving (optional, free)
+- **No build step.** The files in this repo are exactly what the browser runs, so a push to `main` is a deploy.
+- **Offline-first.** `sw.js` uses a network-first strategy: it fetches the newest copy when online and falls back to the cached copy at the gym. Bumping `VERSION` clears old caches.
+- **Sync without losing data.** Every workout has an id and a last-edited time. Deletes are kept as timestamped "tombstones". `merge()` in `app.js` combines the phone and cloud copies, keeps the newest version of each workout, and only drops a workout if it was deleted after its last edit. So two devices can edit offline and still sync cleanly.
+- **Notes parser.** `notes-import.js` is a forgiving text parser: regexes for dates (including Korean and Spanish), several set formats, cardio lines and exercise-name aliases. It guesses the day type from exercise names and infers missing years from the order of entries. Anything uncertain is shown as a question in an editable preview instead of being saved silently.
+- **Private by design.** Each user's data is one row in Postgres. Row-level security means a user can only read and write their own row, so the public key in `config.js` is safe to ship.
+- **Drawn in code.** Exercise animations in `guides.js` are stick figures posed with simple inverse kinematics and projected into 3D for front, side and back views. No image files.
 
-Uses [Supabase](https://supabase.com). Setup is in `supabase/setup.sql`, and the project URL and publishable key go in `config.js`. Both are safe to be public: row-level security means each person can only read and write their own data. Sign-in is email + password (the first time, you confirm your email with a link). In Supabase, Auth → URL Configuration → Site URL must be `https://yukisuhr-bit.github.io/liftlog/`.
-
-## Open it on your phone
-
-1. On GitHub, open this repo → **Settings** → **Pages**.
-2. Under **Branch**, pick `main` and `/ (root)`, then **Save**.
-3. Wait 1–2 minutes. Your link is `https://yukisuhr-bit.github.io/liftlog/`.
-4. Open that link on your phone.
-5. Add it to your home screen:
-   - **iPhone (Safari):** Share button → **Add to Home Screen**.
-   - **Android (Chrome):** ⋮ menu → **Add to Home screen** (or **Install app**).
-
-## Files
+## Project files
 
 | File | What it does |
 |---|---|
-| `index.html` | The page |
-| `style.css` | How it looks |
-| `app.js` | How it works |
-| `config.js` | Cloud saving settings (empty = off) |
-| `supabase/setup.sql` | One-time cloud database setup |
-| `guides.js` | Exercise animations and form tips |
-| `manifest.json`, `sw.js`, `icons/` | Let it install on your home screen and open without internet |
+| `index.html`, `style.css` | Page and styles (themes use CSS variables) |
+| `app.js` | Screens, logging, progress, calendar, sync |
+| `notes-import.js` | Notes text parser |
+| `guides.js`, `looks.js`, `coach.js` | Exercise animations, goal plans, Coach answers |
+| `fx.js` | Canvas effects for themes |
+| `i18n.js`, `guides-i18n.js` | Korean and Spanish text |
+| `sw.js`, `manifest.json`, `icons/` | Offline support and home-screen install |
+| `config.js`, `supabase/setup.sql` | Optional cloud sync settings and database setup |
+
+## Run it yourself
+
+1. Fork this repo, then go to **Settings → Pages**, pick `main` and `/ (root)`, and save.
+2. Open `https://<your-username>.github.io/liftlog/` on your phone.
+3. Add it to your home screen: **iPhone (Safari):** Share → *Add to Home Screen*. **Android (Chrome):** ⋮ → *Install app*.
+
+Cloud sync is optional. To turn it on, create a free Supabase project, run `supabase/setup.sql`, put the project URL and publishable key in `config.js`, and set Supabase's Site URL to your Pages link. Leave `config.js` empty to keep everything on the phone only.
