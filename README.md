@@ -20,7 +20,7 @@ Your data is always saved on your phone. Turn on **Cloud saving** (bottom of the
 
 ## Cloud saving (optional, free)
 
-Uses [Supabase](https://supabase.com). Setup is in `supabase/setup.sql`, and the project URL and publishable key go in `config.js`. Both are safe to be public: row-level security means each person can only read and write their own data. Sign-in is by a code sent to your email.
+Uses [Supabase](https://supabase.com). Setup is in `supabase/setup.sql`, and the project URL and publishable key go in `config.js`. Both are safe to be public: row-level security means each person can only read and write their own data. Sign-in is email + password (the first time, you confirm your email with a link). In Supabase, Auth → URL Configuration → Site URL must be `https://yukisuhr-bit.github.io/liftlog/`.
 
 ## Open it on your phone
 

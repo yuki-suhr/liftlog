@@ -49,6 +49,14 @@
       'Back': '뒤로', 'Change weight unit': '무게 단위 바꾸기',
       'Pick a language. Your saved workouts stay the same.': '언어를 골라 주세요. 저장된 운동 기록은 그대로예요.',
       // Cloud saving
+      'Sign in to save everything to your own account and use it on any phone. Workouts already on this phone are kept and uploaded.': '로그인하면 모든 기록이 내 계정에 저장되고 어느 휴대폰에서나 쓸 수 있어요. 이 휴대폰에 있는 운동 기록도 그대로 올라가요.',
+      'Password': '비밀번호', 'Password (6+ characters)': '비밀번호 (6자 이상)', 'Create account': '계정 만들기', 'Forgot password?': '비밀번호를 잊으셨나요?',
+      'Email or password is wrong.': '이메일 또는 비밀번호가 틀렸어요.', 'Confirm your email first: tap the link we sent you.': '먼저 이메일 확인이 필요해요. 보내 드린 링크를 눌러 주세요.',
+      'Too many emails. Try again in an hour.': '이메일을 너무 많이 보냈어요. 한 시간 뒤에 다시 해 주세요.', 'Password must be at least 6 characters.': '비밀번호는 6자 이상이어야 해요.',
+      'That email already has an account. Sign in instead.': '이미 가입된 이메일이에요. 로그인해 주세요.',
+      'Check your email and tap the link to confirm. Then come back here and sign in.': '이메일을 열고 확인 링크를 눌러 주세요. 그다음 여기로 돌아와 로그인하세요.',
+      'We sent a link to reset your password to {0}.': '{0}(으)로 비밀번호 재설정 링크를 보냈어요.',
+      'Set a new password': '새 비밀번호 설정', 'Save new password': '새 비밀번호 저장',
       'Cloud saving': '클라우드 저장', 'On · {0}': '켜짐 · {0}', 'Off · sign in to keep your data safe': '꺼짐 · 로그인하면 데이터를 안전하게 보관해요',
       'Offline. Your data is safe on this phone.': '오프라인이에요. 데이터는 이 휴대폰에 안전하게 있어요.',
       'Offline. Will save to the cloud when you’re back online.': '오프라인이에요. 다시 연결되면 클라우드에 저장할게요.',
@@ -58,12 +66,9 @@
       'Every change saves to your account. Sign in with the same email on another phone to see the same workouts.': '바꾼 내용은 모두 계정에 저장돼요. 다른 휴대폰에서 같은 이메일로 로그인하면 같은 운동 기록을 볼 수 있어요.',
       'Sync now': '지금 동기화', 'Sign out': '로그아웃', 'Signing out keeps your workouts on this phone.': '로그아웃해도 운동 기록은 이 휴대폰에 남아요.',
       'Loading…': '불러오는 중…', 'Keep your workouts safe': '운동 기록을 안전하게 보관하세요',
-      'Sign in with your email to save everything to your own account and use it on any phone. Workouts already on this phone are kept and uploaded.': '이메일로 로그인하면 모든 기록이 내 계정에 저장되고 어느 휴대폰에서나 쓸 수 있어요. 이 휴대폰에 있는 운동 기록도 그대로 올라가요.',
-      'Email': '이메일', 'Code': '코드', 'Code from the email': '이메일로 받은 코드',
-      'Enter your email.': '이메일을 입력해 주세요.', 'Sending…': '보내는 중…', 'Enter the code from the email.': '이메일로 받은 코드를 입력해 주세요.',
-      'Checking…': '확인 중…', 'That code didn’t work. Check it, or send a new one.': '코드가 맞지 않아요. 다시 확인하거나 새 코드를 받아 주세요.',
-      'Email me a code': '이메일로 코드 받기', 'We emailed a code to {0}. Type it here.': '{0}(으)로 코드를 보냈어요. 여기에 입력해 주세요.',
-      'Sign in': '로그인', 'Use a different email': '다른 이메일 사용'
+      'Email': '이메일',
+      'Enter your email.': '이메일을 입력해 주세요.', 'Sending…': '보내는 중…',
+      'Sign in': '로그인',
     },
     es: {
       'Upper body': 'Tren superior', 'Lower body': 'Tren inferior', 'Core': 'Core',
@@ -107,6 +112,14 @@
       'Back': 'Atrás', 'Change weight unit': 'Cambiar unidad de peso',
       'Pick a language. Your saved workouts stay the same.': 'Elige un idioma. Tus entrenamientos guardados no cambian.',
       // Cloud saving
+      'Sign in to save everything to your own account and use it on any phone. Workouts already on this phone are kept and uploaded.': 'Inicia sesión para guardar todo en tu propia cuenta y usarlo en cualquier teléfono. Los entrenamientos de este teléfono se conservan y se suben.',
+      'Password': 'Contraseña', 'Password (6+ characters)': 'Contraseña (6+ caracteres)', 'Create account': 'Crear cuenta', 'Forgot password?': '¿Olvidaste tu contraseña?',
+      'Email or password is wrong.': 'El correo o la contraseña no son correctos.', 'Confirm your email first: tap the link we sent you.': 'Primero confirma tu correo: toca el enlace que te enviamos.',
+      'Too many emails. Try again in an hour.': 'Demasiados correos. Inténtalo de nuevo en una hora.', 'Password must be at least 6 characters.': 'La contraseña debe tener al menos 6 caracteres.',
+      'That email already has an account. Sign in instead.': 'Ese correo ya tiene una cuenta. Inicia sesión.',
+      'Check your email and tap the link to confirm. Then come back here and sign in.': 'Revisa tu correo y toca el enlace para confirmar. Luego vuelve aquí e inicia sesión.',
+      'We sent a link to reset your password to {0}.': 'Enviamos un enlace para cambiar tu contraseña a {0}.',
+      'Set a new password': 'Elige una contraseña nueva', 'Save new password': 'Guardar contraseña nueva',
       'Cloud saving': 'Guardado en la nube', 'On · {0}': 'Activado · {0}', 'Off · sign in to keep your data safe': 'Desactivado · inicia sesión para proteger tus datos',
       'Offline. Your data is safe on this phone.': 'Sin conexión. Tus datos están seguros en este teléfono.',
       'Offline. Will save to the cloud when you’re back online.': 'Sin conexión. Se guardará en la nube cuando vuelvas a tener internet.',
@@ -116,12 +129,9 @@
       'Every change saves to your account. Sign in with the same email on another phone to see the same workouts.': 'Cada cambio se guarda en tu cuenta. Inicia sesión con el mismo correo en otro teléfono para ver los mismos entrenamientos.',
       'Sync now': 'Sincronizar ahora', 'Sign out': 'Cerrar sesión', 'Signing out keeps your workouts on this phone.': 'Al cerrar sesión, tus entrenamientos se quedan en este teléfono.',
       'Loading…': 'Cargando…', 'Keep your workouts safe': 'Protege tus entrenamientos',
-      'Sign in with your email to save everything to your own account and use it on any phone. Workouts already on this phone are kept and uploaded.': 'Inicia sesión con tu correo para guardar todo en tu propia cuenta y usarlo en cualquier teléfono. Los entrenamientos de este teléfono se conservan y se suben.',
-      'Email': 'Correo', 'Code': 'Código', 'Code from the email': 'Código del correo',
-      'Enter your email.': 'Escribe tu correo.', 'Sending…': 'Enviando…', 'Enter the code from the email.': 'Escribe el código del correo.',
-      'Checking…': 'Comprobando…', 'That code didn’t work. Check it, or send a new one.': 'Ese código no funcionó. Revísalo o pide uno nuevo.',
-      'Email me a code': 'Enviarme un código', 'We emailed a code to {0}. Type it here.': 'Enviamos un código a {0}. Escríbelo aquí.',
-      'Sign in': 'Iniciar sesión', 'Use a different email': 'Usar otro correo'
+      'Email': 'Correo',
+      'Enter your email.': 'Escribe tu correo.', 'Sending…': 'Enviando…',
+      'Sign in': 'Iniciar sesión',
     }
   };
 

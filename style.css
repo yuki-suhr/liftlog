@@ -175,7 +175,12 @@ h2 {
   background: linear-gradient(135deg, var(--blue), var(--purple)); color: #fff; border: 0;
   border-radius: var(--radius); padding: 14px; font-weight: 600; min-height: 48px;
 }
-.primary[disabled] { opacity: 0.5; }
+.primary[disabled], .secondary[disabled] { opacity: 0.5; }
+.secondary {
+  background: none; color: var(--text); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 13px; font-weight: 600; min-height: 48px;
+}
+.account .ghost { align-self: center; }
 .status { font-size: 14px; color: var(--muted); }
 .status.warn { color: var(--warn); }
 .status:empty { display: none; }

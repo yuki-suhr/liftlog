@@ -708,12 +708,16 @@
     var tag = document.createElement('script');
     tag.src = SB_LIB;
     tag.onload = function () {
-      sb = window.supabase.createClient(CLOUD.url, CLOUD.key);
+      sb = window.supabase.createClient(CLOUD.url, CLOUD.key, { auth: { flowType: 'implicit' } });
       refresh(true);
       sb.auth.onAuthStateChange(function (ev, session) {
         var was = user && user.id;
+        if (ev === 'PASSWORD_RECOVERY') {
+          acct.recover = true; acct.msg = '';
+          setTimeout(function () { location.hash = '#account'; refresh(true); }, 0);
+        }
         user = session ? session.user : null;
-        if (user && user.id !== was) setTimeout(sync, 0);
+        if (user && user.id !== was) { acct.msg = ''; setTimeout(sync, 0); }
         if (!user && was) setTimeout(refresh, 0);
       });
     };
@@ -769,7 +773,7 @@
     var y = window.scrollY; route(); window.scrollTo(0, y);
   }
 
-  var acct = { email: '', sent: false, msg: '', busy: false };
+  var acct = { email: '', msg: '', ok: false, busy: false, recover: false };
   function renderAccount() {
     titleEl.textContent = tr('Cloud saving');
     backBtn.hidden = false;
@@ -777,6 +781,7 @@
     var box = el('div', { class: 'section account' });
     app.appendChild(box);
 
+    if (user && acct.recover) { renderNewPassword(box); return; }
     if (user) {
       var status = sync$.busy ? tr('Saving…') : sync$.err ? sync$.err
         : sync$.at ? tr('Saved ✓ {0}', new Date(sync$.at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })) : tr('Saved ✓');
@@ -797,46 +802,72 @@
     }
 
     box.appendChild(el('h3', { text: tr('Keep your workouts safe') }));
-    box.appendChild(el('p', { class: 'sub wrap', text: tr('Sign in with your email to save everything to your own account and use it on any phone. Workouts already on this phone are kept and uploaded.') }));
+    box.appendChild(el('p', { class: 'sub wrap', text: tr('Sign in to save everything to your own account and use it on any phone. Workouts already on this phone are kept and uploaded.') }));
     var email = el('input', { type: 'email', placeholder: 'you@example.com', autocomplete: 'email', value: acct.email, 'aria-label': tr('Email') });
-    var code = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: tr('Code from the email'), 'aria-label': tr('Code') });
-    var msg = el('p', { class: 'status warn', text: acct.msg });
-
-    function sendCode() {
+    var pass = el('input', { type: 'password', placeholder: tr('Password (6+ characters)'), autocomplete: 'current-password', 'aria-label': tr('Password') });
+    var msg = el('p', { class: 'status' + (acct.ok ? '' : ' warn'), text: acct.msg });
+    function back() { return location.origin + location.pathname; }
+    function done(text, ok) { acct.busy = false; acct.msg = text; acct.ok = !!ok; renderAccount(); }
+    function why(err) {
+      var c = err && err.code;
+      if (c === 'invalid_credentials') return tr('Email or password is wrong.');
+      if (c === 'email_not_confirmed') return tr('Confirm your email first: tap the link we sent you.');
+      if (c === 'over_email_send_rate_limit') return tr('Too many emails. Try again in an hour.');
+      if (c === 'weak_password') return tr('Password must be at least 6 characters.');
+      return (err && err.message) || String(err);
+    }
+    function read(needPass) {
       acct.email = email.value.trim();
-      if (!/.+@.+\..+/.test(acct.email)) { msg.textContent = tr('Enter your email.'); return; }
-      acct.busy = true; acct.msg = tr('Sending…'); renderAccount();
-      sb.auth.signInWithOtp({ email: acct.email, options: { shouldCreateUser: true } }).then(function (r) {
-        acct.busy = false;
-        acct.sent = !r.error;
-        acct.msg = r.error ? r.error.message : '';
-        renderAccount();
+      if (!/.+@.+\..+/.test(acct.email)) { msg.textContent = tr('Enter your email.'); return false; }
+      if (needPass && pass.value.length < 6) { msg.textContent = tr('Password must be at least 6 characters.'); return false; }
+      acct.busy = true; return true;
+    }
+    function signIn() {
+      if (!read(true)) return;
+      sb.auth.signInWithPassword({ email: acct.email, password: pass.value }).then(function (r) {
+        done(r.error ? why(r.error) : '');
       });
     }
-    function verify() {
-      var t = code.value.replace(/\s/g, '');
-      if (!t) { msg.textContent = tr('Enter the code from the email.'); return; }
-      acct.busy = true; acct.msg = tr('Checking…'); renderAccount();
-      sb.auth.verifyOtp({ email: acct.email, token: t, type: 'email' }).then(function (r) {
-        acct.busy = false;
-        acct.msg = r.error ? tr('That code didn’t work. Check it, or send a new one.') : '';
-        if (!r.error) acct.sent = false;
-        renderAccount();
+    function signUp() {
+      if (!read(true)) return;
+      sb.auth.signUp({ email: acct.email, password: pass.value, options: { emailRedirectTo: back() } }).then(function (r) {
+        if (r.error) return done(why(r.error));
+        if (r.data && r.data.session) return done('');
+        if (r.data && r.data.user && r.data.user.identities && !r.data.user.identities.length)
+          return done(tr('That email already has an account. Sign in instead.'));
+        done(tr('Check your email and tap the link to confirm. Then come back here and sign in.'), true);
+      });
+    }
+    function forgot() {
+      if (!read(false)) return;
+      sb.auth.resetPasswordForEmail(acct.email, { redirectTo: back() }).then(function (r) {
+        done(r.error ? why(r.error) : tr('We sent a link to reset your password to {0}.', acct.email), !r.error);
       });
     }
 
-    if (!acct.sent) {
-      box.appendChild(email);
-      box.appendChild(el('button', { class: 'primary', text: tr('Email me a code'), disabled: acct.busy, on: { click: sendCode } }));
-      email.addEventListener('keydown', function (e) { if (e.key === 'Enter') sendCode(); });
-    } else {
-      box.appendChild(el('p', { class: 'sub wrap', text: tr('We emailed a code to {0}. Type it here.', acct.email) }));
-      box.appendChild(code);
-      box.appendChild(el('button', { class: 'primary', text: tr('Sign in'), disabled: acct.busy, on: { click: verify } }));
-      box.appendChild(el('button', { class: 'ghost', text: tr('Use a different email'), on: { click: function () {
-        acct.sent = false; acct.msg = ''; renderAccount(); } } }));
-      code.addEventListener('keydown', function (e) { if (e.key === 'Enter') verify(); });
-    }
+    box.appendChild(email);
+    box.appendChild(pass);
+    box.appendChild(el('button', { class: 'primary', text: tr('Sign in'), disabled: acct.busy, on: { click: signIn } }));
+    box.appendChild(el('button', { class: 'secondary', text: tr('Create account'), disabled: acct.busy, on: { click: signUp } }));
+    box.appendChild(msg);
+    box.appendChild(el('button', { class: 'ghost', text: tr('Forgot password?'), on: { click: forgot } }));
+    pass.addEventListener('keydown', function (e) { if (e.key === 'Enter') signIn(); });
+  }
+
+  // After tapping the reset link in the email: choose a new password.
+  function renderNewPassword(box) {
+    var pass = el('input', { type: 'password', placeholder: tr('Password (6+ characters)'), autocomplete: 'new-password', 'aria-label': tr('Password') });
+    var msg = el('p', { class: 'status warn', text: acct.msg });
+    box.appendChild(el('h3', { text: tr('Set a new password') }));
+    box.appendChild(pass);
+    box.appendChild(el('button', { class: 'primary', text: tr('Save new password'), on: { click: function () {
+      if (pass.value.length < 6) { msg.textContent = tr('Password must be at least 6 characters.'); return; }
+      sb.auth.updateUser({ password: pass.value }).then(function (r) {
+        acct.recover = !!r.error;
+        acct.msg = r.error ? ((r.error && r.error.message) || '') : '';
+        renderAccount();
+      });
+    } } }));
     box.appendChild(msg);
   }
 
