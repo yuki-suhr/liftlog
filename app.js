@@ -487,8 +487,10 @@
         if (ex.name.trim().toLowerCase() !== key) return;
         var top = maxWeight(ex), txt = setsText(ex);
         if (!txt) return;
-        var d = days[w.date];
-        if (!d || top > d.top) days[w.date] = { date: w.date, type: w.type, top: top, sets: txt };
+        var d = days[w.date], all = ex.sets.map(function (st) { return num(st.weight); }).filter(function (v) { return v !== null; });
+        if (d) all = all.concat(d.all);
+        if (!d || top > d.top) days[w.date] = { date: w.date, type: w.type, top: top, sets: txt, all: all };
+        else d.all = all;
       });
     });
     return Object.keys(days).sort().map(function (k) { return days[k]; });
@@ -512,22 +514,87 @@
       list.appendChild(el('h2', { class: 'grp', text: label(t) }));
       mine.forEach(function (r) {
         var first = r.h[0].top, last = r.h[r.h.length - 1].top, diff = last - first;
-        list.appendChild(el('button', { class: 'row', on: { click: function () {
+        list.appendChild(el('button', { class: 'row prog', on: { click: function () {
           location.hash = '#progress/' + encodeURIComponent(r.name);
         } } }, [
-          el('div', { class: 'grow' }, [
-            el('div', { text: exName(r.name) }),
-            el('div', { class: 'sub', text: (r.h.length === 1 ? tr('1 day') : tr('{0} days', r.h.length)) +
-              (r.h.length > 1 ? ' · ' + first + ' → ' + last + ' ' + db.unit : '') })
+          el('div', { class: 'prog-head' }, [
+            el('div', { class: 'grow' }, [
+              el('div', { text: exName(r.name) }),
+              el('div', { class: 'sub', text: (r.h.length === 1 ? tr('1 day') : tr('{0} days', r.h.length)) +
+                (r.h.length > 1 ? ' · ' + first + ' → ' + last + ' ' + db.unit : '') })
+            ]),
+            el('span', { class: 'top-w', text: last + ' ' + db.unit }),
+            diff ? el('span', { class: 'delta ' + (diff > 0 ? 'up' : 'down'), text: (diff > 0 ? '+' : '') + fmt(diff) }) : null
           ]),
-          el('span', { class: 'top-w', text: last + ' ' + db.unit }),
-          diff ? el('span', { class: 'delta ' + (diff > 0 ? 'up' : 'down'), text: (diff > 0 ? '+' : '') + fmt(diff) }) : null
+          mini(r.h, COLOR[t], db.unit)
         ]));
       });
     });
+    // Cardio: minutes each day.
+    var ch = cardioHistory();
+    if (ch.length) {
+      list.appendChild(el('h2', { class: 'grp', text: tr('Cardio') }));
+      list.appendChild(el('div', { class: 'row prog static' }, [
+        el('div', { class: 'prog-head' }, [
+          el('div', { class: 'grow' }, [el('div', { text: tr('Cardio warm-up') }),
+            el('div', { class: 'sub', text: ch.length === 1 ? tr('1 day') : tr('{0} days', ch.length) })]),
+          el('span', { class: 'top-w', text: tr('{0} min', ch[ch.length - 1].top) })
+        ]),
+        mini(ch, 'var(--muted)', tr('min'))
+      ]));
+    }
     app.appendChild(list);
   }
   function fmt(n) { return String(Math.round(n * 10) / 10); }
+  function cardioHistory() {
+    var days = {};
+    db.workouts.forEach(function (w) {
+      var m = w.cardio && num(w.cardio.minutes);
+      if (!m) return;
+      days[w.date] = days[w.date] || { date: w.date, top: 0, all: [] };
+      days[w.date].top += m;
+    });
+    return Object.keys(days).sort().map(function (k) { return days[k]; });
+  }
+
+  // Small line graph for the Progress list: date across, heaviest weight up.
+  // Faint dots = the other sets that day. Start and latest values labelled.
+  function mini(h, color, unit) {
+    var NS = 'http://www.w3.org/2000/svg';
+    function s(tag, a) { var n = document.createElementNS(NS, tag); for (var k in a) n.setAttribute(k, a[k]); return n; }
+    var W = 340, H = 92, L = 8, R = 8, T = 18, B = 18;
+    var vals = [];
+    h.forEach(function (d) { vals.push(d.top); (d.all || []).forEach(function (v) { vals.push(v); }); });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (hi === lo) { lo = Math.max(0, lo - 5); hi += 5; }
+    var t0 = Date.parse(h[0].date), t1 = Date.parse(h[h.length - 1].date);
+    function x(d) { return h.length === 1 || t1 === t0 ? W / 2 : L + 14 + (Date.parse(d.date) - t0) / (t1 - t0) * (W - L - R - 28); }
+    function y(v) { return T + (hi - v) / (hi - lo) * (H - T - B); }
+    var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart mini', 'aria-hidden': 'true' });
+    svg.appendChild(s('line', { x1: L, x2: W - R, y1: H - B + 4, y2: H - B + 4, class: 'grid' }));
+    h.forEach(function (d) {
+      (d.all || []).forEach(function (v) {
+        if (v !== d.top) svg.appendChild(s('circle', { cx: x(d), cy: y(v), r: 2.5, fill: color, opacity: 0.5 }));
+      });
+    });
+    if (h.length > 1) svg.appendChild(s('polyline', { points: h.map(function (d) { return x(d) + ',' + y(d.top); }).join(' '),
+      fill: 'none', stroke: color, 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    h.forEach(function (d) { svg.appendChild(s('circle', { cx: x(d), cy: y(d.top), r: 3.5, fill: color })); });
+    function lbl(d, i) {
+      var anchor = h.length === 1 ? 'middle' : i ? 'end' : 'start';
+      var dx = h.length === 1 ? 0 : i ? 6 : -6;
+      var v = s('text', { x: x(d) + dx, y: y(d.top) - 7, 'text-anchor': anchor, class: 'val' });
+      v.textContent = d.top + (i || h.length === 1 ? ' ' + unit : '');
+      svg.appendChild(v);
+      var p = d.date.split('-');
+      var t = s('text', { x: x(d) + dx, y: H - 3, 'text-anchor': anchor, class: 'axis' });
+      t.textContent = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
+      svg.appendChild(t);
+    }
+    lbl(h[0], 0);
+    if (h.length > 1) lbl(h[h.length - 1], 1);
+    return svg;
+  }
 
   function renderExercise(name) {
     var h = historyOf(name);
@@ -592,6 +659,11 @@
     if (h.length > 1) svg.appendChild(s('polyline', { points: h.map(function (d) { return x(d) + ',' + y(d.top); }).join(' '),
       fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
 
+    h.forEach(function (d) {
+      (d.all || []).forEach(function (v) {
+        if (v !== d.top && v >= lo && v <= hi) svg.appendChild(s('circle', { cx: x(d), cy: y(v), r: 3, fill: color, opacity: 0.5 }));
+      });
+    });
     var tip = el('div', { class: 'tip', hidden: true });
     h.forEach(function (d) {
       var g = s('g', { class: 'pt' });
