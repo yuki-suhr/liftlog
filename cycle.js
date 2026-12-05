@@ -1,0 +1,259 @@
+// Cycle & training: plain-language info for each phase of the menstrual cycle,
+// what research actually says, and sources. Text only, in en / ko / es.
+// The app never forces anything: these are gentle ideas, not rules.
+(function () {
+  'use strict';
+  window.LIFTLOG_CYCLE = {
+    // Each phase: name, how you may feel, why, ideas.
+    phases: {
+      period: {
+        name: { en: 'Period', ko: '생리 중', es: 'Regla' },
+        feel: {
+          en: 'Cramps, tiredness, low energy or a sore lower back are common, mostly on the first 1–2 days. Some people feel fine.',
+          ko: '특히 첫 1–2일에 생리통, 피로, 기운 없음, 허리 통증이 흔해요. 괜찮은 사람도 있어요.',
+          es: 'Cólicos, cansancio, poca energía o dolor lumbar son comunes, sobre todo los primeros 1–2 días. Hay quien se siente bien.'
+        },
+        why: {
+          en: 'Hormones are at their lowest, and the uterus squeezes to shed its lining. That squeezing is what causes cramps.',
+          ko: '호르몬이 가장 낮은 때이고, 자궁이 내막을 내보내려고 수축해요. 이 수축 때문에 생리통이 생겨요.',
+          es: 'Las hormonas están en su punto más bajo y el útero se contrae para soltar su capa interna. Esas contracciones causan los cólicos.'
+        },
+        tips: {
+          en: ['Moving often eases cramps. A walk or light session counts.',
+            'Rough day? Try an easy day: lighter weight, one less set.',
+            'Heat, water and sleep help. Skip any move that hurts.'],
+          ko: ['움직이면 생리통이 줄어드는 경우가 많아요. 걷기나 가벼운 운동도 충분해요.',
+            '힘든 날이면 쉬운 날로: 무게는 가볍게, 세트는 하나 줄여요.',
+            '따뜻하게, 물 충분히, 잘 자기. 아픈 동작은 건너뛰어요.'],
+          es: ['Moverte suele aliviar los cólicos. Caminar o una sesión ligera cuenta.',
+            '¿Día difícil? Prueba un día suave: menos peso y una serie menos.',
+            'Calor, agua y dormir bien ayudan. Sáltate lo que duela.']
+        }
+      },
+      follicular: {
+        name: { en: 'After your period', ko: '생리 후', es: 'Después de la regla' },
+        feel: {
+          en: 'Energy and mood often pick up.',
+          ko: '기운과 기분이 좋아지는 경우가 많아요.',
+          es: 'La energía y el ánimo suelen mejorar.'
+        },
+        why: {
+          en: 'Estrogen is rising. On average, studies find strength changes only a tiny bit across the cycle, so train as usual.',
+          ko: '에스트로겐이 올라가요. 연구에 따르면 주기에 따른 근력 차이는 평균적으로 아주 작아서, 평소처럼 운동하면 돼요.',
+          es: 'El estrógeno sube. En promedio, los estudios ven cambios de fuerza muy pequeños durante el ciclo, así que entrena como siempre.'
+        },
+        tips: {
+          en: ['Feeling good? Go for it, add a little weight if your form is solid.',
+            'No need to plan your training around your cycle.'],
+          ko: ['컨디션이 좋으면 자세가 안정적일 때 무게를 조금 올려봐요.',
+            '주기에 맞춰 운동 계획을 바꿀 필요는 없어요.'],
+          es: ['¿Te sientes bien? Adelante, sube un poco el peso si la técnica es buena.',
+            'No hace falta planear el entreno según tu ciclo.']
+        }
+      },
+      ovulation: {
+        name: { en: 'Around ovulation', ko: '배란기 무렵', es: 'Cerca de la ovulación' },
+        feel: {
+          en: 'Many feel energetic. Some get a mild twinge on one side of the belly.',
+          ko: '기운이 넘친다고 느끼는 사람이 많아요. 아랫배 한쪽이 살짝 찌릿할 수 있어요.',
+          es: 'Mucha gente se siente con energía. Algunas notan una molestia leve a un lado del vientre.'
+        },
+        why: {
+          en: 'Estrogen peaks and an egg is released. Some studies suggest joints may be a little looser now, but the evidence is mixed.',
+          ko: '에스트로겐이 가장 높고 난자가 나와요. 이때 관절이 조금 느슨해질 수 있다는 연구도 있지만, 근거는 엇갈려요.',
+          es: 'El estrógeno llega a su máximo y se libera un óvulo. Algunos estudios sugieren que las articulaciones están algo más laxas, pero la evidencia es mixta.'
+        },
+        tips: {
+          en: ['Train as usual.', 'Warm up well and keep good form, as always.'],
+          ko: ['평소처럼 운동해요.', '언제나처럼 워밍업을 충분히 하고 자세를 지켜요.'],
+          es: ['Entrena como siempre.', 'Calienta bien y cuida la técnica, como siempre.']
+        }
+      },
+      luteal: {
+        name: { en: 'Second half of your cycle', ko: '주기 후반', es: 'Segunda mitad del ciclo' },
+        feel: {
+          en: 'You may feel warmer, thirstier or hungrier. Cardio can feel a bit harder.',
+          ko: '몸이 더 따뜻하고, 목마르거나 배고플 수 있어요. 유산소가 조금 더 힘들게 느껴질 수 있어요.',
+          es: 'Puedes sentir más calor, sed o hambre. El cardio puede costar un poco más.'
+        },
+        why: {
+          en: 'Progesterone rises and nudges body temperature up slightly.',
+          ko: '프로게스테론이 올라가면서 체온이 살짝 높아져요.',
+          es: 'Sube la progesterona y la temperatura del cuerpo aumenta un poco.'
+        },
+        tips: {
+          en: ['Drink more water, especially on cardio days.', 'Normal training is fine.'],
+          ko: ['특히 유산소 하는 날엔 물을 더 마셔요.', '평소대로 운동해도 괜찮아요.'],
+          es: ['Bebe más agua, sobre todo en días de cardio.', 'Entrenar normal está bien.']
+        }
+      },
+      pre: {
+        name: { en: 'Before your period', ko: '생리 전', es: 'Antes de la regla' },
+        feel: {
+          en: 'Bloating, tiredness, mood dips, sore breasts or poor sleep are common (PMS).',
+          ko: '붓기, 피로, 기분 저하, 가슴 통증, 잠을 잘 못 자는 것이 흔해요 (PMS).',
+          es: 'Hinchazón, cansancio, bajones de ánimo, pecho sensible o dormir mal son comunes (SPM).'
+        },
+        why: {
+          en: 'Hormones drop quickly before a new cycle starts.',
+          ko: '새 주기가 시작되기 전에 호르몬이 빠르게 떨어져요.',
+          es: 'Las hormonas bajan rápido antes de empezar un nuevo ciclo.'
+        },
+        tips: {
+          en: ['Moving often lifts mood, even a short session.',
+            'Low energy? An easy day is still a good day.',
+            'Try to protect your sleep.'],
+          ko: ['짧은 운동이라도 기분이 좋아지는 경우가 많아요.',
+            '기운이 없으면 쉬운 날도 충분히 좋은 날이에요.',
+            '잠을 잘 챙겨요.'],
+          es: ['Moverte suele mejorar el ánimo, aunque sea poco.',
+            '¿Poca energía? Un día suave también es un buen día.',
+            'Intenta cuidar tu sueño.']
+        }
+      },
+      late: {
+        name: { en: 'Period may be due', ko: '생리 예정일 무렵', es: 'La regla podría llegar' },
+        feel: {
+          en: 'Your cycle is running longer than your usual. That is common now and then.',
+          ko: '평소보다 주기가 길어지고 있어요. 가끔은 흔한 일이에요.',
+          es: 'Tu ciclo va más largo de lo habitual. Pasa de vez en cuando.'
+        },
+        why: {
+          en: 'Stress, sleep, travel, illness or eating too little for your training can shift your cycle.',
+          ko: '스트레스, 수면, 여행, 아픔, 운동량에 비해 너무 적게 먹는 것 모두 주기를 바꿀 수 있어요.',
+          es: 'El estrés, el sueño, los viajes, enfermar o comer poco para lo que entrenas pueden mover tu ciclo.'
+        },
+        tips: {
+          en: ['Tap “Period started” when it comes.',
+            'Missing periods for 3 months or more is worth a doctor visit.'],
+          ko: ['생리가 시작되면 “생리 시작”을 눌러요.',
+            '3개월 이상 생리가 없으면 병원에 가보는 게 좋아요.'],
+          es: ['Toca “Empezó la regla” cuando llegue.',
+            'Si faltan 3 meses o más, vale la pena ir al médico.']
+        }
+      }
+    },
+
+    // Honest note at the top of the info section.
+    limited: {
+      en: 'Most sports research has studied men. Research on women, and on conditions like endometriosis and PCOS, is still limited. So LiftLog helps you learn your own patterns. Your body and your doctor know best.',
+      ko: '대부분의 운동 연구는 남성을 대상으로 했어요. 여성, 그리고 자궁내막증이나 다낭성 난소 증후군 같은 질환에 대한 연구는 아직 부족해요. 그래서 LiftLog는 나만의 패턴을 알 수 있게 도와줘요. 내 몸과 의사가 가장 잘 알아요.',
+      es: 'La mayoría de la investigación deportiva se ha hecho con hombres. La investigación en mujeres, y en afecciones como la endometriosis o el SOP, todavía es limitada. Por eso LiftLog te ayuda a conocer tus propios patrones. Tu cuerpo y tu médico saben más.'
+    },
+
+    // Optional conditions. They only change wording and tips.
+    // phase: 'none' = don't guess phases, 'guess' = show them but say they may be off.
+    conditions: [
+      { id: 'endo', phase: 'show',
+        name: { en: 'Endometriosis', ko: '자궁내막증', es: 'Endometriosis' },
+        note: {
+          en: ['Pain can be strong and may not follow your cycle. Your check-ins will show your own pattern.',
+            'Gentle movement helps some people. On flare days, rest is a good choice.',
+            'Skip moves that cause sharp pain. A pelvic health physio can tailor exercises for you.'],
+          ko: ['통증이 심할 수 있고 주기와 상관없이 올 수도 있어요. 체크인으로 나만의 패턴을 볼 수 있어요.',
+            '가벼운 움직임이 도움이 되는 사람도 있어요. 통증이 심한 날엔 쉬는 것도 좋은 선택이에요.',
+            '찌르는 듯 아픈 동작은 건너뛰어요. 골반 건강 물리치료사가 맞춤 운동을 알려줄 수 있어요.'],
+          es: ['El dolor puede ser fuerte y no siempre sigue tu ciclo. Tus registros mostrarán tu propio patrón.',
+            'El movimiento suave ayuda a algunas personas. En días de brote, descansar es una buena opción.',
+            'Evita lo que cause dolor agudo. Un fisio de suelo pélvico puede adaptar ejercicios para ti.']
+        } },
+      { id: 'pcos', phase: 'guess',
+        name: { en: 'PCOS', ko: '다낭성 난소 증후군', es: 'SOP (ovario poliquístico)' },
+        note: {
+          en: ['Cycles are often irregular, so phase guesses may be off. Go by your check-ins.',
+            'PCOS guidelines recommend regular activity, with strength training on 2 days a week. Any amount helps.'],
+          ko: ['주기가 불규칙한 경우가 많아서 단계 예측이 틀릴 수 있어요. 체크인을 기준으로 해요.',
+            'PCOS 가이드라인은 꾸준한 활동과 주 2일 근력 운동을 권해요. 조금이라도 도움이 돼요.'],
+          es: ['Los ciclos suelen ser irregulares, así que la fase puede no acertar. Guíate por tus registros.',
+            'Las guías de SOP recomiendan actividad regular, con fuerza 2 días por semana. Todo suma.']
+        } },
+      { id: 'pmdd', phase: 'show',
+        name: { en: 'PMDD', ko: '월경 전 불쾌장애', es: 'TDPM' },
+        note: {
+          en: ['Mood can drop hard in the 1–2 weeks before your period. Check-ins help you see it coming.',
+            'Movement may lift mood, but any amount counts. Be kind to yourself.',
+            'If you feel hopeless or unsafe, contact a doctor or a crisis line right away.'],
+          ko: ['생리 전 1–2주 동안 기분이 크게 떨어질 수 있어요. 체크인으로 미리 알 수 있어요.',
+            '움직이면 기분이 나아질 수 있지만, 조금만 해도 충분해요. 스스로에게 너그럽게 대해요.',
+            '절망적이거나 안전하지 않다고 느껴지면 바로 의사나 위기 상담 전화에 연락해요.'],
+          es: ['El ánimo puede caer mucho 1–2 semanas antes de la regla. Los registros te ayudan a verlo venir.',
+            'Moverte puede mejorar el ánimo, pero cualquier cantidad cuenta. Sé amable contigo.',
+            'Si te sientes sin esperanza o en peligro, contacta a un médico o a una línea de crisis enseguida.']
+        } },
+      { id: 'irregular', phase: 'guess',
+        name: { en: 'Irregular cycles', ko: '불규칙한 주기', es: 'Ciclos irregulares' },
+        note: {
+          en: ['Phase guesses may not match your body. Go by your check-ins.'],
+          ko: ['단계 예측이 내 몸과 다를 수 있어요. 체크인을 기준으로 해요.'],
+          es: ['La fase puede no coincidir con tu cuerpo. Guíate por tus registros.']
+        } },
+      { id: 'bc', phase: 'none',
+        name: { en: 'Hormonal birth control', ko: '호르몬 피임', es: 'Anticonceptivo hormonal' },
+        note: {
+          en: ['The pill, ring, patch, implant or hormonal IUD can change or flatten the natural phases, so LiftLog shows the day count only.'],
+          ko: ['피임약, 링, 패치, 임플란트, 호르몬 루프는 자연 주기를 바꾸거나 없앨 수 있어서, LiftLog는 날짜 수만 보여줘요.'],
+          es: ['La píldora, el anillo, el parche, el implante o el DIU hormonal pueden cambiar o aplanar las fases naturales, así que LiftLog solo muestra el día.']
+        } }
+    ],
+
+    // "What research says" section.
+    research: {
+      en: ['On average, your cycle phase has only a small effect on strength. Most studies find little or no difference.',
+        'Planning workouts around your phase (“cycle syncing”) has not been shown to build more strength or muscle.',
+        'Everyone is different. How you feel today matters more than the calendar.',
+        'Regular exercise can ease period pain for many people.',
+        'An easy day or a rest day will not undo your progress.'],
+      ko: ['평균적으로 주기 단계가 근력에 미치는 영향은 작아요. 대부분의 연구에서 차이가 거의 없거나 없었어요.',
+        '주기에 맞춰 운동을 짜는 것(“사이클 싱킹”)이 근력이나 근육을 더 키운다는 근거는 아직 없어요.',
+        '사람마다 달라요. 달력보다 오늘 내 몸이 어떤지가 더 중요해요.',
+        '꾸준한 운동은 많은 사람의 생리통을 줄여줄 수 있어요.',
+        '쉬운 날이나 쉬는 날이 있다고 지금까지의 노력이 사라지지 않아요.'],
+      es: ['En promedio, la fase del ciclo afecta poco a la fuerza. La mayoría de los estudios ven poca o ninguna diferencia.',
+        'No se ha demostrado que planear el entreno según la fase (“cycle syncing”) dé más fuerza o músculo.',
+        'Cada persona es distinta. Cómo te sientes hoy importa más que el calendario.',
+        'El ejercicio regular puede aliviar el dolor de regla en muchas personas.',
+        'Un día suave o de descanso no borra tu progreso.']
+    },
+
+    // Myth, then fact.
+    myths: [
+      { m: { en: 'You shouldn’t work out on your period.', ko: '생리 중에는 운동하면 안 된다.', es: 'No debes entrenar con la regla.' },
+        f: { en: 'It’s safe, and it may ease cramps. Rest if you need to.', ko: '안전하고, 생리통을 줄여줄 수도 있어요. 필요하면 쉬어요.', es: 'Es seguro y puede aliviar los cólicos. Descansa si lo necesitas.' } },
+      { m: { en: 'You’re much weaker on your period.', ko: '생리 중에는 힘이 훨씬 약하다.', es: 'Con la regla eres mucho más débil.' },
+        f: { en: 'On average the difference is tiny. Feeling worse is real, though, and that’s okay.', ko: '평균적인 차이는 아주 작아요. 그래도 컨디션이 나쁜 건 진짜이고, 괜찮아요.', es: 'En promedio la diferencia es mínima. Aun así, sentirte peor es real, y está bien.' } },
+      { m: { en: 'Only lift heavy in certain phases.', ko: '특정 시기에만 무겁게 들어야 한다.', es: 'Solo levanta pesado en ciertas fases.' },
+        f: { en: 'Research doesn’t support strict phase-based plans. Train by how you feel.', ko: '엄격한 주기별 계획을 뒷받침하는 연구는 없어요. 몸 상태에 맞춰 운동해요.', es: 'La ciencia no respalda planes estrictos por fase. Entrena según cómo te sientas.' } }
+    ],
+
+    // When to see a doctor.
+    doctor: {
+      en: ['Pain that stops you doing normal things, or doesn’t ease with painkillers.',
+        'Very heavy bleeding (soaking a pad or tampon every 1–2 hours), or feeling dizzy or faint.',
+        'Periods that stop for 3 months or more when you’re not pregnant, especially if you train hard or eat little.',
+        'Sudden, severe pain in your lower belly, or pain with a fever.'],
+      ko: ['일상생활을 못 할 만큼 아프거나, 진통제를 먹어도 나아지지 않을 때.',
+        '생리량이 아주 많거나(1–2시간마다 패드나 탐폰이 다 젖음), 어지럽거나 쓰러질 것 같을 때.',
+        '임신이 아닌데 3개월 이상 생리가 없을 때, 특히 운동을 많이 하거나 적게 먹을 때.',
+        '아랫배가 갑자기 심하게 아프거나, 열과 함께 아플 때.'],
+      es: ['Dolor que no te deja hacer tu vida normal o que no se calma con analgésicos.',
+        'Sangrado muy abundante (empapar una toalla o tampón cada 1–2 horas), o mareo o sensación de desmayo.',
+        'Si la regla desaparece 3 meses o más sin embarazo, sobre todo si entrenas mucho o comes poco.',
+        'Dolor fuerte y repentino en el bajo vientre, o dolor con fiebre.']
+    },
+
+    sources: [
+      ['McNulty et al. (2020), Sports Medicine: menstrual cycle phase and exercise performance, meta-analysis',
+        'https://pmc.ncbi.nlm.nih.gov/articles/PMC7497427/'],
+      ['Colenso-Semple et al. (2023), Frontiers in Sports and Active Living: cycle phase and strength training, umbrella review',
+        'https://pmc.ncbi.nlm.nih.gov/articles/PMC10076834/'],
+      ['Armour et al. (2019), Cochrane Review: exercise for period pain',
+        'https://www.cochrane.org/CD004142/MENSTR_exercise-for-dysmenorrhoea'],
+      ['Mountjoy et al. (2023), British Journal of Sports Medicine: IOC consensus on low energy (REDs)',
+        'https://pubmed.ncbi.nlm.nih.gov/37752011/'],
+      ['Teede et al. (2023), Journal of Clinical Endocrinology & Metabolism: International PCOS guideline',
+        'https://pmc.ncbi.nlm.nih.gov/articles/PMC10505534/'],
+      ['NewYork-Presbyterian: period pain, what’s normal and when to see a doctor',
+        'https://www.nyp.org/healthmatters/menstrual-pain-whats-normal-and-when-to-see-a-doctor']
+    ]
+  };
+})();
