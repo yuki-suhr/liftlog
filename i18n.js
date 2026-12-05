@@ -9,6 +9,12 @@
   var UI = {
     ko: {
       '+ Add cardio': '+ 유산소 추가',
+      'One day or day one.': '언젠가가 아니라, 오늘이 첫날.', 'Calendar': '캘린더', 'Previous month': '이전 달', 'Next month': '다음 달',
+      '1 day this month': '이번 달 1일', '{0} days this month': '이번 달 {0}일', 'This month': '이번 달', 'This year': '올해', 'Week streak': '연속 주',
+      '{0}: {1} days': '{0}년: {1}일',
+      '{0} weeks in a row. Keep it going.': '{0}주 연속이에요. 계속 이어가요.', 'A short session still counts.': '짧은 운동도 충분히 의미 있어요.',
+      'Keep up the good work.': '지금처럼만 계속해요.', 'Every set adds up.': '한 세트 한 세트가 쌓여요.',
+      'Showing up is the hard part. You did it.': '가장 어려운 건 나오는 거예요. 해냈어요.', 'Slow and steady builds strength.': '천천히 꾸준히가 힘을 만들어요.',
       'See all ({0})': '모두 보기 ({0})', 'Show less': '접기',
       'Removed from {0}': '{0}에서 삭제했어요', 'Remove from {0}': '{0}에서 삭제',
       'Delete {0} from all workouts': '모든 운동에서 {0} 삭제',
@@ -124,6 +130,12 @@
     },
     es: {
       '+ Add cardio': '+ Añadir cardio',
+      'One day or day one.': 'Algún día o día uno.', 'Calendar': 'Calendario', 'Previous month': 'Mes anterior', 'Next month': 'Mes siguiente',
+      '1 day this month': '1 día este mes', '{0} days this month': '{0} días este mes', 'This month': 'Este mes', 'This year': 'Este año', 'Week streak': 'Semanas seguidas',
+      '{0}: {1} days': '{0}: {1} días',
+      '{0} weeks in a row. Keep it going.': '{0} semanas seguidas. Sigue así.', 'A short session still counts.': 'Una sesión corta también cuenta.',
+      'Keep up the good work.': 'Sigue con el buen trabajo.', 'Every set adds up.': 'Cada serie suma.',
+      'Showing up is the hard part. You did it.': 'Lo difícil es presentarse. Lo lograste.', 'Slow and steady builds strength.': 'Poco a poco se gana fuerza.',
       'See all ({0})': 'Ver todo ({0})', 'Show less': 'Ver menos',
       'Removed from {0}': 'Quitado del {0}', 'Remove from {0}': 'Quitar del {0}',
       'Delete {0} from all workouts': 'Borrar {0} de todos los entrenamientos',

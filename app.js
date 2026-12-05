@@ -363,6 +363,79 @@
     } else {
       app.appendChild(el('p', { class: 'hint', text: tr('Your data is saved on this phone only.') }));
     }
+    if (db.workouts.length) app.appendChild(calendarBox());
+    app.appendChild(el('p', { class: 'footer-quote', text: tr('One day or day one.') }));
+  }
+
+  // ---------- calendar + stats ----------
+  // Which days you trained (colored by day type), counts, and your streak.
+  var calMonth = null; // 'YYYY-MM' being shown
+  function isoOf(d) { var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); }
+  function weekStart(iso) { // Monday of that week
+    var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    d.setDate(d.getDate() - (d.getDay() + 6) % 7); return isoOf(d);
+  }
+  function stats() {
+    var byDay = {}, years = {}, weeks = {};
+    db.workouts.forEach(function (w) {
+      (byDay[w.date] = byDay[w.date] || []).push(w);
+    });
+    Object.keys(byDay).forEach(function (d) { years[d.slice(0, 4)] = (years[d.slice(0, 4)] || 0) + 1; weeks[weekStart(d)] = 1; });
+    var t = today(), month = 0;
+    Object.keys(byDay).forEach(function (d) { if (d.slice(0, 7) === t.slice(0, 7)) month++; });
+    // Streak: weeks in a row with at least one workout (this week can still be empty).
+    var streak = 0, wk = weekStart(t);
+    if (!weeks[wk]) { var p = wk.split('-'); wk = isoOf(new Date(+p[0], +p[1] - 1, +p[2] - 7)); }
+    while (weeks[wk]) { streak++; var q = wk.split('-'); wk = isoOf(new Date(+q[0], +q[1] - 1, +q[2] - 7)); }
+    return { byDay: byDay, years: years, month: month, year: years[t.slice(0, 4)] || 0, streak: streak, thisWeek: !!weeks[weekStart(t)] };
+  }
+  function cheer(st) {
+    if (st.streak >= 2) return tr('{0} weeks in a row. Keep it going.', st.streak);
+    if (!st.thisWeek) return tr('A short session still counts.');
+    var lines = [tr('Keep up the good work.'), tr('Every set adds up.'), tr('Showing up is the hard part. You did it.'), tr('Slow and steady builds strength.')];
+    return lines[new Date().getDate() % lines.length];
+  }
+  function calendarBox() {
+    var st = stats(), t = today();
+    calMonth = calMonth || t.slice(0, 7);
+    var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7);
+    function shift(n) { var d = new Date(y, m - 1 + n, 1), sy = window.scrollY; calMonth = isoOf(d).slice(0, 7); renderHome(); window.scrollTo(0, sy); }
+    var title = new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
+    var head = el('div', { class: 'cal-head' }, [
+      el('button', { class: 'x', 'aria-label': tr('Previous month'), text: '‹', on: { click: function () { shift(-1); } } }),
+      el('div', { class: 'cal-title', text: title }),
+      el('button', { class: 'x', 'aria-label': tr('Next month'), text: '›', on: { click: function () { shift(1); } } })
+    ]);
+    var grid = el('div', { class: 'cal' });
+    for (var i = 0; i < 7; i++) { // Mon..Sun labels
+      grid.appendChild(el('div', { class: 'cal-wd', text: new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'narrow' }) }));
+    }
+    var first = (new Date(y, m - 1, 1).getDay() + 6) % 7, days = new Date(y, m, 0).getDate(), inMonth = 0;
+    for (i = 0; i < first; i++) grid.appendChild(el('div'));
+    for (var d = 1; d <= days; d++) {
+      var iso = y + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d, ws = st.byDay[iso];
+      if (ws) inMonth++;
+      var types = ws ? ws.map(function (w) { return w.type; }).filter(function (x, k, a) { return a.indexOf(x) === k; }) : [];
+      var bg = types.length === 1 ? COLOR[types[0]] : types.length ? 'linear-gradient(135deg, ' + types.map(function (x) { return COLOR[x]; }).join(', ') + ')' : '';
+      grid.appendChild(el(ws ? 'button' : 'div', { class: 'cal-d' + (ws ? ' on' : '') + (iso === t ? ' today' : ''),
+        style: bg ? 'background:' + bg : undefined, text: String(d),
+        'aria-label': ws ? niceDate(iso) + ': ' + types.map(short).join(', ') : undefined,
+        on: ws ? { click: (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) } : undefined }));
+    }
+    var yrs = Object.keys(st.years).sort().reverse();
+    var box = el('div', { class: 'cal-box' }, [
+      el('h2', { text: tr('Calendar') }),
+      head, grid,
+      calMonth !== t.slice(0, 7) ? el('p', { class: 'cal-sum', text: inMonth === 1 ? tr('1 day this month') : tr('{0} days this month', inMonth) }) : null,
+      el('div', { class: 'stats' }, [
+        stat(tr('This month'), String(st.month)),
+        stat(tr('This year'), String(st.year)),
+        stat(tr('Week streak'), String(st.streak))
+      ]),
+      yrs.length > 1 ? el('p', { class: 'cal-years', text: yrs.map(function (k) { return tr('{0}: {1} days', k, st.years[k]); }).join(' · ') }) : null,
+      el('p', { class: 'cheer', text: cheer(st) })
+    ]);
+    return box;
   }
 
   function backup() {
