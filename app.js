@@ -487,8 +487,10 @@
         if (ex.name.trim().toLowerCase() !== key) return;
         var top = maxWeight(ex), txt = setsText(ex);
         if (!txt) return;
-        var d = days[w.date];
-        if (!d || top > d.top) days[w.date] = { date: w.date, type: w.type, top: top, sets: txt };
+        var d = days[w.date], all = ex.sets.map(function (st) { return num(st.weight); }).filter(function (v) { return v !== null; });
+        if (d) all = all.concat(d.all);
+        if (!d || top > d.top) days[w.date] = { date: w.date, type: w.type, top: top, sets: txt, all: all };
+        else d.all = all;
       });
     });
     return Object.keys(days).sort().map(function (k) { return days[k]; });
@@ -512,22 +514,87 @@
       list.appendChild(el('h2', { class: 'grp', text: label(t) }));
       mine.forEach(function (r) {
         var first = r.h[0].top, last = r.h[r.h.length - 1].top, diff = last - first;
-        list.appendChild(el('button', { class: 'row', on: { click: function () {
+        list.appendChild(el('button', { class: 'row prog', on: { click: function () {
           location.hash = '#progress/' + encodeURIComponent(r.name);
         } } }, [
-          el('div', { class: 'grow' }, [
-            el('div', { text: exName(r.name) }),
-            el('div', { class: 'sub', text: (r.h.length === 1 ? tr('1 day') : tr('{0} days', r.h.length)) +
-              (r.h.length > 1 ? ' · ' + first + ' → ' + last + ' ' + db.unit : '') })
+          el('div', { class: 'prog-head' }, [
+            el('div', { class: 'grow' }, [
+              el('div', { text: exName(r.name) }),
+              el('div', { class: 'sub', text: (r.h.length === 1 ? tr('1 day') : tr('{0} days', r.h.length)) +
+                (r.h.length > 1 ? ' · ' + first + ' → ' + last + ' ' + db.unit : '') })
+            ]),
+            el('span', { class: 'top-w', text: last + ' ' + db.unit }),
+            diff ? el('span', { class: 'delta ' + (diff > 0 ? 'up' : 'down'), text: (diff > 0 ? '+' : '') + fmt(diff) }) : null
           ]),
-          el('span', { class: 'top-w', text: last + ' ' + db.unit }),
-          diff ? el('span', { class: 'delta ' + (diff > 0 ? 'up' : 'down'), text: (diff > 0 ? '+' : '') + fmt(diff) }) : null
+          mini(r.h, COLOR[t], db.unit)
         ]));
       });
     });
+    // Cardio: minutes each day.
+    var ch = cardioHistory();
+    if (ch.length) {
+      list.appendChild(el('h2', { class: 'grp', text: tr('Cardio') }));
+      list.appendChild(el('div', { class: 'row prog static' }, [
+        el('div', { class: 'prog-head' }, [
+          el('div', { class: 'grow' }, [el('div', { text: tr('Cardio warm-up') }),
+            el('div', { class: 'sub', text: ch.length === 1 ? tr('1 day') : tr('{0} days', ch.length) })]),
+          el('span', { class: 'top-w', text: tr('{0} min', ch[ch.length - 1].top) })
+        ]),
+        mini(ch, 'var(--muted)', tr('min'))
+      ]));
+    }
     app.appendChild(list);
   }
   function fmt(n) { return String(Math.round(n * 10) / 10); }
+  function cardioHistory() {
+    var days = {};
+    db.workouts.forEach(function (w) {
+      var m = w.cardio && num(w.cardio.minutes);
+      if (!m) return;
+      days[w.date] = days[w.date] || { date: w.date, top: 0, all: [] };
+      days[w.date].top += m;
+    });
+    return Object.keys(days).sort().map(function (k) { return days[k]; });
+  }
+
+  // Small line graph for the Progress list: date across, heaviest weight up.
+  // Faint dots = the other sets that day. Start and latest values labelled.
+  function mini(h, color, unit) {
+    var NS = 'http://www.w3.org/2000/svg';
+    function s(tag, a) { var n = document.createElementNS(NS, tag); for (var k in a) n.setAttribute(k, a[k]); return n; }
+    var W = 340, H = 92, L = 8, R = 8, T = 18, B = 18;
+    var vals = [];
+    h.forEach(function (d) { vals.push(d.top); (d.all || []).forEach(function (v) { vals.push(v); }); });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (hi === lo) { lo = Math.max(0, lo - 5); hi += 5; }
+    var t0 = Date.parse(h[0].date), t1 = Date.parse(h[h.length - 1].date);
+    function x(d) { return h.length === 1 || t1 === t0 ? W / 2 : L + 14 + (Date.parse(d.date) - t0) / (t1 - t0) * (W - L - R - 28); }
+    function y(v) { return T + (hi - v) / (hi - lo) * (H - T - B); }
+    var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart mini', 'aria-hidden': 'true' });
+    svg.appendChild(s('line', { x1: L, x2: W - R, y1: H - B + 4, y2: H - B + 4, class: 'grid' }));
+    h.forEach(function (d) {
+      (d.all || []).forEach(function (v) {
+        if (v !== d.top) svg.appendChild(s('circle', { cx: x(d), cy: y(v), r: 2.5, fill: color, opacity: 0.5 }));
+      });
+    });
+    if (h.length > 1) svg.appendChild(s('polyline', { points: h.map(function (d) { return x(d) + ',' + y(d.top); }).join(' '),
+      fill: 'none', stroke: color, 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    h.forEach(function (d) { svg.appendChild(s('circle', { cx: x(d), cy: y(d.top), r: 3.5, fill: color })); });
+    function lbl(d, i) {
+      var anchor = h.length === 1 ? 'middle' : i ? 'end' : 'start';
+      var dx = h.length === 1 ? 0 : i ? 6 : -6;
+      var v = s('text', { x: x(d) + dx, y: y(d.top) - 7, 'text-anchor': anchor, class: 'val' });
+      v.textContent = d.top + (i || h.length === 1 ? ' ' + unit : '');
+      svg.appendChild(v);
+      var p = d.date.split('-');
+      var t = s('text', { x: x(d) + dx, y: H - 3, 'text-anchor': anchor, class: 'axis' });
+      t.textContent = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
+      svg.appendChild(t);
+    }
+    lbl(h[0], 0);
+    if (h.length > 1) lbl(h[h.length - 1], 1);
+    return svg;
+  }
 
   function renderExercise(name) {
     var h = historyOf(name);
@@ -592,6 +659,11 @@
     if (h.length > 1) svg.appendChild(s('polyline', { points: h.map(function (d) { return x(d) + ',' + y(d.top); }).join(' '),
       fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
 
+    h.forEach(function (d) {
+      (d.all || []).forEach(function (v) {
+        if (v !== d.top && v >= lo && v <= hi) svg.appendChild(s('circle', { cx: x(d), cy: y(v), r: 3, fill: color, opacity: 0.5 }));
+      });
+    });
     var tip = el('div', { class: 'tip', hidden: true });
     h.forEach(function (d) {
       var g = s('g', { class: 'pt' });
@@ -1009,43 +1081,81 @@
     }
 
     var list = imp.list, count = 0, dups = 0;
-    app.appendChild(el('p', { class: 'last', text: tr('Check each workout, then save. Tap a day type to change it.') }));
+    app.appendChild(el('p', { class: 'last', text: tr('Fix or remove anything, then tap Import all.') }));
+    function del(label, fn) {
+      return el('button', { class: 'x del', 'aria-label': label, text: '×', on: { click: function () { fn(); keep(); } } });
+    }
+    function field(obj, key, attrs, after) {
+      var a = { value: obj[key], on: {
+        input: function (e) { obj[key] = e.target.value; },
+        change: function (e) { obj[key] = after ? after(e.target.value) : e.target.value; keep(); } } };
+      for (var k in attrs) a[k] = attrs[k];
+      return el('input', a);
+    }
+    var numA = { type: 'number', inputmode: 'decimal', min: '0', placeholder: '0' };
+    if (!list.length) app.appendChild(el('p', { class: 'empty', text: tr('Nothing left to import.') }));
     list.forEach(function (x, idx) {
       var dup = isDup(x, idx);
-      if (dup) dups++; else if (!x.skip) count++;
-      var off = dup || x.skip;
-      var box = el('div', { class: 'section imp' + (off ? ' off' : '') });
+      if (dup) dups++; else count++;
+      var box = el('div', { class: 'section imp' + (dup ? ' off' : '') });
       box.appendChild(el('div', { class: 'meta' }, [
         el('input', { type: 'date', value: x.date, 'aria-label': tr('Date'),
           on: { change: function (e) { if (e.target.value) { x.date = e.target.value; x.dateGuessed = false; keep(); } } } }),
-        dup ? el('span', { class: 'added', text: tr('Already saved') }) :
-          el('button', { class: 'chip' + (x.skip ? '' : ' on'), text: x.skip ? tr('Skip') : '✓ ' + tr('Import'),
-            on: { click: function () { x.skip = !x.skip; keep(); } } }),
+        del(tr('Remove workout'), function () { list.splice(idx, 1); }),
         el('div', { class: 'toggle' }, TYPES.map(function (t) {
           return el('button', { class: (x.type === t ? 'on ' : '') + t, text: short(t), on: { click: function () { x.type = t; keep(); } } });
         }))
       ]));
+      if (dup) box.appendChild(el('p', { class: 'status', text: tr('Already saved. It will be skipped.') }));
       if (x.dateGuessed) box.appendChild(el('p', { class: 'status warn', text: tr('No date found. Check it.') }));
-      var lines = el('div', { class: 'imp-lines' });
-      if (x.cardio) lines.appendChild(el('div', {}, [el('span', { text: exName(x.cardio.name) }), el('span', { class: 'sub', text: tr('{0} min', x.cardio.minutes) })]));
-      x.exercises.forEach(function (e) {
-        lines.appendChild(el('div', {}, [el('span', { text: exName(e.name) }), el('span', { class: 'sub', text: setsText(e) || '—' })]));
+
+      // Cardio: just a machine and minutes.
+      if (x.cardio) {
+        box.appendChild(el('div', { class: 'imp-cardio' }, [
+          field(x.cardio, 'name', { 'aria-label': tr('Cardio machine'), placeholder: exName('Stairmaster') }, canon),
+          field(x.cardio, 'minutes', Object.assign({ 'aria-label': tr('Minutes') }, numA)),
+          el('span', { class: 'sub', text: tr('min') }),
+          del(tr('Remove cardio'), function () { delete x.cardio; })
+        ]));
+      } else {
+        box.appendChild(el('button', { class: 'ghost', text: tr('+ Add cardio warm-up'), on: { click: function () {
+          x.cardio = { name: 'Stairmaster', minutes: '' }; keep(); } } }));
+      }
+
+      x.exercises.forEach(function (e, ei) {
+        var ex = el('div', { class: 'imp-ex' });
+        ex.appendChild(el('div', { class: 'imp-name' }, [
+          field(e, 'name', { 'aria-label': tr('Exercise name'), placeholder: tr('Exercise name') }, function (v) { return canon(v) || v; }),
+          del(tr('Remove exercise'), function () { x.exercises.splice(ei, 1); if (!x.exercises.length && !x.cardio) list.splice(idx, 1); })
+        ]));
+        ex.appendChild(el('div', { class: 'imp-sets' }, e.sets.map(function (st, si) {
+          return el('div', { class: 'imp-set' }, [
+            field(st, 'reps', Object.assign({ 'aria-label': tr('Reps, set {0}', si + 1) }, numA)),
+            el('span', { text: '×' }),
+            field(st, 'weight', Object.assign({ 'aria-label': tr('Weight, set {0}', si + 1) }, numA)),
+            del(tr('Remove set'), function () { e.sets.splice(si, 1); })
+          ]);
+        }).concat([el('button', { class: 'ghost', text: tr('+ Add set'), on: { click: function () {
+          var l = e.sets[e.sets.length - 1]; e.sets.push({ reps: l ? l.reps : '', weight: l ? l.weight : '' }); keep(); } } })])));
+        box.appendChild(ex);
       });
-      box.appendChild(lines);
       app.appendChild(box);
     });
     function keep() { var y = window.scrollY; renderImport(); window.scrollTo(0, y); }
 
     if (dups) app.appendChild(el('p', { class: 'last', text: tr('{0} already saved, will be skipped.', dups) }));
     app.appendChild(el('button', { class: 'primary wide', disabled: count ? undefined : 'disabled',
-      text: !count ? tr('Nothing new to save') : count === 1 ? tr('Save 1 workout') : tr('Save {0} workouts', count), on: { click: function () {
+      text: !count ? tr('Nothing new to save') : tr('Import all ({0})', count), on: { click: function () {
         var now = Date.now(), n = 0;
         list.forEach(function (x, idx) {
-          if (x.skip || isDup(x, idx)) return;
-          var w = { id: uid(), date: x.date, type: x.type, created: now + n, exercises: x.exercises.map(function (e) {
-            return { name: e.name, sets: e.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; }) };
+          if (isDup(x, idx)) return;
+          var exs = x.exercises.filter(function (e) { return e.name.trim(); });
+          var cardio = x.cardio && (x.cardio.minutes || x.cardio.name.trim()) ? x.cardio : null;
+          if (!exs.length && !cardio) return;
+          var w = { id: uid(), date: x.date, type: x.type, created: now + n, exercises: exs.map(function (e) {
+            return { name: e.name.trim(), sets: e.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; }) };
           }) };
-          if (x.cardio) w.cardio = { name: x.cardio.name, minutes: x.cardio.minutes };
+          if (cardio) w.cardio = { name: cardio.name, minutes: cardio.minutes };
           db.workouts.push(w); n++;
         });
         save();

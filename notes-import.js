@@ -267,6 +267,20 @@
     return n;
   }
 
+  function cardioName(low) {
+    for (var i = 0; i < CARDIO.length; i++) if (CARDIO[i][1].test(low)) return CARDIO[i][0];
+    if (WARMUP.test(low) && /\d/.test(low)) return 'Stairmaster';
+    return null;
+  }
+  function minutesIn(low) {
+    var m = low.match(/(\d+(?:\.\d+)?)\s*(?:minutes?|mins?|min\b|m\b|minutos?|분)/) || low.match(/(\d+(?:\.\d+)?)/);
+    return m ? String(parseFloat(m[1])) : '';
+  }
+  function setCardio(w, name, minutes) {
+    if (!w.cardio) w.cardio = { name: name, minutes: String(minutes || '') };
+    else if (!w.cardio.minutes && minutes) w.cardio.minutes = String(minutes);
+  }
+
   // ---------- main ----------
   // opts: { today: 'YYYY-MM-DD', unit: 'lb'|'kg', canon(name), typeOf(name) }
   function parse(text, opts) {
@@ -276,7 +290,7 @@
     var typeOf = opts.typeOf || function () { return null; };
     var dayFirst = !!opts.dayFirst;
     var lines = String(text || '').replace(/\r/g, '').split('\n');
-    var workouts = [], w = null, ex = null, section = null;
+    var workouts = [], w = null, ex = null, section = null, sectionCardio = null;
 
     function newWorkout(date, type) {
       w = { date: date, dateGuessed: !date, type: type, typeFromHeading: !!type, cardio: null, exercises: [] };
@@ -318,14 +332,14 @@
         return;
       }
 
-      // Cardio warm-up.
-      var c = null;
-      for (var i = 0; i < CARDIO.length; i++) if (CARDIO[i][1].test(low)) { c = CARDIO[i][0]; break; }
-      if (!c && WARMUP.test(low) && /\d/.test(low)) c = 'Stairmaster';
+      // Cardio warm-up: just minutes, e.g. "stairmaster 5" or, under a STAIRMASTER heading, "-11.25 5".
+      var c = cardioName(low);
+      if (!c && sectionCardio && (dated || !/[a-z]/i.test(low)) && /\d/.test(low) && !/[a-z]{3,}/i.test(low.replace(/\b(?:minutes?|mins?|min|m|minutos?)\b/g, ''))) c = sectionCardio;
       if (c && !/\d+\s*(?:x|×|\*|reps?|@)\s*\d/i.test(low)) {
-        var mm = low.match(/(\d+(?:\.\d+)?)\s*(?:minutes?|mins?|min\b|m\b|minutos?|분)/) || low.match(/(\d+(?:\.\d+)?)/);
+        var mm = minutesIn(low);
+        if (!mm && !dated) { section = null; sectionCardio = c; ex = null; return; } // heading like "STAIRMASTER"
         ensure();
-        if (!w.cardio) w.cardio = { name: c, minutes: mm ? String(parseFloat(mm[1])) : '' };
+        setCardio(w, c, mm);
         ex = null;
         return;
       }
@@ -359,7 +373,7 @@
         var same = w.exercises.filter(function (e) { return e.name.toLowerCase() === key.toLowerCase(); })[0];
         if (same) { ex = same; ex.sets = ex.sets.concat(sets); }
         else { ex = { name: key, sets: sets }; w.exercises.push(ex); }
-        if (!dated) section = key;
+        if (!dated) { section = key; sectionCardio = null; }
       } else if (sets.length && ex) {
         ex.sets = ex.sets.concat(sets); // sets on their own line under the name
       }
@@ -368,6 +382,14 @@
     // Tidy up: drop empty exercises and workouts, guess day types.
     var out = [];
     workouts.forEach(function (x) {
+      // "Stairmaster 5 x 0" logged like an exercise is really cardio minutes.
+      x.exercises = x.exercises.filter(function (e) {
+        var cn = cardioName(e.name.toLowerCase());
+        if (!cn || !e.sets.length) return true;
+        var s0 = e.sets[0];
+        setCardio(x, cn, s0.reps || s0.weight || '');
+        return false;
+      });
       x.exercises = x.exercises.filter(function (e) { return e.sets.length; });
       if (!x.exercises.length && !x.cardio) return;
       if (!x.type) {
