@@ -76,8 +76,10 @@
     var t = new Date(y, m - 1, d);
     return t.getMonth() === m - 1;
   }
+  var forceYear = null; // year worked out from the order of the notes (see yearsByOrder)
   function makeDate(y, m, d, today) {
-    if (y === null) {
+    if (y === null && forceYear && validDate(forceYear, m, d)) y = forceYear;
+    else if (y === null) {
       // No year written: use this year, or last year if that would be in the future.
       y = +today.slice(0, 4);
       if (validDate(y, m, d) && y + '-' + pad(m) + '-' + pad(d) > addDays(today, 1)) y -= 1;
@@ -287,6 +289,41 @@
     else if (!w.cardio.minutes && minutes) w.cardio.minutes = String(minutes);
   }
 
+  // Dates with no year: notes go oldest (top) to newest (bottom), so the
+  // bottom date is the most recent. Walking up, a date later in the calendar
+  // than the one below it (12.30 above 1.8) is from the year before.
+  // Each heading (like "HIP THRUST") starts a new run. Newest-first notes
+  // are spotted and walked the other way.
+  function cleanLine(raw) {
+    return raw.replace(/^\s*(?:[-•*–·◦▪▫○●☐☑✓✔✅□■>]+|\d{1,2}[.)](?!\d))\s*/, '').replace(/\u00a0/g, ' ').trim();
+  }
+  function yearsByOrder(lines, today, dayFirst) {
+    var years = {}, runs = [], run = [];
+    lines.forEach(function (raw, i) {
+      var line = cleanLine(raw);
+      if (!line) return;
+      forceYear = null;
+      var f = findDate(line, today, dayFirst);
+      if (f && !/\b(19|20)\d\d\b|년|'\d\d\b/.test(line) && !/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/.test(line)) {
+        run.push({ i: i, md: f.date.slice(5), y: +f.date.slice(0, 4) });
+      } else if (!f && !/\d/.test(line) && /[a-z가-힣À-ɏ]/i.test(line)) { if (run.length) runs.push(run); run = []; }
+    });
+    if (run.length) runs.push(run);
+    runs.forEach(function (r) {
+      var up = 0, down = 0;
+      for (var k = 1; k < r.length; k++) { if (r[k].md > r[k - 1].md) up++; else if (r[k].md < r[k - 1].md) down++; }
+      var list = down > up ? r.slice() : r.slice().reverse(); // newest first
+      var y = list[0].y; // newest: this year, or last year if it would be in the future
+      years[list[0].i] = y;
+      for (var j = 1; j < list.length; j++) {
+        if (list[j].md > list[j - 1].md) y -= 1;
+        years[list[j].i] = y;
+      }
+    });
+    forceYear = null;
+    return years;
+  }
+
   // ---------- main ----------
   // opts: { today: 'YYYY-MM-DD', unit: 'lb'|'kg', canon(name), typeOf(name) }
   function parse(text, opts) {
@@ -296,6 +333,7 @@
     var typeOf = opts.typeOf || function () { return null; };
     var dayFirst = !!opts.dayFirst;
     var lines = String(text || '').replace(/\r/g, '').split('\n');
+    var yearOf = yearsByOrder(lines, today, dayFirst);
     var workouts = [], w = null, ex = null, section = null, sectionCardio = null, skipped = [];
 
     function newWorkout(date, type) {
@@ -304,7 +342,8 @@
     }
     function ensure() { if (!w) newWorkout(null, null); }
 
-    lines.forEach(function (raw) {
+    lines.forEach(function (raw, li) {
+      forceYear = yearOf[li] || null;
       var line = raw.replace(/^\s*(?:[-•*–·◦▪▫○●☐☑✓✔✅□■>]+|\d{1,2}[.)](?!\d))\s*/, '').replace(/ /g, ' ').trim();
       if (!line) return;
       var low = line.toLowerCase();
@@ -396,6 +435,7 @@
       } else if (/[a-z가-힣À-ɏ\d]/i.test(line)) skipped.push(line);
     });
 
+    forceYear = null;
     // Tidy up: drop empty exercises and workouts, guess day types.
     var out = [];
     workouts.forEach(function (x) {
