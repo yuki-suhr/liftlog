@@ -13,7 +13,16 @@
   var TYPES = ['upper', 'lower', 'core'];
   var LABEL = { upper: 'Upper body', lower: 'Lower body', core: 'Core' };
   var SHORT = { upper: 'Upper', lower: 'Lower', core: 'Core' };
-  var COLOR = { upper: '#4f7cff', lower: '#a259ff', core: '#ff4f9a' };
+  var COLOR = { upper: 'var(--blue)', lower: 'var(--purple)', core: 'var(--pink)' };
+  var CSSVAR = { upper: '--blue', lower: '--purple', core: '--pink' };
+  var DEFAULT_COLORS = { upper: '#4f7cff', lower: '#a259ff', core: '#ff4f9a' };
+  var SWATCHES = ['#4f7cff', '#4fc3ff', '#22c7c7', '#3ecf8e', '#f5c542', '#ff8a3d',
+    '#ff5a5f', '#ff4f9a', '#e05cff', '#a259ff', '#b9a6ff', '#c8c8d0'];
+  var THEMES = {
+    black: { name: 'Black', bg: '#000000', soft: '#121218', line: '#1c1c24' },
+    charcoal: { name: 'Charcoal', bg: '#141418', soft: '#202028', line: '#2c2c36' },
+    midnight: { name: 'Midnight', bg: '#060a18', soft: '#111830', line: '#1c2542' }
+  };
   function short(t) { return SHORT[t] || 'Upper'; }
 
   // Goals -> well-known exercises that train that area. type = which day it fits.
@@ -224,6 +233,7 @@
     app.appendChild(el('div', { class: 'tools' }, [
       el('button', { text: 'Save backup', on: { click: backup } }),
       el('button', { text: 'Load backup', on: { click: function () { file.click(); } } }),
+      el('button', { text: 'Colors', on: { click: function () { location.hash = '#colors'; } } }),
       file
     ]));
     app.appendChild(el('p', { class: 'hint', text: 'Your data is saved on this phone only.' }));
@@ -483,7 +493,7 @@
     var t0 = Date.parse(h[0].date), t1 = Date.parse(h[h.length - 1].date);
     function x(d) { return h.length === 1 ? (L + W - R) / 2 : L + (Date.parse(d.date) - t0) / (t1 - t0) * (W - L - R); }
     function y(v) { return T + (hi - v) / (hi - lo) * (H - T - B); }
-    var color = type === 'lower' ? 'var(--purple)' : type === 'core' ? 'var(--pink)' : 'var(--blue)';
+    var color = COLOR[type] || COLOR.upper;
     var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img',
       'aria-label': 'Heaviest set per day, from ' + h[0].top + ' to ' + h[h.length - 1].top + ' ' + db.unit });
 
@@ -593,8 +603,63 @@
     ]);
   }
 
+  // ---------- colors ----------
+  // Pick the accent color for each day and the background. Saved with your data.
+  function applyColors() {
+    var c = db.colors || {}, th = THEMES[db.theme] || THEMES.black, root = document.documentElement.style;
+    TYPES.forEach(function (t) {
+      var hex = c[t] || DEFAULT_COLORS[t];
+      root.setProperty(CSSVAR[t], hex);
+      // Dark text on light colors so labels stay readable.
+      var n = parseInt(hex.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
+      root.setProperty(CSSVAR[t] + '-ink', lum > 0.62 ? '#111114' : '#ffffff');
+    });
+    root.setProperty('--bg', th.bg); root.setProperty('--soft', th.soft); root.setProperty('--line', th.line);
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', th.bg);
+  }
+
+  function renderColors() {
+    titleEl.textContent = 'Colors';
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    db.colors = db.colors || {};
+    function set(fn) { fn(); save(); applyColors(); var y = window.scrollY; renderColors(); window.scrollTo(0, y); }
+
+    // Live preview: the home screen buttons.
+    app.appendChild(el('div', { class: 'start preview' }, TYPES.map(function (t) {
+      return el('div', { class: 'big ' + t, text: LABEL[t] });
+    })));
+
+    TYPES.forEach(function (t) {
+      var cur = (db.colors[t] || DEFAULT_COLORS[t]).toLowerCase();
+      app.appendChild(el('div', { class: 'section' }, [
+        el('h3', { text: LABEL[t] }),
+        el('div', { class: 'swatches' }, SWATCHES.map(function (c) {
+          return el('button', { class: 'swatch' + (c === cur ? ' on' : ''), style: 'background:' + c,
+            'aria-label': LABEL[t] + ' color ' + c, 'aria-pressed': c === cur ? 'true' : 'false',
+            on: { click: function () { set(function () { db.colors[t] = c; }); } } });
+        }))
+      ]));
+    });
+
+    var curTheme = THEMES[db.theme] ? db.theme : 'black';
+    app.appendChild(el('div', { class: 'section' }, [
+      el('h3', { text: 'Background' }),
+      el('div', { class: 'chips themes' }, Object.keys(THEMES).map(function (k) {
+        return el('button', { class: 'chip' + (k === curTheme ? ' on' : ''), on: { click: function () {
+          set(function () { db.theme = k; });
+        } } }, [el('span', { class: 'dot-sw', style: 'background:' + THEMES[k].bg }), THEMES[k].name]);
+      }))
+    ]));
+    app.appendChild(el('button', { class: 'danger', text: 'Reset to original colors', on: { click: function () {
+      set(function () { db.colors = {}; delete db.theme; });
+    } } }));
+  }
+
   // ---------- router ----------
   function route() {
+    applyColors();
     var h = location.hash;
     var m = h.match(/^#w\/(.+)$/);
     var w = m && byId(m[1]);
@@ -603,12 +668,25 @@
     else if (p) renderExercise(decodeURIComponent(p[1]));
     else if (h === '#progress') renderProgress();
     else if (h === '#goals') renderGoals();
+    else if (h === '#colors') renderColors();
     else renderHome();
     window.scrollTo(0, 0);
   }
   route();
 
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
+    // Check for a new version on every open, and reload once it's installed.
+    var hadSW = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadSW || reloaded) return;
+      var t = document.activeElement;
+      if (t && /INPUT|TEXTAREA/.test(t.tagName)) return; // don't interrupt typing; next open gets it
+      reloaded = true; location.reload();
+    });
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) {
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) r.update(); });
+      });
+    });
   }
 })();
