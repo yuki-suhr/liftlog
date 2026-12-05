@@ -201,6 +201,8 @@
     location.hash = /^#progress\/./.test(location.hash) ? '#progress' : '';
   });
   window.addEventListener('hashchange', route);
+  // Lets iPhone show the red "pressed" look on delete buttons.
+  document.addEventListener('touchstart', function () {}, { passive: true });
 
   // ---------- home ----------
   // First-time routines. After that, each day copies your last day of the same type.
@@ -360,7 +362,7 @@
     function upd(key) { return function (e) { w.cardio[key] = key === 'name' ? canon(e.target.value) : e.target.value; save(); }; }
     box.appendChild(el('div', { class: 'card-head' }, [
       el('h3', { text: tr('Cardio warm-up') }),
-      el('button', { class: 'x', 'aria-label': tr('Remove cardio'), text: '×', on: { click: function () {
+      el('button', { class: 'x del', 'aria-label': tr('Remove cardio'), text: '×', on: { click: function () {
         delete w.cardio; save(); renderWorkout(w);
       } } })
     ]));
@@ -409,7 +411,7 @@
         el('td', { class: 'r' }, [el('button', { class: 'again', 'aria-label': tr('Did set {0} again', j + 1), text: '×2', on: { click: function () {
           ex.sets.splice(j + 1, 0, { reps: s.reps, weight: s.weight }); save(); renderWorkout(w);
         } } })]),
-        el('td', { class: 'd' }, [el('button', { class: 'x', 'aria-label': tr('Remove set'), text: '×', on: { click: function () {
+        el('td', { class: 'd' }, [el('button', { class: 'x del', 'aria-label': tr('Remove set'), text: '×', on: { click: function () {
           ex.sets.splice(j, 1); save(); renderWorkout(w);
         } } })])
       ]));
@@ -421,7 +423,7 @@
         el('h3', { text: exName(ex.name) }),
         i > 0 && el('button', { class: 'x', 'aria-label': tr('Move up'), text: '↑', on: { click: function () { move(w, i, -1); } } }),
         i < w.exercises.length - 1 && el('button', { class: 'x', 'aria-label': tr('Move down'), text: '↓', on: { click: function () { move(w, i, 1); } } }),
-        el('button', { class: 'x', 'aria-label': tr('Remove exercise'), text: '×', on: { click: function () {
+        el('button', { class: 'x del', 'aria-label': tr('Remove exercise'), text: '×', on: { click: function () {
           if (!confirm(tr('Remove {0}?', exName(ex.name)))) return;
           w.exercises.splice(i, 1); save(); renderWorkout(w);
         } } })
