@@ -96,26 +96,62 @@
     ['ua', 's1', 'el'], ['fa', 'el', 'ha']
   ];
 
+  // Turn the flat drawing into 3D so it can be seen from any side.
+  // Side drawings: x is forward, left/right limbs sit a hip or shoulder
+  // width apart. Front drawings: x is left/right, all at one depth.
+  // ang: 0 = side (as drawn for side drawings), -90 = front, 90 = back.
+  function projector(d, ang) {
+    var cx = d.a.x, r = ang * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
+    function zOf(j) {
+      if (j === 'hip' || j === 'sho' || j === 'head') return 0;
+      var w = /^(hp|kn|an|to)/.test(j) ? 4 : 7;
+      return /2$/.test(j) ? -w : w;
+    }
+    function raw(f, z, y) { return [cx + f * c + z * sn, y, -f * sn + z * c]; }
+    function at(x, y, z) { return d.front ? raw(0, -(x - cx), y) : raw(x - cx, z || 0, y); }
+    return {
+      raw: raw, at: at, zOf: zOf, flat: ang === (d.front ? -90 : 0),
+      j: function (J, j) { return at(J[j][0], J[j][1], d.front ? 0 : zOf(j)); },
+      // A box prop: its corners seen from this angle.
+      box: function (x, w) {
+        var dz = w < 8 ? 3 : 9, xs = [];
+        [x, x + w].forEach(function (xx) { [-dz, dz].forEach(function (zz) {
+          xs.push(d.front ? raw(zz, -(xx - cx), 0)[0] : raw(xx - cx, zz, 0)[0]);
+        }); });
+        return [Math.min.apply(null, xs), Math.max.apply(null, xs)];
+      },
+      // Which way the face points (for the eyes).
+      face: function (J) {
+        if (d.front) return { f: 1, y: 0 };
+        var tx = J.sho[0] - J.hip[0], ty = J.sho[1] - J.hip[1], n = Math.hypot(tx, ty) || 1;
+        return { f: -ty / n, y: tx / n };
+      }
+    };
+  }
+
   var live = [];
-  function draw(name, color) {
+  function draw(name, color, ang) {
     var d = GUIDE[name];
     if (!d) return null;
-    var svg = s('svg', { viewBox: fit(d), class: 'fig', role: 'img', 'aria-label': 'How to do ' + name });
+    var base = d.front ? -90 : 0;
+    if (ang == null) ang = base;
+    var svg = s('svg', { viewBox: fit(d, [ang]), class: 'fig', role: 'img', 'aria-label': 'How to do ' + name });
     svg.style.setProperty('--hi', color);
-    if (!d.nofloor) svg.appendChild(s('line', { x1: -60, x2: 160, y1: FLOOR, y2: FLOOR, class: 'floor' }));
-    (d.props || []).forEach(function (p) {
-      if (p[0] === 'r') svg.appendChild(s('rect', { x: p[1], y: p[2], width: p[3], height: p[4], rx: 1.5, class: 'prop' }));
-      if (p[0] === 'l') svg.appendChild(s('line', { x1: p[1], y1: p[2], x2: p[3], y2: p[4], class: 'prop-l' }));
-      if (p[0] === 'c') svg.appendChild(s('circle', { cx: p[1], cy: p[2], r: p[3], class: 'load' }));
+    if (!d.nofloor) svg.appendChild(s('line', { x1: -200, x2: 300, y1: FLOOR, y2: FLOOR, class: 'floor' }));
+    var props = (d.props || []).map(function (p) {
+      var n = p[0] === 'r' ? s('rect', { y: p[2], height: p[4], rx: 1.5, class: 'prop' })
+        : p[0] === 'l' ? s('line', { y1: p[2], y2: p[4], class: 'prop-l' })
+        : s('circle', { cy: p[2], r: p[3], class: 'load' });
+      svg.appendChild(n); return [n, p];
     });
     var cables = (d.cable || []).map(function (c) { var n = line('cable'); svg.appendChild(n); return [n, c]; });
     var hi = d.hi || [];
     var bones = BONES.map(function (b) {
-      if (!d.front && (b[0] === 'hips' || b[0] === 'shoulders')) return null;
-      var n = line('bone' + (b[3] ? ' far' : '') + (hi.indexOf(b[0]) >= 0 ? ' hi' : ''));
-      svg.appendChild(n); return [n, b];
-    }).filter(Boolean);
+      var n = line('bone' + (hi.indexOf(b[0]) >= 0 ? ' hi' : ''));
+      svg.appendChild(n); return [n, b, ''];
+    });
     var head = s('circle', { r: 4.6, class: 'head' }); svg.appendChild(head);
+    var eyes = [0, 1].map(function () { var n = s('circle', { r: 0.85, class: 'eye' }); svg.appendChild(n); return n; });
     var spots = hi.filter(function (h) { return !BONES.some(function (b) { return b[0] === h; }); })
       .map(function (j) { var n = s('circle', { r: 4.2, class: 'spot' }); svg.appendChild(n); return [n, j]; });
     var band = d.band && line('band'); if (band) svg.appendChild(band);
@@ -126,37 +162,129 @@
       svg.appendChild(n); return [n, l];
     });
 
-    var f = { svg: svg, start: performance.now() - Math.random() * 600, dur: (d.dur || 2.8) * 1000 };
+    var f = { svg: svg, start: performance.now() - Math.random() * 600, dur: (d.dur || 2.8) * 1000, k: 0, ang: ang };
+    var P = projector(d, ang);
+    function pl(ln, a, b) { put(ln, a, b); }
+    f.setAngle = function (a2) {
+      f.ang = a2; P = projector(d, a2);
+      props.forEach(function (x) {
+        var p = x[1], n = x[0];
+        if (p[0] === 'r') { var bx = P.box(p[1], p[3]); n.setAttribute('x', bx[0].toFixed(1)); n.setAttribute('width', Math.max(bx[1] - bx[0], 1).toFixed(1)); }
+        if (p[0] === 'l') { var a1 = P.at(p[1], p[2]), b1 = P.at(p[3], p[4]); n.setAttribute('x1', a1[0].toFixed(1)); n.setAttribute('x2', b1[0].toFixed(1)); }
+        if (p[0] === 'c') n.setAttribute('cx', P.at(p[1], p[2])[0].toFixed(1));
+      });
+      f.render(f.k);
+    };
     f.render = function (k) {
+      f.k = k;
       var J = solve(d, k === 0 ? d.a : k === 1 ? d.b : mix(d.a, d.b, k));
-      bones.forEach(function (x) { put(x[0], J[x[1][1]], J[x[1][2]]); });
-      head.setAttribute('cx', J.head[0].toFixed(1)); head.setAttribute('cy', J.head[1].toFixed(1));
-      spots.forEach(function (x) { var p = J[x[1]]; x[0].setAttribute('cx', p[0].toFixed(1)); x[0].setAttribute('cy', p[1].toFixed(1)); });
-      cables.forEach(function (x) { put(x[0], x[1].from, J[x[1].j]); });
-      if (band) put(band, J[d.band[0]], J[d.band[1]]);
+      var Q = {};
+      for (var j in J) Q[j] = P.j(J, j);
+      bones.forEach(function (x) {
+        var b = x[1], A = Q[b[1]], B = Q[b[2]];
+        pl(x[0], A, B);
+        // Dim the limbs on the far side.
+        var dep = (A[2] + B[2]) / 2, far = P.flat ? !!b[3] : dep < -0.5;
+        var cls = far ? 'far' : '';
+        if (cls !== x[2]) { x[0].classList.toggle('far', far); x[2] = cls; }
+      });
+      head.setAttribute('cx', Q.head[0].toFixed(1)); head.setAttribute('cy', Q.head[1].toFixed(1));
+      var fc = P.face(J), r = f.ang * Math.PI / 180, toward = -fc.f * Math.sin(r);
+      eyes.forEach(function (n, i) {
+        var hf = d.front ? 0 : J.head[0] - d.a.x, hz = d.front ? -(J.head[0] - d.a.x) : 0;
+        var e = P.raw(hf + fc.f * 2.6, hz + (i ? 1.7 : -1.7), J.head[1] + fc.y * 2.6);
+        n.setAttribute('cx', e[0].toFixed(1)); n.setAttribute('cy', e[1].toFixed(1));
+        n.style.display = toward > -0.25 ? '' : 'none';
+      });
+      spots.forEach(function (x) { var p = Q[x[1]]; x[0].setAttribute('cx', p[0].toFixed(1)); x[0].setAttribute('cy', p[1].toFixed(1)); });
+      cables.forEach(function (x) {
+        var c = x[1], from = d.front ? P.at(c.from[0], c.from[1]) : P.at(c.from[0], c.from[1], P.zOf(c.j));
+        pl(x[0], from, Q[c.j]);
+      });
+      if (band) pl(band, Q[d.band[0]], Q[d.band[1]]);
       loads.forEach(function (x) {
-        var p = J[x[1].j], dy = x[1].dy || 0;
-        if (x[1].k === 'sled') put(x[0], add(p, V(x[1].a, 9)), add(p, V(x[1].a + 180, 9)));
-        else { x[0].setAttribute('cx', p[0].toFixed(1)); x[0].setAttribute('cy', (p[1] + dy).toFixed(1)); }
+        var l = x[1], p = Q[l.j], dy = l.dy || 0;
+        if (l.k === 'sled') {
+          var o = J[l.j], z = d.front ? 0 : P.zOf(l.j), e1 = add(o, V(l.a, 9)), e2 = add(o, V(l.a + 180, 9));
+          pl(x[0], P.at(e1[0], e1[1], z), P.at(e2[0], e2[1], z));
+        } else { x[0].setAttribute('cx', p[0].toFixed(1)); x[0].setAttribute('cy', (p[1] + dy).toFixed(1)); }
       });
     };
+    f.setAngle(ang);
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     f.render(still ? 1 : 0);
     if (!still) { live.push(f); if (live.length === 1) requestAnimationFrame(tick); }
+    svg._fig = f;
     return svg;
   }
-  // Zoom in on the figure: a box around every position it moves through.
-  function fit(d) {
+
+  // Big picture with Front / Side / Back buttons. Drag sideways to turn it.
+  function viewer(name, color, labels) {
+    var d = GUIDE[name];
+    if (!d) return null;
+    var base = d.front ? -90 : 0;
+    var svg = draw(name, color, base), f = svg._fig;
+    // One frame that fits every angle, so turning doesn't jump.
+    var all = []; for (var a = -180; a < 180; a += 30) all.push(a);
+    svg.setAttribute('viewBox', fit(d, all));
+    // Side drawings look clearer a little turned (three-quarter) than flat on.
+    var views = d.front ? [['front', -90], ['side', 0], ['back', 90]] : [['front', -60], ['side', 0], ['back', 120]];
+    var btns = views.map(function (v) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = labels[v[0]]; b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { turn(v[1]); });
+      return b;
+    });
+    var bar = document.createElement('div'); bar.className = 'seg fig-views'; bar.setAttribute('role', 'group');
+    btns.forEach(function (b) { bar.appendChild(b); });
+    function mark() {
+      var a = ((f.ang % 360) + 540) % 360 - 180;
+      views.forEach(function (v, i) {
+        var on = Math.abs(((a - v[1]) + 540) % 360 - 180) < 20;
+        btns[i].className = on ? 'on' : ''; btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    var anim = 0;
+    function turn(to) {
+      var from = f.ang, diff = ((to - from) + 540) % 360 - 180, t0 = performance.now(), id = ++anim;
+      (function step(now) {
+        if (id !== anim) return;
+        var u = Math.min(1, (now - t0) / 450), e = (1 - Math.cos(Math.PI * u)) / 2;
+        f.setAngle(from + diff * e); mark();
+        if (u < 1) requestAnimationFrame(step);
+      })(t0);
+    }
+    var sx = null, sa = 0;
+    svg.addEventListener('pointerdown', function (e) { sx = e.clientX; sa = f.ang; anim++; });
+    svg.addEventListener('pointermove', function (e) {
+      if (sx === null) return;
+      f.setAngle(sa - (e.clientX - sx) * 0.9); mark();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { svg.addEventListener(ev, function () { sx = null; }); });
+    svg.classList.add('turn');
+    mark();
+    var wrap = document.createElement('div'); wrap.className = 'fig-wrap';
+    wrap.appendChild(svg); wrap.appendChild(bar);
+    if (labels.hint) { var h = document.createElement('div'); h.className = 'fig-hint'; h.textContent = labels.hint; wrap.appendChild(h); }
+    return wrap;
+  }
+
+  // Zoom in on the figure: a box around every position it moves through,
+  // from each of the given angles.
+  function fit(d, angs) {
     var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     function pt(x, y) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-    [0, 0.25, 0.5, 0.75, 1].forEach(function (k) {
-      var J = solve(d, mix(d.a, d.b, k));
-      for (var j in J) pt(J[j][0], J[j][1]);
-      pt(J.head[0] - 5, J.head[1] - 5); pt(J.head[0] + 5, J.head[1] + 5);
-    });
-    (d.props || []).forEach(function (p) {
-      if (p[0] === 'r') { pt(p[1], p[2]); pt(p[1] + p[3], Math.min(p[2] + p[4], FLOOR)); }
-      if (p[0] === 'l') { pt(p[1], p[2]); pt(p[3], p[4]); }
+    angs.forEach(function (ang) {
+      var P = projector(d, ang);
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (k) {
+        var J = solve(d, mix(d.a, d.b, k));
+        for (var j in J) { var q = P.j(J, j); pt(q[0], q[1]); }
+        var h = P.j(J, 'head'); pt(h[0] - 5, h[1] - 5); pt(h[0] + 5, h[1] + 5);
+      });
+      (d.props || []).forEach(function (p) {
+        if (p[0] === 'r') { var bx = P.box(p[1], p[3]); pt(bx[0], p[2]); pt(bx[1], Math.min(p[2] + p[4], FLOOR)); }
+        if (p[0] === 'l') { pt(P.at(p[1], p[2])[0], p[2]); pt(P.at(p[3], p[4])[0], p[4]); }
+      });
     });
     if (!d.nofloor) pt(x0, FLOOR + 2);
     var W = 100, H = 90, pad = 5;
@@ -890,6 +1018,7 @@
     names: Object.keys(GUIDE),
     has: function (name) { return !!GUIDE[name]; },
     draw: draw,
+    viewer: viewer,
     info: function (name) { return GUIDE[name] || null; }
   };
 })();
