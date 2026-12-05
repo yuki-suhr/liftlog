@@ -89,6 +89,24 @@
       'Heaviest set each day': '날짜별 최고 무게', 'By date': '날짜별',
       'Heaviest set per day, from {0} to {1}': '날짜별 최고 무게, {0}에서 {1}까지',
       'Pick what you want to work on.': '집중하고 싶은 목표를 골라 보세요.',
+      'Pick an area, then the muscles you want to work on.': '부위를 고른 다음, 키우고 싶은 근육을 골라 보세요.',
+      'Tap an area to see your goals there.': '부위를 누르면 그 부위의 목표가 나와요.',
+      'Tap an area above to start.': '위에서 부위를 눌러 시작하세요.',
+      'Tap a muscle to see the best exercises for it.': '근육을 누르면 가장 좋은 운동이 나와요.',
+      'Aim': '목표', 'Grow size': '크기 키우기', 'Tone & strength': '탄탄함 · 근력',
+      '3–4 sets of 8–12 reps. Pick a weight where the last 2 reps are hard. When you hit 12, add a little weight.':
+        '3–4세트, 8–12회. 마지막 2회가 힘든 무게로 해요. 12회가 되면 무게를 조금 올려요.',
+      '2–3 sets of 10–15 reps, slow and controlled, rest about 1 minute. “Toned” shows as muscle grows and body fat drops, so still add weight over time.':
+        '2–3세트, 10–15회. 천천히 컨트롤하고 1분 정도 쉬어요. “탄탄함”은 근육이 자라고 체지방이 줄 때 보이니까, 무게도 조금씩 올려 주세요.',
+      'Daily protein': '하루 단백질', 'Your body weight': '내 체중', 'Body weight ({0})': '체중 ({0})',
+      'Stay active': '건강 유지', 'Build muscle': '근육 키우기', 'Lose fat, keep muscle': '체지방 감량',
+      'Enter your weight to see how much protein to eat each day.': '체중을 입력하면 하루에 필요한 단백질 양이 나와요.',
+      '{0}–{1} g a day': '하루 {0}–{1} g',
+      'About {0}–{1} g at each of 4 meals or snacks.': '식사나 간식 4번에 {0}–{1} g씩 나눠 먹으면 좋아요.',
+      'Protein-rich foods': '단백질이 많은 음식', 'Meat, fish and lentils: cooked weight.': '고기, 생선, 렌틸콩은 익힌 무게 기준이에요.',
+      '1 can': '1캔', '1 cup': '1컵', '2 large': '큰 것 2개', '1 scoop': '1스쿱', '½ cup': '½컵',
+      'General guidance for healthy adults, not medical advice. If you have kidney problems, are pregnant, or have a health condition, check with your doctor.':
+        '건강한 성인을 위한 일반적인 안내이며 의학적 조언이 아니에요. 신장 질환이 있거나 임신 중이거나 다른 건강 문제가 있다면 의사와 상담하세요.',
       'Tap a goal above to see suggested exercises.': '위에서 목표를 누르면 추천 운동이 나와요.',
       'Less ▴': '접기 ▴', 'More info ▾': '자세히 ▾',
       'Add {0} to {1} day': '{1} 운동 날에 {0} 추가',
@@ -218,6 +236,24 @@
       'Heaviest set each day': 'Serie más pesada de cada día', 'By date': 'Por fecha',
       'Heaviest set per day, from {0} to {1}': 'Serie más pesada por día, de {0} a {1}',
       'Pick what you want to work on.': 'Elige en qué quieres trabajar.',
+      'Pick an area, then the muscles you want to work on.': 'Elige una zona y luego los músculos que quieres trabajar.',
+      'Tap an area to see your goals there.': 'Toca una zona para ver tus objetivos ahí.',
+      'Tap an area above to start.': 'Toca una zona arriba para empezar.',
+      'Tap a muscle to see the best exercises for it.': 'Toca un músculo para ver los mejores ejercicios.',
+      'Aim': 'Objetivo', 'Grow size': 'Ganar tamaño', 'Tone & strength': 'Tonificar y fuerza',
+      '3–4 sets of 8–12 reps. Pick a weight where the last 2 reps are hard. When you hit 12, add a little weight.':
+        '3–4 series de 8–12 reps. Usa un peso con el que las 2 últimas cuesten. Cuando llegues a 12, sube un poco el peso.',
+      '2–3 sets of 10–15 reps, slow and controlled, rest about 1 minute. “Toned” shows as muscle grows and body fat drops, so still add weight over time.':
+        '2–3 series de 10–15 reps, lentas y controladas, descansa 1 minuto. Lo “tonificado” se nota cuando crece el músculo y baja la grasa, así que sigue subiendo el peso poco a poco.',
+      'Daily protein': 'Proteína diaria', 'Your body weight': 'Tu peso corporal', 'Body weight ({0})': 'Peso corporal ({0})',
+      'Stay active': 'Salud general', 'Build muscle': 'Ganar músculo', 'Lose fat, keep muscle': 'Perder grasa',
+      'Enter your weight to see how much protein to eat each day.': 'Escribe tu peso para ver cuánta proteína comer al día.',
+      '{0}–{1} g a day': '{0}–{1} g al día',
+      'About {0}–{1} g at each of 4 meals or snacks.': 'Unos {0}–{1} g en cada una de 4 comidas o tentempiés.',
+      'Protein-rich foods': 'Alimentos ricos en proteína', 'Meat, fish and lentils: cooked weight.': 'Carne, pescado y lentejas: peso cocinado.',
+      '1 can': '1 lata', '1 cup': '1 taza', '2 large': '2 grandes', '1 scoop': '1 cacito', '½ cup': '½ taza',
+      'General guidance for healthy adults, not medical advice. If you have kidney problems, are pregnant, or have a health condition, check with your doctor.':
+        'Guía general para adultos sanos, no es consejo médico. Si tienes problemas de riñón, estás embarazada o tienes alguna condición de salud, consulta con tu médico.',
       'Tap a goal above to see suggested exercises.': 'Toca un objetivo arriba para ver ejercicios sugeridos.',
       'Less ▴': 'Menos ▴', 'More info ▾': 'Más info ▾',
       'Add {0} to {1} day': 'Añadir {0} al día de {1}',
@@ -311,34 +347,95 @@
     'Side plank': ['사이드 플랭크', 'Plancha lateral'],
     'Bird dog': ['버드독', 'Bird dog'],
     'Reverse crunch': ['리버스 크런치', 'Crunch inverso'],
+    'Push-up': ['푸시업', 'Flexiones'],
+    'Cable chest fly': ['케이블 체스트 플라이', 'Aperturas en polea'],
+    'Shrug': ['슈러그', 'Encogimiento de hombros'],
+    'Band pull-apart': ['밴드 풀 어파트', 'Separación con banda'],
+    'Chest-supported row': ['체스트 서포티드 로우', 'Remo con apoyo en el pecho'],
+    'Straight-arm pulldown': ['스트레이트 암 풀다운', 'Pullover en polea'],
+    'Superman': ['슈퍼맨', 'Superman'],
+    'Good morning': ['굿모닝', 'Good morning'],
+    'Single-leg Romanian deadlift': ['싱글 레그 루마니안 데드리프트', 'Peso muerto rumano a una pierna'],
+    'Seated calf raise': ['시티드 카프 레이즈', 'Elevación de talones sentado'],
+    'Single-leg calf raise': ['싱글 레그 카프 레이즈', 'Elevación de talón a una pierna'],
+    'Hip adduction machine': ['힙 어덕션 머신', 'Máquina de aductores'],
+    'Sumo squat': ['스모 스쿼트', 'Sentadilla sumo'],
+    'Copenhagen plank': ['코펜하겐 플랭크', 'Plancha Copenhague'],
+    'Hammer curl': ['해머 컬', 'Curl martillo'],
+    'Incline dumbbell curl': ['인클라인 덤벨 컬', 'Curl inclinado con mancuernas'],
+    'Cable curl': ['케이블 컬', 'Curl en polea'],
+    'Skull crusher': ['스컬 크러셔', 'Press francés'],
+    'Bench dip': ['벤치 딥스', 'Fondos en banco'],
+    "Farmer's carry": ['파머스 워크', 'Paseo del granjero'],
+    'Dead hang': ['데드 행', 'Colgarse de la barra'],
+    'Reverse curl': ['리버스 컬', 'Curl invertido'],
+    'Arnold press': ['아놀드 프레스', 'Press Arnold'],
+    'Front raise': ['프론트 레이즈', 'Elevaciones frontales'],
+    'Cable lateral raise': ['케이블 레터럴 레이즈', 'Elevación lateral en polea'],
+    'Cable woodchop': ['케이블 우드찹', 'Leñador en polea'],
+    'Bicycle crunch': ['바이시클 크런치', 'Crunch bicicleta'],
     'Stairmaster': ['천국의 계단', 'Escaladora'],
     'Treadmill': ['러닝머신', 'Cinta de correr'], 'Incline walk': ['인클라인 걷기', 'Caminata inclinada'],
     'Bike': ['실내 자전거', 'Bicicleta'], 'Elliptical': ['일립티컬', 'Elíptica'], 'Rowing machine': ['로잉 머신', 'Remo']
   };
 
-  // Goals: id -> { ko: [name, note], es: [name, note] }
-  var GOALS = {
-    back: {
-      ko: ['탄탄한 등', '당기는 운동은 탄탄하고 선명한 등과 바른 자세를 만들어 줘요.'],
-      es: ['Espalda tonificada', 'Los ejercicios de tirón construyen una espalda fuerte y definida, y mejoran la postura.'] },
-    glutes: {
-      ko: ['힙업', '무게를 실은 힙 운동을 끝까지 꽉 조여 주는 게 엉덩이를 키우는 데 가장 좋아요.'],
-      es: ['Glúteos más grandes', 'Los ejercicios de cadera con peso, apretando bien arriba, son los que más hacen crecer los glúteos.'] },
-    side: {
-      ko: ['옆 엉덩이 (골반 라인)', '중둔근을 키우면 골반 옆이 둥글게 채워져요. 골반 모양은 뼈 구조 영향도 있으니 더 강해지는 데 집중해요.'],
-      es: ['Glúteo lateral (hip dips)', 'Trabajar el glúteo medio da más volumen al lateral de la cadera. La forma de la cadera depende en parte de los huesos, así que enfócate en ganar fuerza.'] },
-    shoulders: {
-      ko: ['어깨', '동그란 어깨와 균형 잡힌 상체를 위해.'],
-      es: ['Hombros', 'Hombros redondeados y un tren superior equilibrado.'] },
-    arms: {
-      ko: ['탄탄한 팔', '이두와 삼두를 함께 키워서 선명한 팔 라인을 만들어요.'],
-      es: ['Brazos tonificados', 'Bíceps y tríceps juntos para unos brazos definidos.'] },
-    legs: {
-      ko: ['튼튼한 하체', '전체 근력을 키우는 큰 하체 운동이에요.'],
-      es: ['Piernas fuertes', 'Ejercicios grandes de pierna para ganar fuerza en general.'] },
-    core: {
-      ko: ['코어', '코어가 강하면 모든 운동이 쉬워지고 허리도 보호돼요.'],
-      es: ['Core', 'Un core fuerte te ayuda en todos los ejercicios y protege tu espalda.'] }
+  // Goal areas: id -> [Korean, Spanish]
+  var AREAS = {
+    upper: ['상체', 'Tren superior'], arms: ['팔', 'Brazos'], lower: ['하체', 'Tren inferior'],
+    glutes: ['엉덩이', 'Glúteos'], core: ['코어', 'Core']
+  };
+  // Muscles: id -> { ko: [name, which muscle, note], es: [...] }
+  var MUSCLES = {
+    traps: { ko: ['윗등', '승모근', '목과 어깨 사이 근육. 자세가 반듯하고 당당해 보여요.'],
+      es: ['Espalda alta', 'Trapecios', 'Entre el cuello y los hombros. Da una postura erguida y segura.'] },
+    midback: { ko: ['등 가운데', '능형근 · 중부 승모근', '견갑골 사이 근육. 등에 두께를 더하고 어깨를 뒤로 당겨 줘요.'],
+      es: ['Espalda media', 'Romboides y trapecio medio', 'Entre las escápulas. Da grosor a la espalda y lleva los hombros hacia atrás.'] },
+    lats: { ko: ['광배근', '등 넓이', '몸 옆쪽의 날개 모양 큰 근육. V라인을 만들고 허리가 더 가늘어 보여요.'],
+      es: ['Dorsales', 'Anchura de espalda', 'Los músculos grandes en forma de ala a los lados. Crean la forma de V y hacen que la cintura se vea más pequeña.'] },
+    lowback: { ko: ['허리', '척추기립근', '척추를 따라 있는 근육. 튼튼하면 운동할 때 허리를 지켜 줘요.'],
+      es: ['Zona lumbar', 'Erectores espinales', 'Los músculos a lo largo de la columna. Si son fuertes, protegen tu espalda al levantar peso.'] },
+    glutemax: { ko: ['대둔근', '볼륨과 모양', '가장 큰 엉덩이 근육. 엉덩이의 크기와 둥근 모양을 만들어요.'],
+      es: ['Glúteo mayor', 'Tamaño y forma', 'El músculo más grande del glúteo. Le da tamaño y forma redonda.'] },
+    glutemed: { ko: ['중둔근', '옆 엉덩이 · 골반 라인', '골반 위쪽 옆 근육. 옆 라인을 채우고 무릎이 안으로 모이지 않게 잡아 줘요. 골반 모양은 뼈 구조 영향도 있으니 더 강해지는 데 집중해요.'],
+      es: ['Glúteo medio', 'Glúteo lateral, hip dips', 'La parte alta y lateral de la cadera. Rellena el lateral y evita que las rodillas se vayan hacia dentro. La forma de la cadera depende en parte de los huesos, así que enfócate en ganar fuerza.'] },
+    glutemin: { ko: ['소둔근', '깊은 옆 엉덩이', '중둔근 아래의 작은 근육으로 골반을 안정시켜요. 같은 옆 엉덩이 운동으로 단련되고, 발끝을 살짝 안쪽으로 돌리면 더 자극돼요.'],
+      es: ['Glúteo menor', 'Lateral profundo', 'Un músculo pequeño bajo el glúteo medio que estabiliza la cadera. Se trabaja con los mismos ejercicios laterales, sobre todo con las puntas un poco hacia dentro.'] },
+    upperglute: { ko: ['윗엉덩이', '힙 선반 라인', '허리 바로 아래 엉덩이 위쪽. 엉덩이가 올라붙어 보이게 해요. 상체를 살짝 숙이고 바깥이나 뒤로 밀면 더 자극돼요.'],
+      es: ['Glúteo superior', 'La “repisa”', 'La parte alta del glúteo, justo bajo la cintura. Da un aspecto levantado. Inclínate un poco y empuja hacia fuera o atrás para trabajarlo.'] },
+    quads: { ko: ['대퇴사두근', '허벅지 앞', '다리에서 가장 큰 근육. 무릎을 펴 줘요.'],
+      es: ['Cuádriceps', 'Parte delantera del muslo', 'Los músculos más grandes de la pierna. Estiran la rodilla.'] },
+    hams: { ko: ['햄스트링', '허벅지 뒤', '다리 뒤쪽 라인을 만들고 무릎을 보호해 줘요.'],
+      es: ['Isquiotibiales', 'Parte trasera del muslo', 'Dan forma a la parte de atrás de la pierna y ayudan a proteger las rodillas.'] },
+    calves: { ko: ['종아리', '아랫다리', '다리를 펴고 하면 종아리 위쪽, 무릎을 굽히고 하면 아래쪽이 단련돼요.'],
+      es: ['Gemelos', 'Pierna baja', 'Con la pierna recta trabajas la parte alta del gemelo; con la rodilla doblada, la parte baja.'] },
+    adductors: { ko: ['허벅지 안쪽', '내전근', '다리를 모아 주고 골반과 무릎을 안정시켜요.'],
+      es: ['Muslo interno', 'Aductores', 'Juntan las piernas y estabilizan cadera y rodillas.'] },
+    biceps: { ko: ['이두', '팔 앞쪽', '팔꿈치를 굽혀 줘요. 팔 앞쪽의 곡선을 만들어요.'],
+      es: ['Bíceps', 'Parte delantera del brazo', 'Doblan el codo. Dan la curva a la parte delantera del brazo.'] },
+    triceps: { ko: ['삼두', '팔 뒤쪽', '위팔의 약 3분의 2를 차지해요. 팔 뒤쪽 탄력은 대부분 이 근육이에요.'],
+      es: ['Tríceps', 'Parte trasera del brazo', 'Son unos dos tercios del brazo. Reafirmar la parte de atrás del brazo es sobre todo esto.'] },
+    forearms: { ko: ['전완', '악력', '악력이 세지면 모든 당기는 운동에서 더 무거운 무게를 잡을 수 있어요.'],
+      es: ['Antebrazos', 'Agarre', 'Un agarre más fuerte te deja sostener más peso en todos los ejercicios de tirón.'] },
+    chest: { ko: ['가슴', '대흉근', '앞쪽의 미는 근육. 가슴을 탄탄하게 올려 주고 강한 등과 균형을 맞춰요.'],
+      es: ['Pecho', 'Pectorales', 'Los músculos de empuje de delante. Levantan y reafirman el pecho y equilibran una espalda fuerte.'] },
+    frontdelt: { ko: ['전면 어깨', '전면 삼각근', '팔을 앞으로 들어 올려요. 미는 운동에서 이미 많이 쓰여요.'],
+      es: ['Hombro frontal', 'Deltoides anterior', 'Levanta el brazo hacia delante. Ya trabaja mucho en los ejercicios de empuje.'] },
+    sidedelt: { ko: ['측면 어깨', '측면 삼각근', '어깨를 더 둥글고 넓어 보이게 해서 허리가 더 가늘어 보여요.'],
+      es: ['Hombro lateral', 'Deltoides lateral', 'Hace que los hombros se vean más redondos y anchos, y la cintura más pequeña.'] },
+    reardelt: { ko: ['후면 어깨', '후면 삼각근', '어깨 뒤쪽. 앞쪽과 균형을 맞추고 자세에 도움이 돼요.'],
+      es: ['Hombro posterior', 'Deltoides posterior', 'La parte de atrás del hombro. Equilibra la parte delantera y ayuda a la postura.'] },
+    abs: { ko: ['복근', '배 앞쪽', '식스팩 근육과, 척추를 잡아 주는 깊은 코어 근육이에요.'],
+      es: ['Abdominales', 'Parte delantera del abdomen', 'El músculo de la tableta y el core profundo que sujeta la columna.'] },
+    obliques: { ko: ['옆구리', '복사근', '몸을 돌리고 옆으로 굽혀요. 허리 라인을 탄탄하고 안정적으로 잡아 줘요.'],
+      es: ['Oblicuos', 'Laterales de la cintura', 'Giran e inclinan el cuerpo. Ayudan a mantener la cintura firme y estable.'] }
+  };
+  // Protein foods: English -> [Korean, Spanish]
+  var FOODS = {
+    'Chicken breast': ['닭가슴살', 'Pechuga de pollo'], 'Lean ground beef': ['기름기 적은 다진 소고기', 'Carne picada magra'],
+    'Salmon': ['연어', 'Salmón'], 'Shrimp': ['새우', 'Gambas'], 'Canned tuna': ['참치캔', 'Atún en lata'],
+    'Egg whites': ['달걀흰자', 'Claras de huevo'], 'Eggs': ['달걀', 'Huevos'], 'Greek yogurt': ['그릭요거트', 'Yogur griego'],
+    'Cottage cheese': ['코티지 치즈', 'Requesón'], 'Milk': ['우유', 'Leche'], 'Protein powder': ['단백질 파우더', 'Proteína en polvo'],
+    'Firm tofu': ['단단한 두부', 'Tofu firme'], 'Lentils': ['렌틸콩', 'Lentejas'], 'Edamame': ['풋콩(에다마메)', 'Edamame']
   };
 
   // Short one-line hint shown in Goals: exercise -> [Korean, Spanish]
@@ -368,7 +465,7 @@
     'Tricep pushdown': ['팔꿈치는 몸에 붙이고 끝까지 펴요.', 'Codos pegados, estira del todo.'],
     'Overhead tricep extension': ['머리 뒤로 천천히 내려요.', 'Baja despacio por detrás de la cabeza.'],
     'Squat': ['의자에 앉듯 뒤로 내려가고, 가슴은 펴요.', 'Siéntate hacia atrás y abajo, pecho arriba.'],
-    'Leg press': ['발을 발판 위쪽에 두면 엉덩이에 더 자극이 와요.', 'Con los pies más arriba en la plataforma trabajas más el glúteo.'],
+    'Leg press': ['발을 발판 아래쪽에 두면 허벅지 앞에 더 자극이 와요.', 'Con los pies más abajo en la plataforma trabajas más el cuádriceps.'],
     'Leg curl': ['돌아올 땐 천천히.', 'Despacio al volver.'],
     'Calf raise': ['맨 위와 맨 아래에서 잠깐 멈춰요.', 'Pausa arriba y abajo.'],
     'Plank': ['횟수 칸에 초를 적고, 무게는 0.', 'Anota los segundos como reps, peso 0.'],
@@ -377,8 +474,40 @@
     'Bird dog': ['반대쪽 팔다리를 뻗고, 등은 평평하게.', 'Brazo y pierna contrarios, espalda plana.'],
     'Cable crunch': ['등을 둥글게 말면서 아래로.', 'Enróllate hacia abajo, redondeando la espalda.'],
     'Hanging knee raise': ['반동 없이 무릎을 올려요.', 'Sube las rodillas sin balancearte.'],
-    'Reverse crunch': ['골반을 가슴 쪽으로 말아 올려요.', 'Sube la cadera hacia el pecho.']
+    'Reverse crunch': ['골반을 가슴 쪽으로 말아 올려요.', 'Sube la cadera hacia el pecho.'],
+    'Bench press': ['가슴 가운데까지 내렸다가 밀어 올려요. 보조자와 함께.', 'Baja a mitad del pecho y empuja. Usa a alguien que te asista.'],
+    'Incline dumbbell press': ['벤치 30°, 윗가슴 위로 밀어 올려요.', 'Banco a 30°, empuja sobre la parte alta del pecho.'],
+    'Push-up': ['몸은 일직선, 가슴이 바닥 바로 위까지.', 'Cuerpo recto, pecho hasta casi el suelo.'],
+    'Cable chest fly': ['팔을 넓게 벌렸다가 나무를 안듯 모아요.', 'Brazos abiertos y luego juntos, como abrazando un árbol.'],
+    'Shrug': ['어깨를 귀 쪽으로 곧게 올리고 잠깐 멈춰요.', 'Sube los hombros hacia las orejas y haz una pausa.'],
+    'Band pull-apart': ['가벼운 밴드를 가슴까지 벌려요.', 'Banda ligera, sepárala hasta el pecho.'],
+    'Chest-supported row': ['인클라인 벤치에 가슴을 대고 팔꿈치를 뒤로.', 'Pecho en un banco inclinado, codos atrás.'],
+    'Straight-arm pulldown': ['팔을 편 채로 바를 허벅지까지 쓸어내려요.', 'Brazos rectos, lleva la barra hasta los muslos.'],
+    'Superman': ['엎드려서 팔다리를 들고 2–3초 버텨요.', 'Boca abajo, sube brazos y piernas y aguanta 2–3 s.'],
+    'Leg extension': ['끝까지 펴고, 천천히 내려요.', 'Estira del todo y baja despacio.'],
+    'Lunge': ['뒷무릎은 바닥으로 곧게, 앞무릎은 발끝 방향으로.', 'Rodilla de atrás hacia el suelo, la de delante sobre los dedos.'],
+    'Good morning': ['바를 등에 얹고, 등을 편 채로 숙여요.', 'Barra en la espalda, inclínate con la espalda recta.'],
+    'Single-leg Romanian deadlift': ['한 다리로 서서 골반부터 숙여요.', 'Sobre una pierna, inclínate desde la cadera.'],
+    'Seated calf raise': ['무릎을 굽히고 하면 종아리 아래쪽에 자극이 와요.', 'Con las rodillas dobladas trabajas la parte baja del gemelo.'],
+    'Single-leg calf raise': ['한 발로 계단에 서서 충분히 늘려요.', 'Un pie en el escalón, estira bien.'],
+    'Hip adduction machine': ['무릎을 모아 조이고, 천천히 벌려요.', 'Junta las rodillas y abre despacio.'],
+    'Sumo squat': ['다리를 넓게, 발끝과 무릎은 바깥으로.', 'Piernas abiertas, puntas y rodillas hacia fuera.'],
+    'Copenhagen plank': ['위쪽 다리를 벤치에 올린 사이드 플랭크. 초로 기록해요.', 'Plancha lateral con la pierna de arriba en un banco. Anota los segundos.'],
+    'Hammer curl': ['손바닥은 서로 마주 보게, 팔꿈치 고정.', 'Palmas enfrentadas, codos quietos.'],
+    'Incline dumbbell curl': ['벤치에 기대고 팔은 뒤로 늘어뜨려요.', 'Recostado en un banco, brazos colgando atrás.'],
+    'Cable curl': ['낮은 케이블로, 계속 긴장 유지.', 'Polea baja, tensión todo el recorrido.'],
+    'Skull crusher': ['누워서 팔꿈치만 굽혀요.', 'Tumbado, dobla solo los codos.'],
+    'Bench dip': ['손은 뒤쪽 벤치에, 팔꿈치는 90°까지.', 'Manos en un banco detrás, codos a 90°.'],
+    "Farmer's carry": ['무거운 덤벨을 들고 바르게 걸어요. 초로 기록해요.', 'Mucho peso, camina erguido. Anota los segundos.'],
+    'Dead hang': ['바에 최대한 오래 매달려요. 초로 기록해요.', 'Cuélgate de la barra todo lo que puedas. Anota los segundos.'],
+    'Reverse curl': ['손바닥은 아래로, 손목은 곧게.', 'Palmas hacia abajo, muñecas rectas.'],
+    'Arnold press': ['손바닥이 나를 향한 채 시작해 돌리며 밀어요.', 'Palmas hacia ti abajo, gíralas al empujar.'],
+    'Front raise': ['앞으로 어깨 높이까지 들어요.', 'Sube por delante hasta la altura de los hombros.'],
+    'Cable lateral raise': ['낮은 케이블을 몸 앞으로 가로질러 옆으로 들어요.', 'Polea baja cruzando el cuerpo, sube hacia el lado.'],
+    'Cable woodchop': ['위에서 아래로 대각선, 몸통으로 돌려요.', 'De arriba abajo cruzando el cuerpo, gira desde el centro.'],
+    'Russian twist': ['살짝 뒤로 기대고 천천히 좌우로 돌려요.', 'Inclínate atrás y gira de lado a lado despacio.'],
+    'Bicycle crunch': ['팔꿈치를 반대쪽 무릎으로, 천천히.', 'Codo a la rodilla contraria, despacio.']
   };
 
-  window.LIFTLOG_I18N = { langs: LANGS, ui: UI, ex: EX, goals: GOALS, hint: HINT, guide: {} };
+  window.LIFTLOG_I18N = { langs: LANGS, ui: UI, ex: EX, areas: AREAS, muscles: MUSCLES, foods: FOODS, hint: HINT, guide: {} };
 })();

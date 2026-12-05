@@ -66,56 +66,140 @@
   });
   function canon(n) { return REV[n.trim().toLowerCase()] || n.trim(); }
 
-  // Goals -> well-known exercises that train that area. type = which day it fits.
-  var GOALS = [
-    { id: 'back', name: 'Toned back', note: 'Pulling moves build a strong, defined back and better posture.', ex: [
-      ['Lat pulldown', 'upper', 'Pull the bar to your upper chest, elbows down.'],
-      ['Seated row', 'upper', 'Squeeze your shoulder blades together.'],
-      ['Single-arm dumbbell row', 'upper', 'One knee on a bench, pull to your hip.'],
-      ['Face pull', 'upper', 'Rope to your face, elbows high. Great for posture.'],
-      ['Assisted pull-up', 'upper', 'Use the machine or a band, slow on the way down.'],
-      ['Back extension', 'lower', 'Hinge at the hips, squeeze glutes at the top.']] },
-    { id: 'glutes', name: 'Bigger glutes', note: 'Heavy hip moves with a full squeeze build the glutes most.', ex: [
-      ['Hip thrust', 'lower', 'Back on a bench, push through heels, pause at top.'],
-      ['Glute bridge', 'lower', 'Like a hip thrust but from the floor.'],
-      ['Romanian deadlift', 'lower', 'Soft knees, push hips back, feel the stretch.'],
-      ['Bulgarian split squat', 'lower', 'Back foot on a bench, lean forward a little.'],
-      ['Cable kickback', 'lower', 'Kick back and up, squeeze at the top.'],
-      ['Step-up', 'lower', 'Drive through the front heel.']] },
-    { id: 'side', name: 'Side glutes (hip dips)', note: 'Training the glute medius adds roundness at the side of the hips. Hip shape is partly bone structure, so focus on getting stronger.', ex: [
-      ['Hip abduction machine', 'lower', 'Lean forward slightly to hit the upper glutes.'],
-      ['Cable hip abduction', 'lower', 'Stand side-on, lift the leg out slowly.'],
-      ['Banded lateral walk', 'lower', 'Band above knees, stay low, small steps.'],
-      ['Side-lying leg raise', 'lower', 'Toes slightly down, lift and lower slowly.'],
-      ['Clamshell', 'lower', 'Band above knees, open without rolling back.'],
-      ['Curtsy lunge', 'lower', 'Step back and across, keep chest up.']] },
-    { id: 'shoulders', name: 'Shoulders', note: 'Rounded shoulders and a balanced upper body.', ex: [
-      ['Shoulder press', 'upper', 'Press up without arching your back.'],
-      ['Lateral raise', 'upper', 'Light weight, lift to shoulder height.'],
-      ['Rear delt fly', 'upper', 'Machine or bent over, lead with elbows.']] },
-    { id: 'arms', name: 'Toned arms', note: 'Biceps and triceps together for defined arms.', ex: [
-      ['Bicep curl', 'upper', 'Elbows still at your sides.'],
-      ['Tricep pushdown', 'upper', 'Elbows tucked, straighten fully.'],
-      ['Overhead tricep extension', 'upper', 'Lower behind your head slowly.']] },
-    { id: 'legs', name: 'Strong legs', note: 'Big lower body moves for overall strength.', ex: [
-      ['Squat', 'lower', 'Sit back and down, chest up.'],
-      ['Leg press', 'lower', 'Feet higher on the plate works glutes more.'],
-      ['Leg curl', 'lower', 'Slow on the way back.'],
-      ['Calf raise', 'lower', 'Pause at the top and bottom.']] },
-    { id: 'core', name: 'Core', note: 'A strong core helps every lift and protects your back.', ex: [
-      ['Plank', 'core', 'Log seconds as reps, weight 0.'],
-      ['Side plank', 'core', 'Hips high, body straight. Log seconds.'],
-      ['Dead bug', 'core', 'Lower back pressed into the floor.'],
-      ['Bird dog', 'core', 'Opposite arm and leg, back flat.'],
-      ['Cable crunch', 'core', 'Curl down, round your back.'],
-      ['Hanging knee raise', 'core', 'Lift knees without swinging.'],
-      ['Reverse crunch', 'core', 'Curl hips up toward your chest.']] }
+  // Goals: pick an area, then a muscle. Each muscle lists well-known
+  // exercises that train it. EXI = exercise -> [day type, one-line hint].
+  var EXI = {
+    'Shrug': ['upper', 'Shoulders straight up to your ears, pause.'],
+    'Face pull': ['upper', 'Rope to your face, elbows high. Great for posture.'],
+    'Rear delt fly': ['upper', 'Machine or bent over, lead with elbows.'],
+    'Band pull-apart': ['upper', 'Light band, pull apart to your chest.'],
+    'Seated row': ['upper', 'Squeeze your shoulder blades together.'],
+    'Chest-supported row': ['upper', 'Chest on an incline bench, elbows back.'],
+    'Single-arm dumbbell row': ['upper', 'One knee on a bench, pull to your hip.'],
+    'Lat pulldown': ['upper', 'Pull the bar to your upper chest, elbows down.'],
+    'Assisted pull-up': ['upper', 'Use the machine or a band, slow on the way down.'],
+    'Straight-arm pulldown': ['upper', 'Arms straight, sweep the bar to your thighs.'],
+    'Back extension': ['lower', 'Hinge at the hips, squeeze glutes at the top.'],
+    'Romanian deadlift': ['lower', 'Soft knees, push hips back, feel the stretch.'],
+    'Bird dog': ['core', 'Opposite arm and leg, back flat.'],
+    'Superman': ['core', 'Face down, lift arms and legs, hold 2–3 s.'],
+    'Hip thrust': ['lower', 'Back on a bench, push through heels, pause at top.'],
+    'Glute bridge': ['lower', 'Like a hip thrust but from the floor.'],
+    'Bulgarian split squat': ['lower', 'Back foot on a bench, lean forward a little.'],
+    'Cable kickback': ['lower', 'Kick back and up, squeeze at the top.'],
+    'Step-up': ['lower', 'Drive through the front heel.'],
+    'Hip abduction machine': ['lower', 'Lean forward slightly to hit the upper glutes.'],
+    'Cable hip abduction': ['lower', 'Stand side-on, lift the leg out slowly.'],
+    'Banded lateral walk': ['lower', 'Band above knees, stay low, small steps.'],
+    'Side-lying leg raise': ['lower', 'Toes slightly down, lift and lower slowly.'],
+    'Clamshell': ['lower', 'Band above knees, open without rolling back.'],
+    'Curtsy lunge': ['lower', 'Step back and across, keep chest up.'],
+    'Squat': ['lower', 'Sit back and down, chest up.'],
+    'Leg press': ['lower', 'Feet lower on the plate works quads more.'],
+    'Leg extension': ['lower', 'Straighten fully, lower slowly.'],
+    'Lunge': ['lower', 'Back knee straight down, front knee over toes.'],
+    'Leg curl': ['lower', 'Slow on the way back.'],
+    'Good morning': ['lower', 'Bar on your back, bow forward with a flat back.'],
+    'Single-leg Romanian deadlift': ['lower', 'One leg, tip forward from the hips.'],
+    'Calf raise': ['lower', 'Pause at the top and bottom.'],
+    'Seated calf raise': ['lower', 'Bent knees work the lower calf.'],
+    'Single-leg calf raise': ['lower', 'One foot on a step, full stretch.'],
+    'Hip adduction machine': ['lower', 'Squeeze knees together, open slowly.'],
+    'Sumo squat': ['lower', 'Wide stance, toes out, knees out.'],
+    'Copenhagen plank': ['lower', 'Side plank with top leg on a bench. Log seconds.'],
+    'Bicep curl': ['upper', 'Elbows still at your sides.'],
+    'Hammer curl': ['upper', 'Palms facing in, elbows still.'],
+    'Incline dumbbell curl': ['upper', 'Lean back on a bench, arms hang behind.'],
+    'Cable curl': ['upper', 'Low cable, tension the whole way.'],
+    'Tricep pushdown': ['upper', 'Elbows tucked, straighten fully.'],
+    'Overhead tricep extension': ['upper', 'Lower behind your head slowly.'],
+    'Skull crusher': ['upper', 'Lying down, bend only at the elbows.'],
+    'Bench dip': ['upper', 'Hands on a bench behind you, elbows to 90°.'],
+    "Farmer's carry": ['upper', 'Heavy weights, walk tall. Log seconds.'],
+    'Dead hang': ['upper', 'Hang from a bar as long as you can. Log seconds.'],
+    'Reverse curl': ['upper', 'Palms down, wrists straight.'],
+    'Bench press': ['upper', 'Lower to mid-chest, press up. Use a spotter.'],
+    'Incline dumbbell press': ['upper', 'Bench at 30°, press over your upper chest.'],
+    'Push-up': ['upper', 'Body straight, chest to just above the floor.'],
+    'Cable chest fly': ['upper', 'Arms wide to together, like hugging a tree.'],
+    'Shoulder press': ['upper', 'Press up without arching your back.'],
+    'Arnold press': ['upper', 'Palms in at the bottom, turn as you press.'],
+    'Front raise': ['upper', 'Lift in front to shoulder height.'],
+    'Lateral raise': ['upper', 'Light weight, lift to shoulder height.'],
+    'Cable lateral raise': ['upper', 'Low cable across your body, lift out to the side.'],
+    'Plank': ['core', 'Log seconds as reps, weight 0.'],
+    'Dead bug': ['core', 'Lower back pressed into the floor.'],
+    'Cable crunch': ['core', 'Curl down, round your back.'],
+    'Reverse crunch': ['core', 'Curl hips up toward your chest.'],
+    'Hanging knee raise': ['core', 'Lift knees without swinging.'],
+    'Side plank': ['core', 'Hips high, body straight. Log seconds.'],
+    'Cable woodchop': ['core', 'High to low across your body, turn from your middle.'],
+    'Russian twist': ['core', 'Lean back, turn side to side slowly.'],
+    'Bicycle crunch': ['core', 'Elbow to opposite knee, slow.']
+  };
+  var AREAS = [
+    { id: 'upper', name: 'Upper body', m: ['traps', 'midback', 'lowback', 'lats', 'chest', 'frontdelt', 'sidedelt', 'reardelt'] },
+    { id: 'arms', name: 'Arms', m: ['biceps', 'triceps', 'forearms'] },
+    { id: 'lower', name: 'Lower body', m: ['quads', 'hams', 'calves', 'adductors'] },
+    { id: 'glutes', name: 'Glutes', m: ['glutemax', 'glutemed', 'glutemin', 'upperglute'] },
+    { id: 'core', name: 'Core', m: ['abs', 'obliques', 'lowback'] }
   ];
-  function goalText(g, i) { var m = lang !== 'en' && I18N.goals[g.id]; return m ? m[lang][i] : i ? g.note : g.name; }
-  function hintText(e) { var m = lang !== 'en' && I18N.hint[e[0]]; return m ? m[LIDX[lang]] : e[2]; }
-  GOALS.forEach(function (g) { g.ex.forEach(function (e) {
-    if (SUGGEST[e[1]].indexOf(e[0]) < 0) SUGGEST[e[1]].push(e[0]);
-  }); });
+  // name, which muscle, what it does / looks like, exercises
+  var MUSCLES = {
+    traps: ['Upper back', 'Traps', 'Between your neck and shoulders. Gives a lifted, confident posture.',
+      ['Shrug', 'Face pull', 'Rear delt fly', 'Band pull-apart']],
+    midback: ['Mid back', 'Rhomboids and middle traps', 'Between your shoulder blades. Adds thickness and pulls your shoulders back.',
+      ['Seated row', 'Chest-supported row', 'Single-arm dumbbell row', 'Face pull']],
+    lats: ['Lats', 'Back width', 'The big wing-shaped muscles at your sides. They make the V shape and a smaller-looking waist.',
+      ['Lat pulldown', 'Assisted pull-up', 'Straight-arm pulldown', 'Single-arm dumbbell row']],
+    lowback: ['Lower back', 'Spinal erectors', 'The muscles along your spine. Strong ones protect your back when you lift.',
+      ['Back extension', 'Romanian deadlift', 'Bird dog', 'Superman']],
+    glutemax: ['Glute max', 'Size and shape', 'The biggest glute muscle. It gives your butt its size and roundness.',
+      ['Hip thrust', 'Glute bridge', 'Romanian deadlift', 'Bulgarian split squat', 'Cable kickback', 'Step-up']],
+    glutemed: ['Glute medius', 'Side glutes, hip dips', 'Upper side of your hip. Fills out the side and keeps your knees from caving in. Hip shape is partly bone, so focus on getting stronger.',
+      ['Hip abduction machine', 'Cable hip abduction', 'Banded lateral walk', 'Side-lying leg raise', 'Curtsy lunge']],
+    glutemin: ['Glute minimus', 'Deep upper side', 'A small muscle under the medius that steadies your hip. The same side moves train it, especially with toes turned slightly in.',
+      ['Clamshell', 'Side-lying leg raise', 'Hip abduction machine', 'Banded lateral walk']],
+    upperglute: ['Upper glutes', 'The “shelf”', 'Top of the glutes, just under your waist. Gives a lifted look. Lean forward a little and push out or back to aim here.',
+      ['Hip abduction machine', 'Cable kickback', 'Back extension', 'Hip thrust']],
+    quads: ['Quads', 'Front of thigh', 'The biggest muscles in your legs. They straighten your knee.',
+      ['Squat', 'Leg press', 'Leg extension', 'Lunge', 'Bulgarian split squat']],
+    hams: ['Hamstrings', 'Back of thigh', 'Shape the back of your legs and help protect your knees.',
+      ['Romanian deadlift', 'Leg curl', 'Good morning', 'Single-leg Romanian deadlift']],
+    calves: ['Calves', 'Lower leg', 'Straight legs train the top of the calf, bent knees the lower part.',
+      ['Calf raise', 'Seated calf raise', 'Single-leg calf raise']],
+    adductors: ['Inner thighs', 'Adductors', 'Pull your legs together and keep your hips and knees stable.',
+      ['Hip adduction machine', 'Sumo squat', 'Copenhagen plank']],
+    biceps: ['Biceps', 'Front of arm', 'Bend your elbow. Give the front of your arm its curve.',
+      ['Bicep curl', 'Hammer curl', 'Incline dumbbell curl', 'Cable curl']],
+    triceps: ['Triceps', 'Back of arm', 'About two thirds of your upper arm. Firming the back of the arm is mostly this.',
+      ['Tricep pushdown', 'Overhead tricep extension', 'Skull crusher', 'Bench dip']],
+    forearms: ['Forearms', 'Grip', 'A stronger grip helps you hold heavier weights in every pulling move.',
+      ["Farmer's carry", 'Dead hang', 'Reverse curl', 'Hammer curl']],
+    chest: ['Chest', 'Pecs', 'The pushing muscles at the front. Lift and firm the chest and balance a strong back.',
+      ['Bench press', 'Incline dumbbell press', 'Push-up', 'Cable chest fly']],
+    frontdelt: ['Front shoulders', 'Front delts', 'Lift your arms forward. Already busy in pressing moves.',
+      ['Shoulder press', 'Arnold press', 'Front raise']],
+    sidedelt: ['Side shoulders', 'Side delts', 'Make your shoulders look rounder and wider, which makes the waist look smaller.',
+      ['Lateral raise', 'Cable lateral raise', 'Shoulder press']],
+    reardelt: ['Rear shoulders', 'Rear delts', 'Back of the shoulder. Balances the front and helps posture.',
+      ['Rear delt fly', 'Face pull', 'Band pull-apart']],
+    abs: ['Abs', 'Front of stomach', 'Your six-pack muscle plus the deep core that braces your spine.',
+      ['Plank', 'Dead bug', 'Cable crunch', 'Reverse crunch', 'Hanging knee raise']],
+    obliques: ['Obliques', 'Sides of waist', 'Turn and bend your body. Help keep your waist tight and stable.',
+      ['Side plank', 'Cable woodchop', 'Russian twist', 'Bicycle crunch']]
+  };
+  // How to train for each aim.
+  var AIMS = [
+    ['grow', 'Grow size', '3–4 sets of 8–12 reps. Pick a weight where the last 2 reps are hard. When you hit 12, add a little weight.'],
+    ['tone', 'Tone & strength', '2–3 sets of 10–15 reps, slow and controlled, rest about 1 minute. “Toned” shows as muscle grows and body fat drops, so still add weight over time.']
+  ];
+  // Older saved goals -> the new muscles.
+  var OLD_GOALS = { back: ['midback', 'lats'], glutes: ['glutemax'], side: ['glutemed'], shoulders: ['sidedelt'], arms: ['biceps', 'triceps'], legs: ['quads'], core: ['abs'] };
+  function areaName(a) { var m = lang !== 'en' && I18N.areas[a.id]; return m ? m[LIDX[lang]] : a.name; }
+  function muscleText(id, i) { var m = lang !== 'en' && I18N.muscles[id]; return m ? m[lang][i] : MUSCLES[id][i]; }
+  function hintText(name) { var m = lang !== 'en' && I18N.hint[name]; return m ? m[LIDX[lang]] : EXI[name][1]; }
+  Object.keys(EXI).forEach(function (n) { var t = EXI[n][0]; if (SUGGEST[t].indexOf(n) < 0) SUGGEST[t].push(n); });
 
   // ---------- data ----------
   function load() {
@@ -133,7 +217,7 @@
   // devices can be merged without losing anything: the newest edit wins.
   var snap = {}, snapSettings = '';
   function bare(w) { return JSON.stringify(w, function (k, v) { return k === 'updated' ? undefined : v; }); }
-  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.queued || {}, db.colors || {}, db.theme || '', db.lang || '']); }
+  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.aims || {}, db.queued || {}, db.colors || {}, db.theme || '', db.lang || '']); }
   function resetSnap() {
     snap = {};
     db.workouts.forEach(function (w) { snap[w.id] = bare(w); });
@@ -1153,47 +1237,159 @@
     save();
   }
 
+  var goalArea = null;
+  function goalIds() {
+    var out = [];
+    (db.goals || []).forEach(function (g) {
+      (OLD_GOALS[g] || [g]).forEach(function (m) { if (MUSCLES[m] && out.indexOf(m) < 0) out.push(m); });
+    });
+    return out;
+  }
   function renderGoals() {
     titleEl.textContent = tr('Goals');
     backBtn.hidden = false;
     app.innerHTML = '';
-    db.goals = db.goals || [];
-    app.appendChild(el('p', { class: 'last', text: tr('Pick what you want to work on.') }));
-    app.appendChild(el('div', { class: 'chips' }, GOALS.map(function (g) {
-      var on = db.goals.indexOf(g.id) >= 0;
-      return el('button', { class: 'chip' + (on ? ' on' : ''), text: goalText(g, 0), on: { click: function () {
-        if (on) db.goals = db.goals.filter(function (x) { return x !== g.id; }); else db.goals.push(g.id);
-        save(); renderGoals();
-      } } });
+    var ids = goalIds();
+    if (JSON.stringify(ids) !== JSON.stringify(db.goals || [])) { db.goals = ids; save(); }
+    db.aims = db.aims || {};
+    function redraw() { var y = window.scrollY; renderGoals(); window.scrollTo(0, y); }
+    function areaOf(m) { return AREAS.filter(function (a) { return a.m.indexOf(m) >= 0; })[0]; }
+    if (goalArea === null && ids.length) goalArea = areaOf(ids[0]).id;
+
+    app.appendChild(el('p', { class: 'last', text: tr('Pick an area, then the muscles you want to work on.') }));
+    app.appendChild(el('div', { class: 'chips areas' }, AREAS.map(function (a) {
+      var n = a.m.filter(function (m) { return ids.indexOf(m) >= 0; }).length;
+      return el('button', { class: 'chip' + (goalArea === a.id ? ' on' : ''), 'aria-pressed': goalArea === a.id ? 'true' : 'false',
+        on: { click: function () { goalArea = goalArea === a.id ? '' : a.id; redraw(); } } },
+        [areaName(a), n ? el('span', { class: 'cnt', text: String(n) }) : null]);
     })));
 
-    var picked = GOALS.filter(function (g) { return db.goals.indexOf(g.id) >= 0; });
-    if (!picked.length) app.appendChild(el('p', { class: 'empty', text: tr('Tap a goal above to see suggested exercises.') }));
-    picked.forEach(function (g) {
-      var sec = el('div', { class: 'section' }, [el('h3', { text: goalText(g, 0) }), el('div', { class: 'last', text: goalText(g, 1) })]);
-      g.ex.forEach(function (e) {
-        var name = e[0], type = e[1], has = inRoutine(name, type);
-        var key = g.id + '/' + name, open = !!openGuide[key];
-        var guide = GUIDES && GUIDES.info(name);
-        sec.appendChild(el('div', { class: 'row static ex-row' }, [
-          guide && el('div', { class: 'thumb' }, [GUIDES.draw(name, COLOR[type])]),
-          el('div', { class: 'grow' }, [
-            el('div', { text: exName(name) }),
-            el('div', { class: 'sub wrap', text: hintText(e) }),
-            guide && el('button', { class: 'more', 'aria-expanded': open ? 'true' : 'false', text: open ? tr('Less ▴') : tr('More info ▾'),
-              on: { click: function () { openGuide[key] = !open; var y = window.scrollY; renderGoals(); window.scrollTo(0, y); } } })
-          ]),
-          has ? el('span', { class: 'added', text: '✓ ' + short(type) })
-              : el('button', { class: 'add-btn ' + type, text: '+ ' + short(type),
-                  'aria-label': tr('Add {0} to {1} day', exName(name), label(type)),
-                  on: { click: function () { var y = window.scrollY; addToRoutine(name, type); renderGoals(); window.scrollTo(0, y); } } })
-        ]));
-        if (guide && open) sec.appendChild(guideBox(name, guide, type));
-      });
-      app.appendChild(sec);
-    });
-    if (picked.length) app.appendChild(el('p', { class: 'hint', text: tr('Added exercises show up in your next workout of that day. Remove any you don’t like with ×.') }));
+    var area = AREAS.filter(function (a) { return a.id === goalArea; })[0];
+    if (!area) {
+      app.appendChild(el('p', { class: 'empty', text: ids.length ? tr('Tap an area to see your goals there.') : tr('Tap an area above to start.') }));
+    } else {
+      app.appendChild(el('div', { class: 'mus-list' }, area.m.map(function (m) {
+        var on = ids.indexOf(m) >= 0;
+        return el('button', { class: 'mus' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', on: { click: function () {
+          db.goals = on ? ids.filter(function (x) { return x !== m; }) : ids.concat([m]);
+          save(); redraw();
+        } } }, [
+          el('span', { class: 'grow' }, [el('b', { text: muscleText(m, 0) }), el('span', { class: 'sub', text: muscleText(m, 1) })]),
+          el('span', { class: 'tick', text: on ? '✓' : '+' })
+        ]);
+      })));
+      var picked = area.m.filter(function (m) { return ids.indexOf(m) >= 0; });
+      if (!picked.length) app.appendChild(el('p', { class: 'empty', text: tr('Tap a muscle to see the best exercises for it.') }));
+      picked.forEach(function (m) { app.appendChild(muscleSection(m, redraw)); });
+      if (picked.length) app.appendChild(el('p', { class: 'hint', text: tr('Added exercises show up in your next workout of that day. Remove any you don’t like with ×.') }));
+    }
+    app.appendChild(proteinBox());
   }
+
+  function muscleSection(m, redraw) {
+    var aim = db.aims[m] || 'grow';
+    var sec = el('div', { class: 'section' }, [
+      el('h3', { text: muscleText(m, 0) }),
+      el('div', { class: 'last', text: muscleText(m, 2) }),
+      el('div', { class: 'seg', role: 'group', 'aria-label': tr('Aim') }, AIMS.map(function (a) {
+        return el('button', { class: aim === a[0] ? 'on' : '', 'aria-pressed': aim === a[0] ? 'true' : 'false',
+          text: tr(a[1]), on: { click: function () { db.aims[m] = a[0]; save(); redraw(); } } });
+      })),
+      el('p', { class: 'aim-plan', text: tr(AIMS.filter(function (a) { return a[0] === aim; })[0][2]) })
+    ]);
+    MUSCLES[m][3].forEach(function (name) {
+      var type = EXI[name][0], has = inRoutine(name, type);
+      var key = m + '/' + name, open = !!openGuide[key];
+      var guide = GUIDES && GUIDES.info(name);
+      sec.appendChild(el('div', { class: 'row static ex-row' }, [
+        guide && el('div', { class: 'thumb' }, [GUIDES.draw(name, COLOR[type])]),
+        el('div', { class: 'grow' }, [
+          el('div', { text: exName(name) }),
+          el('div', { class: 'sub wrap', text: hintText(name) }),
+          guide && el('button', { class: 'more', 'aria-expanded': open ? 'true' : 'false', text: open ? tr('Less ▴') : tr('More info ▾'),
+            on: { click: function () { openGuide[key] = !open; redraw(); } } })
+        ]),
+        has ? el('span', { class: 'added', text: '✓ ' + short(type) })
+            : el('button', { class: 'add-btn ' + type, text: '+ ' + short(type),
+                'aria-label': tr('Add {0} to {1} day', exName(name), label(type)),
+                on: { click: function () { addToRoutine(name, type); redraw(); } } })
+      ]));
+      if (guide && open) sec.appendChild(guideBox(name, guide, type));
+    });
+    return sec;
+  }
+
+  // ---------- protein ----------
+  // Daily protein from body weight. Only the last number typed is kept,
+  // on this phone, so nothing is tracked over time.
+  var PKEY = 'liftlog.protein';
+  var PLEVELS = [
+    ['active', 'Stay active', 1.2, 1.6],
+    ['build', 'Build muscle', 1.6, 2.2],
+    ['cut', 'Lose fat, keep muscle', 1.8, 2.4]
+  ];
+  // name, serving (lb users), serving (kg users), grams of protein
+  var FOODS = [
+    ['Chicken breast', '4 oz', '113 g', '35'],
+    ['Lean ground beef', '4 oz', '113 g', '28'],
+    ['Salmon', '4 oz', '113 g', '25'],
+    ['Shrimp', '4 oz', '113 g', '26'],
+    ['Canned tuna', '1 can', '1 can', '25'],
+    ['Egg whites', '1 cup', '240 ml', '26'],
+    ['Eggs', '2 large', '2 large', '12'],
+    ['Greek yogurt', '1 cup', '225 g', '23'],
+    ['Cottage cheese', '1 cup', '225 g', '25'],
+    ['Milk', '1 cup', '240 ml', '8'],
+    ['Protein powder', '1 scoop', '1 scoop', '20–25'],
+    ['Firm tofu', '½ cup', '125 g', '20'],
+    ['Lentils', '1 cup', '200 g', '18'],
+    ['Edamame', '1 cup', '155 g', '18']
+  ];
+  function proteinBox() {
+    var p = {};
+    try { p = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { /* ignore */ }
+    var unit = db.unit, w = p.w;
+    if (w && p.u && p.u !== unit) w = Math.round(unit === 'kg' ? w * 0.4536 : w / 0.4536);
+    var lvl = p.lvl || 'build';
+    var out = el('div', { class: 'p-out' });
+    var inp = el('input', { type: 'number', inputmode: 'decimal', min: '0', class: 'p-in', placeholder: unit === 'kg' ? '60' : '130',
+      value: w || '', 'aria-label': tr('Body weight ({0})', unit), on: { input: calc } });
+    var seg = el('div', { class: 'seg' });
+    function drawSeg() {
+      seg.innerHTML = '';
+      PLEVELS.forEach(function (L) {
+        seg.appendChild(el('button', { class: lvl === L[0] ? 'on' : '', 'aria-pressed': lvl === L[0] ? 'true' : 'false', text: tr(L[1]),
+          on: { click: function () { lvl = L[0]; drawSeg(); calc(); } } }));
+      });
+    }
+    function calc() {
+      var v = parseFloat(inp.value);
+      localStorage.setItem(PKEY, JSON.stringify(v > 0 ? { w: v, u: unit, lvl: lvl } : { lvl: lvl }));
+      out.innerHTML = '';
+      if (!(v > 0)) { out.appendChild(el('div', { class: 'sub', text: tr('Enter your weight to see how much protein to eat each day.') })); return; }
+      var kg = unit === 'kg' ? v : v * 0.4536, L = PLEVELS.filter(function (x) { return x[0] === lvl; })[0];
+      var lo = Math.round(kg * L[2] / 5) * 5, hi = Math.round(kg * L[3] / 5) * 5;
+      out.appendChild(el('div', { class: 'p-big', text: tr('{0}–{1} g a day', lo, hi) }));
+      out.appendChild(el('div', { class: 'sub', text: tr('About {0}–{1} g at each of 4 meals or snacks.', Math.round(lo / 4), Math.round(hi / 4)) }));
+    }
+    drawSeg(); calc();
+    var foods = el('div', { class: 'foods' }, FOODS.map(function (f) {
+      return el('div', { class: 'food' }, [
+        el('span', { class: 'grow' }, [foodName(f[0]), el('span', { class: 'sub', text: ' · ' + tr(unit === 'kg' ? f[2] : f[1]) })]),
+        el('b', { text: f[3] + ' g' })
+      ]);
+    }));
+    return el('div', { class: 'section protein' }, [
+      el('h3', { text: tr('Daily protein') }),
+      el('label', { class: 'p-row' }, [el('span', { text: tr('Your body weight') }), inp, el('span', { class: 'sub', text: unit })]),
+      seg, out,
+      el('div', { class: 'gl', text: tr('Protein-rich foods') }),
+      el('div', { class: 'sub', text: tr('Meat, fish and lentils: cooked weight.') }),
+      foods,
+      el('p', { class: 'hint', text: tr('General guidance for healthy adults, not medical advice. If you have kidney problems, are pregnant, or have a health condition, check with your doctor.') })
+    ]);
+  }
+  function foodName(n) { var m = lang !== 'en' && I18N.foods[n]; return m ? m[LIDX[lang]] : n; }
 
   // ---------- cloud saving (optional) ----------
   // Uses Supabase (free). Each person's data is one row that only they can
@@ -1223,6 +1419,7 @@
     var s = (a.settingsUpdated || 0) >= (b.settingsUpdated || 0) ? a : b;
     out.unit = s.unit || a.unit || 'lb';
     if (s.goals) out.goals = s.goals;
+    if (s.aims) out.aims = s.aims;
     if (s.queued) out.queued = s.queued;
     if (s.colors) out.colors = s.colors;
     if (s.theme) out.theme = s.theme;
