@@ -26,6 +26,22 @@
     charcoal: { name: 'Charcoal', bg: '#141418', soft: '#202028', line: '#2c2c36' },
     midnight: { name: 'Midnight', bg: '#060a18', soft: '#111830', line: '#1c2542' }
   };
+  // Whole-app looks. Classic uses the Background picks above; the others bring
+  // their own background, text colors, fonts and little decorations (style.css).
+  var STYLES = {
+    classic: { name: 'Classic', note: 'Black with blue and purple.', colors: DEFAULT_COLORS },
+    coquette: { name: 'Coquette', note: 'Soft pink with little bows.',
+      bg: '#fff5f8', soft: '#ffe4ee', line: '#f7cadb', text: '#4a2335', muted: '#9b6680',
+      colors: { upper: '#f0609e', lower: '#d6458f', core: '#b55ce8', cardio: '#ff7b6b' } },
+    galaxy: { name: 'Galaxy', note: 'Deep space with twinkling stars.',
+      bg: '#070a1f', soft: '#121838', line: '#222b55', text: '#eef0ff', muted: '#9aa3cc',
+      colors: { upper: '#5b8cff', lower: '#9b6bff', core: '#e05cff', cardio: '#4fc3ff' } },
+    fairy: { name: 'Fairy', note: 'Enchanted forest, pastel sparkles.',
+      bg: '#0f1c19', soft: '#1a2c28', line: '#2a413b', text: '#f2f7ee', muted: '#a7bfb3',
+      colors: { upper: '#7fd8a8', lower: '#c3a6ff', core: '#f7a8d8', cardio: '#f5d76e' } }
+  };
+  function styleId() { return STYLES[db.style] ? db.style : 'classic'; }
+  function dayColor(t) { return (db.colors && db.colors[t]) || STYLES[styleId()].colors[t]; }
   function short(t) { return tr(SHORT[t] || 'Upper'); }
   function label(t) { return tr(LABEL[t] || LABEL.upper); }
 
@@ -217,7 +233,7 @@
   // devices can be merged without losing anything: the newest edit wins.
   var snap = {}, snapSettings = '';
   function bare(w) { return JSON.stringify(w, function (k, v) { return k === 'updated' ? undefined : v; }); }
-  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.aims || {}, db.queued || {}, db.colors || {}, db.theme || '', db.lang || '']); }
+  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.aims || {}, db.queued || {}, db.colors || {}, db.theme || '', db.lang || '', db.style || '']); }
   function resetSnap() {
     snap = {};
     db.workouts.forEach(function (w) { snap[w.id] = bare(w); });
@@ -1289,7 +1305,7 @@
   function muscleSection(m, redraw) {
     var aim = db.aims[m] || 'grow';
     var sec = el('div', { class: 'section' }, [
-      el('h3', { text: muscleText(m, 0) }),
+      el('h3', { class: 'deco', text: muscleText(m, 0) }),
       el('div', { class: 'last', text: muscleText(m, 2) }),
       el('div', { class: 'seg', role: 'group', 'aria-label': tr('Aim') }, AIMS.map(function (a) {
         return el('button', { class: aim === a[0] ? 'on' : '', 'aria-pressed': aim === a[0] ? 'true' : 'false',
@@ -1380,7 +1396,7 @@
       ]);
     }));
     return el('div', { class: 'section protein' }, [
-      el('h3', { text: tr('Daily protein') }),
+      el('h3', { class: 'deco', text: tr('Daily protein') }),
       el('label', { class: 'p-row' }, [el('span', { text: tr('Your body weight') }), inp, el('span', { class: 'sub', text: unit })]),
       seg, out,
       el('div', { class: 'gl', text: tr('Protein-rich foods') }),
@@ -1423,6 +1439,7 @@
     if (s.queued) out.queued = s.queued;
     if (s.colors) out.colors = s.colors;
     if (s.theme) out.theme = s.theme;
+    if (s.style) out.style = s.style;
     if (s.lang) out.lang = s.lang;
     out.settingsUpdated = s.settingsUpdated || 0;
     return out;
@@ -1615,15 +1632,17 @@
   // ---------- colors ----------
   // Pick the accent color for each day and the background. Saved with your data.
   function applyColors() {
-    var c = db.colors || {}, th = THEMES[db.theme] || THEMES.black, root = document.documentElement.style;
+    var st = STYLES[styleId()], th = st.bg ? st : (THEMES[db.theme] || THEMES.black), root = document.documentElement.style;
     TYPES.forEach(function (t) {
-      var hex = c[t] || DEFAULT_COLORS[t];
+      var hex = dayColor(t);
       root.setProperty(CSSVAR[t], hex);
       // Dark text on light colors so labels stay readable.
       var n = parseInt(hex.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
       root.setProperty(CSSVAR[t] + '-ink', lum > 0.62 ? '#111114' : '#ffffff');
     });
     root.setProperty('--bg', th.bg); root.setProperty('--soft', th.soft); root.setProperty('--line', th.line);
+    root.setProperty('--text', st.text || '#f5f5f7'); root.setProperty('--muted', st.muted || '#8b8b98');
+    document.documentElement.setAttribute('data-style', styleId());
     var meta = document.querySelector('meta[name=theme-color]');
     if (meta) meta.setAttribute('content', th.bg);
   }
@@ -1635,13 +1654,31 @@
     db.colors = db.colors || {};
     function set(fn) { fn(); save(); applyColors(); var y = window.scrollY; renderColors(); window.scrollTo(0, y); }
 
+    // Theme cards, each a tiny preview drawn in that theme's own colors.
+    var curStyle = styleId();
+    app.appendChild(el('h2', { text: tr('Theme') }));
+    app.appendChild(el('div', { class: 'th-grid' }, Object.keys(STYLES).map(function (k) {
+      var S = STYLES[k], bg = S.bg || '#000000', on = k === curStyle;
+      return el('button', { class: 'th-card' + (on ? ' on' : ''), 'data-prev': k, 'aria-pressed': on ? 'true' : 'false',
+        style: 'background:' + bg + ';color:' + (S.text || '#f5f5f7'), on: { click: function () {
+          if (k !== curStyle) set(function () { db.style = k; db.colors = {}; });
+        } } }, [
+        el('span', { class: 'th-name', text: tr(S.name) }),
+        el('span', { class: 'th-pills' }, ['upper', 'lower', 'core'].map(function (t) {
+          return el('i', { style: 'background:' + S.colors[t] });
+        })),
+        el('span', { class: 'th-note', style: 'color:' + (S.muted || '#8b8b98'), text: tr(S.note) }),
+        on ? el('span', { class: 'th-tick', text: '✓' }) : null
+      ]);
+    })));
+
     // Live preview: the home screen buttons.
     app.appendChild(el('div', { class: 'start preview' }, TYPES.map(function (t) {
       return el('div', { class: 'big ' + t, text: label(t) });
     })));
 
     TYPES.forEach(function (t) {
-      var cur = (db.colors[t] || DEFAULT_COLORS[t]).toLowerCase();
+      var cur = dayColor(t).toLowerCase();
       app.appendChild(el('div', { class: 'section' }, [
         el('h3', { text: label(t) }),
         el('div', { class: 'swatches' }, SWATCHES.map(function (c) {
@@ -1653,7 +1690,7 @@
     });
 
     var curTheme = THEMES[db.theme] ? db.theme : 'black';
-    app.appendChild(el('div', { class: 'section' }, [
+    if (curStyle === 'classic') app.appendChild(el('div', { class: 'section' }, [
       el('h3', { text: tr('Background') }),
       el('div', { class: 'chips themes' }, Object.keys(THEMES).map(function (k) {
         return el('button', { class: 'chip' + (k === curTheme ? ' on' : ''), on: { click: function () {
@@ -1662,7 +1699,7 @@
       }))
     ]));
     app.appendChild(el('button', { class: 'danger', text: tr('Reset to original colors'), on: { click: function () {
-      set(function () { db.colors = {}; delete db.theme; });
+      set(function () { db.colors = {}; delete db.theme; delete db.style; });
     } } }));
   }
 
