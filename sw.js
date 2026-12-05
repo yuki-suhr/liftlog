@@ -1,10 +1,10 @@
 // Lets the app open even with no internet. Bump VERSION when files change.
-var VERSION = 'liftlog-v7';
+var VERSION = 'liftlog-v8';
 var FILES = ['./', 'index.html', 'style.css', 'app.js', 'guides.js', 'manifest.json',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }));
+  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }));
   self.skipWaiting();
 });
 self.addEventListener('activate', function (e) {
@@ -16,7 +16,8 @@ self.addEventListener('activate', function (e) {
 // Network first (so updates show up), fall back to the saved copy when offline.
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then(function (res) {
+  // no-cache: always ask the server for the newest copy (not the browser's 10-minute cache).
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(function (res) {
     var copy = res.clone();
     caches.open(VERSION).then(function (c) { c.put(e.request, copy); });
     return res;

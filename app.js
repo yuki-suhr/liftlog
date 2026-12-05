@@ -609,6 +609,18 @@
   route();
 
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
+    // Check for a new version on every open, and reload once it's installed.
+    var hadSW = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadSW || reloaded) return;
+      var t = document.activeElement;
+      if (t && /INPUT|TEXTAREA/.test(t.tagName)) return; // don't interrupt typing; next open gets it
+      reloaded = true; location.reload();
+    });
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) {
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) r.update(); });
+      });
+    });
   }
 })();
