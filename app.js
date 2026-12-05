@@ -316,7 +316,8 @@
     var list = el('div', { class: 'list' });
     if (!ws.length) list.appendChild(el('p', { class: 'empty', text: tr('No workouts yet. Tap a button above to start.') }));
     var dup = duplicates(ws);
-    ws.forEach(function (w) {
+    ws.forEach(function (w, wi) {
+      if (wi >= SHOW && !showAll.home) return;
       var parts = w.exercises.map(function (e) { return exName(e.name) + (e.variation ? ' (' + tr(e.variation) + ')' : ''); });
       if (w.cardio && w.cardio.minutes) parts.unshift((w.cardio.name ? exName(w.cardio.name) : tr('Cardio')) + ' ' + tr('{0} min', w.cardio.minutes));
       var names = parts.join(' · ') || tr('Nothing logged yet');
@@ -328,7 +329,7 @@
         ]),
         el('span', { class: 'tag ' + w.type, text: short(w.type) })
       ]);
-      list.appendChild(swipeRow(row, w));
+      list.appendChild(swipeRow(row, function () { removeWorkout(w); }));
       if (dup[w.id]) {
         list.appendChild(el('div', { class: 'dup' }, [
           el('span', { class: 'grow', text: tr('Looks like a duplicate') }),
@@ -338,6 +339,7 @@
       }
     });
     app.appendChild(list);
+    app.appendChild(moreBtn('home', ws.length, renderHome));
 
     // Backup / restore so data isn't lost if the phone is reset.
     var file = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, on: { change: restore } });
@@ -384,6 +386,15 @@
   }
 
 
+  // Long lists show the 5 newest, with "See all" to open the rest.
+  var SHOW = 5, showAll = {};
+  function moreBtn(key, total, redraw) {
+    if (total <= SHOW) return document.createTextNode('');
+    return el('button', { class: 'ghost wide see-all', text: showAll[key] ? tr('Show less') : tr('See all ({0})', total), on: { click: function () {
+      var y = window.scrollY; showAll[key] = !showAll[key]; redraw(); window.scrollTo(0, showAll[key] ? y : Math.min(y, document.body.scrollHeight));
+    } } });
+  }
+
   // ---------- deleting ----------
   // A delete is remembered in db.deleted so it also removes the cloud copy.
   var undoBox = null;
@@ -412,9 +423,9 @@
   // Swipe a history row right-to-left to show a red Delete button.
   // Swipe all the way across to delete straight away (with Undo).
   var openSwipe = null;
-  function swipeRow(row, w) {
+  function swipeRow(row, onDelete) {
     var wrap = el('div', { class: 'swipe' });
-    var del = el('button', { class: 'swipe-del', text: tr('Delete'), tabindex: '-1', on: { click: function () { removeWorkout(w); } } });
+    var del = el('button', { class: 'swipe-del', text: tr('Delete'), tabindex: '-1', on: { click: function () { onDelete(); } } });
     wrap.appendChild(del); wrap.appendChild(row);
     var OPEN = 88, x0 = 0, y0 = 0, base = 0, dx = 0, drag = false, moved = false, id = null;
     function set(x, anim) {
@@ -444,7 +455,7 @@
       if (e.pointerId !== id) return; id = null;
       if (!drag) return; drag = false;
       var full = -dx > wrap.offsetWidth * 0.6;
-      if (full) { set(-wrap.offsetWidth, true); setTimeout(function () { removeWorkout(w); }, 180); }
+      if (full) { set(-wrap.offsetWidth, true); setTimeout(onDelete, 180); }
       else if (-dx > OPEN / 2) { set(-OPEN, true); openSwipe = close; }
       else close();
     }
@@ -878,7 +889,9 @@
     return svg;
   }
 
+  var lastEx = null;
   function renderExercise(name) {
+    if (lastEx !== name) { showAll.ex = false; lastEx = name; }
     var h = historyOf(name);
     titleEl.textContent = exName(name);
     backBtn.hidden = false;
@@ -912,13 +925,51 @@
 
     app.appendChild(el('h2', { class: 'grp', text: tr('By date') }));
     var list = el('div', { class: 'list' });
-    h.slice().reverse().forEach(function (d) {
-      list.appendChild(el('div', { class: 'row static' }, [
+    h.slice().reverse().forEach(function (d, di) {
+      if (di >= SHOW && !showAll.ex) return;
+      function drop() {
+        dropExercise(name, function (w) { return w.date === d.date; }, tr('Removed from {0}', niceDate(d.date)));
+      }
+      var row = el('div', { class: 'row static' }, [
         el('div', { class: 'grow' }, [el('div', { text: niceDate(d.date) }), el('div', { class: 'sub', text: d.sets + ' ' + db.unit })]),
-        el('span', { class: 'top-w', text: d.top + ' ' + db.unit })
-      ]));
+        el('span', { class: 'top-w', text: d.top + ' ' + db.unit }),
+        el('button', { class: 'x del', 'aria-label': tr('Remove from {0}', niceDate(d.date)), text: '×', on: { click: drop } })
+      ]);
+      list.appendChild(swipeRow(row, drop));
     });
     app.appendChild(list);
+    app.appendChild(moreBtn('ex', h.length, function () { renderExercise(name); }));
+    app.appendChild(el('button', { class: 'danger', text: tr('Delete {0} from all workouts', exName(name)), on: { click: function () {
+      var n = db.workouts.filter(function (w) { return hasEx(w, name); }).length;
+      if (!confirm(tr('Delete {0} from all {1} workouts? Other exercises stay.', exName(name), n))) return;
+      dropExercise(name, function () { return true; }, tr('{0} deleted', exName(name)));
+    } } }));
+  }
+  // Take an exercise out of some workouts (bad import etc.), with Undo.
+  // A workout left with nothing in it is deleted too. Both sync to the cloud.
+  function dropExercise(name, which, msg) {
+    var k = name.trim().toLowerCase(), before = [], gone = [], now = Date.now();
+    db.workouts.slice().forEach(function (w) {
+      if (!which(w) || !hasEx(w, name)) return;
+      before.push({ w: w, ex: w.exercises.slice(), idx: db.workouts.indexOf(w) });
+      w.exercises = w.exercises.filter(function (e) { return e.name.trim().toLowerCase() !== k; });
+      if (!w.exercises.length && !w.cardio && !w.note) {
+        db.workouts.splice(db.workouts.indexOf(w), 1);
+        db.deleted = db.deleted || {}; db.deleted[w.id] = now; gone.push(w);
+      }
+    });
+    if (!before.length) return;
+    var y = window.scrollY;
+    save(); route(); window.scrollTo(0, y);
+    showUndo(msg, function () {
+      before.forEach(function (b) {
+        b.w.exercises = b.ex;
+        if (gone.indexOf(b.w) >= 0) { delete db.deleted[b.w.id]; db.workouts.splice(Math.min(b.idx, db.workouts.length), 0, b.w); }
+      });
+      save();
+      gone.forEach(function (w) { w.updated = Date.now() + 1; }); // newer than the delete, so it comes back in the cloud too
+      store(); queueSync(); var y2 = window.scrollY; route(); window.scrollTo(0, y2);
+    });
   }
   function stat(label, value) {
     return el('div', {}, [el('div', { class: 'sub', text: label }), el('div', { class: 'stat-v', text: value })]);
