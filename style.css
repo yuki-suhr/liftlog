@@ -307,3 +307,14 @@ h2 {
 .imp-set.odd input { border-color: var(--warn); }
 .imp-skipped { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
 .imp-set input[type=text] { width: 64px; }
+
+/* Tap an exercise name to rename it */
+.ex-name { cursor: text; }
+.ex-name::after { content: ' ✎'; color: var(--muted); font-size: 13px; font-weight: 400; }
+.ex-name-in {
+  flex: 1; min-width: 0; font-size: 18px; font-weight: 600; background: var(--soft);
+  border: 1px solid var(--purple); border-radius: 8px; padding: 4px 8px; margin: -5px 0;
+}
+.rename { display: flex; flex-direction: column; gap: 2px; margin: -4px 0 16px; }
+.rename h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.rename .sub { color: var(--muted); font-size: 13px; }

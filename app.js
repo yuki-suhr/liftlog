@@ -550,6 +550,42 @@
     return box;
   }
 
+  // ---------- rename ----------
+  // Tap a name to fix it, e.g. a typo. If the new name is already in that
+  // workout, the sets are joined into one exercise.
+  function nameEdit(text, label, done) {
+    var b = el('h3', { class: 'ex-name', tabindex: '0', role: 'button', 'aria-label': label + ': ' + text, text: text });
+    function open() {
+      var inp = el('input', { class: 'ex-name-in', value: text, 'aria-label': label, enterkeyhint: 'done', autocapitalize: 'sentences' });
+      var finished = false;
+      function finish(ok) { if (finished) return; finished = true; if (ok && inp.value.trim() && inp.value.trim() !== text) done(inp.value.trim()); else inp.replaceWith(b); }
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); if (e.key === 'Escape') finish(false); });
+      inp.addEventListener('blur', function () { finish(true); });
+      b.replaceWith(inp); inp.focus(); inp.select();
+    }
+    b.addEventListener('click', open);
+    b.addEventListener('keydown', function (e) { if (e.key === 'Enter') open(); });
+    return b;
+  }
+  function renameIn(w, old, nu) {
+    var k = old.trim().toLowerCase(), nk = nu.trim().toLowerCase(), keep = null;
+    w.exercises = w.exercises.filter(function (e) {
+      var ek = e.name.trim().toLowerCase();
+      if (ek !== k && ek !== nk) return true;
+      e.name = nu;
+      if (!keep) { keep = e; return true; }
+      keep.sets = keep.sets.concat(e.sets); return false;
+    });
+  }
+  function renameAll(old, nu) {
+    db.workouts.forEach(function (w) { if (hasEx(w, old)) renameIn(w, old, nu); });
+    var k = old.trim().toLowerCase();
+    Object.keys(db.queued || {}).forEach(function (t) {
+      db.queued[t] = db.queued[t].map(function (n) { return n.trim().toLowerCase() === k ? nu : n; })
+        .filter(function (n, i, a) { return a.indexOf(n) === i; });
+    });
+  }
+
   function move(w, i, d) {
     var a = w.exercises; var t = a[i]; a[i] = a[i + d]; a[i + d] = t;
     save(); renderWorkout(w);
@@ -597,7 +633,14 @@
 
     return el('div', { class: 'section' }, [
       el('div', { class: 'card-head' }, [
-        el('h3', { text: exName(ex.name) }),
+        nameEdit(exName(ex.name), tr('Rename exercise'), function (v) {
+          var old = ex.name, nu = canon(v);
+          if (!nu || nu === old) return;
+          renameIn(w, old, nu);
+          var others = db.workouts.filter(function (x) { return x !== w && hasEx(x, old); }).length;
+          if (others && confirm(tr('Also change “{0}” to “{1}” in {2} other workouts?', exName(old), exName(nu), others))) renameAll(old, nu);
+          save(); renderWorkout(w);
+        }),
         i > 0 && el('button', { class: 'x', 'aria-label': tr('Move up'), text: '↑', on: { click: function () { move(w, i, -1); } } }),
         i < w.exercises.length - 1 && el('button', { class: 'x', 'aria-label': tr('Move down'), text: '↓', on: { click: function () { move(w, i, 1); } } }),
         el('button', { class: 'x del', 'aria-label': tr('Remove exercise'), text: '×', on: { click: function () {
@@ -743,6 +786,20 @@
     backBtn.hidden = false;
     app.innerHTML = '';
     if (!h.length) { app.appendChild(el('p', { class: 'empty', text: tr('Nothing logged for this exercise yet.') })); return; }
+    // Rename everywhere: fixes the name in every workout. Same name as another
+    // exercise = they become one.
+    var days = db.workouts.filter(function (w) { return hasEx(w, name); }).length;
+    app.appendChild(el('div', { class: 'rename' }, [
+      nameEdit(exName(name), tr('Rename everywhere'), function (v) {
+        var nu = canon(v); if (!nu || nu === name) { renderExercise(name); return; }
+        var merge = historyOf(nu).length;
+        if (!confirm(merge ? tr('Rename “{0}” to “{1}” in {2} workouts? It joins your existing “{1}”.', exName(name), exName(nu), days)
+                           : tr('Rename “{0}” to “{1}” in {2} workouts?', exName(name), exName(nu), days))) { renderExercise(name); return; }
+        renameAll(name, nu); save();
+        location.replace('#progress/' + encodeURIComponent(nu));
+      }),
+      el('span', { class: 'sub', text: tr('Tap the name to rename it everywhere') })
+    ]));
     var type = h[h.length - 1].type;
     var best = h.reduce(function (m, d) { return d.top > m.top ? d : m; }, h[0]);
     var diff = h[h.length - 1].top - h[0].top;

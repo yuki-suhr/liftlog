@@ -9,6 +9,11 @@
   var UI = {
     ko: {
       '+ Add cardio': '+ 유산소 추가',
+      'Rename exercise': '운동 이름 바꾸기', 'Rename everywhere': '모든 곳에서 이름 바꾸기',
+      'Also change “{0}” to “{1}” in {2} other workouts?': '다른 운동 {2}개에서도 “{0}”을(를) “{1}”(으)로 바꿀까요?',
+      'Rename “{0}” to “{1}” in {2} workouts? It joins your existing “{1}”.': '운동 {2}개에서 “{0}”을(를) “{1}”(으)로 바꿀까요? 기존 “{1}” 기록과 합쳐져요.',
+      'Rename “{0}” to “{1}” in {2} workouts?': '운동 {2}개에서 “{0}”을(를) “{1}”(으)로 바꿀까요?',
+      'Tap the name to rename it everywhere': '이름을 누르면 모든 기록에서 바꿀 수 있어요',
       'Keep both': '둘 다 유지', 'Replace': '바꾸기', 'Skip': '건너뛰기',
       'You already have one for this date ({0}). Save this one too?': '이 날짜에 이미 기록이 있어요 ({0}). 이것도 저장할까요?',
       'The saved one is deleted and this one is saved instead.': '저장된 기록은 삭제되고 이것으로 바뀌어요.',
@@ -107,6 +112,11 @@
     },
     es: {
       '+ Add cardio': '+ Añadir cardio',
+      'Rename exercise': 'Cambiar nombre del ejercicio', 'Rename everywhere': 'Cambiar nombre en todo',
+      'Also change “{0}” to “{1}” in {2} other workouts?': '¿Cambiar también “{0}” por “{1}” en otros {2} entrenamientos?',
+      'Rename “{0}” to “{1}” in {2} workouts? It joins your existing “{1}”.': '¿Cambiar “{0}” por “{1}” en {2} entrenamientos? Se une a tu “{1}” existente.',
+      'Rename “{0}” to “{1}” in {2} workouts?': '¿Cambiar “{0}” por “{1}” en {2} entrenamientos?',
+      'Tap the name to rename it everywhere': 'Toca el nombre para cambiarlo en todo',
       'Keep both': 'Guardar ambos', 'Replace': 'Reemplazar', 'Skip': 'Omitir',
       'You already have one for this date ({0}). Save this one too?': 'Ya tienes uno en esta fecha ({0}). ¿Guardar este también?',
       'The saved one is deleted and this one is saved instead.': 'Se borra el guardado y se guarda este en su lugar.',
