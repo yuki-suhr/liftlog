@@ -14,7 +14,11 @@ A very simple gym tracker for your phone.
 
 **Helps avoid injury:** each exercise shows what you lifted last time, and warns you if you jump more than 10% heavier.
 
-Your data is saved on your phone only. Use **Save backup** now and then.
+Your data is always saved on your phone. Turn on **Cloud saving** (bottom of the home screen) to also keep it in your own account and use it on any phone. **Save backup** still works too.
+
+## Cloud saving (optional, free)
+
+Uses [Supabase](https://supabase.com). Setup is in `supabase/setup.sql`, and the project URL and publishable key go in `config.js`. Both are safe to be public: row-level security means each person can only read and write their own data. Sign-in is by a code sent to your email.
 
 ## Open it on your phone
 
@@ -33,4 +37,6 @@ Your data is saved on your phone only. Use **Save backup** now and then.
 | `index.html` | The page |
 | `style.css` | How it looks |
 | `app.js` | How it works |
+| `config.js` | Cloud saving settings (empty = off) |
+| `supabase/setup.sql` | One-time cloud database setup |
 | `manifest.json`, `sw.js`, `icons/` | Let it install on your home screen and open without internet |
