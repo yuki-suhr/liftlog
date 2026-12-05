@@ -69,6 +69,7 @@
     'leg press machine': 'Leg press', 'side plank': 'Side plank', 'side planks': 'Side plank'
   };
 
+  var EQUIP = /^(?:(?:the|on|with|w\/?|using)\s+)?(?:machine|cable|cables|dumbbells?|db|barbell|bb|smith(?: machine)?|bands?|kettlebells?|kb|plate|plates|bar|ez bar|rope|free weights?|seated|standing|light|heavy|warm.?up|máquina|maquina|mancuernas?|polea|머신|기구|덤벨|바벨|케이블)$/i;
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function validDate(y, m, d) {
     if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return false;
@@ -98,11 +99,13 @@
       // 2026년 12월 4일, 12월 4일
       [/(?:(\d{2,4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일?/, function (x) { return makeDate(x[1] ? +x[1] : null, +x[2], +x[3], today); }],
       // Dec 4, December 4th 2026, Dec. 4, '26
-      [new RegExp('\\b(' + MON + ')\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s*\'?(\\d{4}|\\d{2})\\b)?', 'i'), function (x) {
-        return makeDate(x[3] ? +x[3] : null, MONTHS[x[1].toLowerCase()], +x[2], today); }],
+      [new RegExp('\\b(' + MON + ')\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s*(\\d{4})\\b|\\s*,?\\s*\'(\\d{2})\\b|,\\s*(\\d{2})\\b(?!\\s*[(x@]))?', 'i'), function (x) {
+        var y = x[3] || x[4] || x[5];
+        return makeDate(y ? +y : null, MONTHS[x[1].toLowerCase()], +x[2], today); }],
       // 4 Dec 2026, 4 de diciembre de 2026
-      [new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:de\\s+)?(' + MON + ')\\.?\\b(?:,?\\s*(?:de\\s+)?\'?(\\d{4}|\\d{2})\\b)?', 'i'), function (x) {
-        return makeDate(x[3] ? +x[3] : null, MONTHS[x[2].toLowerCase()], +x[1], today); }],
+      [new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:de\\s+)?(' + MON + ')\\.?\\b(?:,?\\s*(?:de\\s+)?(\\d{4})\\b|\\s*,?\\s*\'(\\d{2})\\b)?', 'i'), function (x) {
+        var y = x[3] || x[4];
+        return makeDate(y ? +y : null, MONTHS[x[2].toLowerCase()], +x[1], today); }],
       // 12/4, 12/4/26, 12-4-2026, 12.4.26
       [/(^|[^\d.\/-])(\d{1,2})([\/.-])(\d{1,2})(?:\3(\d{4}|\d{2}))?(?![\d\/]|\.\d|\s*(?:lb|kg|x|reps?)\b)/i, function (x) {
         var a = +x[2], b = +x[4], y = x[5] ? +x[5] : null;
@@ -155,6 +158,9 @@
   // Turns "10 x 70, 10 at 100, 8 at 110 lb" into [{reps, weight}, ...].
   function parseSets(text, unit) {
     var s = ' ' + text.toLowerCase() + ' ';
+    // Weight in brackets: "15 (5)" = 15 reps at 5, "2 8 (10)" = 2 sets of 8 at 10.
+    s = s.replace(/(\d+)\s+(\d+)\s*\(\s*(\d+(?:\.\d+)?)\s*(lbs?|kgs?)?\s*\)/g, function (m, a, b, c, u) { return ' ' + a + ' sets ' + b + ' reps @ ' + c + ' ' + (u || 'lb') + ' , '; })
+      .replace(/\(\s*(\d+(?:\.\d+)?)\s*(lbs?|kgs?)?\s*\)/g, function (m, c, u) { return ' @ ' + c + ' ' + (u || 'lb') + ' , '; });
     s = s.replace(/[×✕✖*]/g, 'x')
       .replace(/\bset\s*\d+\s*[:.)\-]/g, ' ')
       .replace(/(\d)\s*(?:lbs?|pounds?|#|libras?|파운드)(?![a-z])/g, '$1 lb ')
@@ -270,7 +276,7 @@
     var typeOf = opts.typeOf || function () { return null; };
     var dayFirst = !!opts.dayFirst;
     var lines = String(text || '').replace(/\r/g, '').split('\n');
-    var workouts = [], w = null, ex = null;
+    var workouts = [], w = null, ex = null, section = null;
 
     function newWorkout(date, type) {
       w = { date: date, dateGuessed: !date, type: type, typeFromHeading: !!type, cardio: null, exercises: [] };
@@ -284,16 +290,23 @@
       var low = line.toLowerCase();
 
       // A date starts a new workout.
-      var d = findDate(line, today, dayFirst);
+      var d = findDate(line, today, dayFirst), dated = false;
       if (d) {
         var rest = d.rest.replace(new RegExp('\\b' + WEEKDAY, 'gi'), ' ').replace(/[,()\-–—:|]+/g, ' ').trim();
         // Only treat as a date line if nothing else that looks like sets is on it.
-        if (!/\d/.test(rest) || isHeading(rest)) {
+        if (!/\d/.test(rest) || (isHeading(rest) && /[a-z\uac00-\ud7a3\u00c0-\u024f]/i.test(rest))) {
           var t = rest ? typeWord(rest) : null;
           if (w && !w.exercises.length && !w.cardio && w.dateGuessed) { w.date = d.date; w.dateGuessed = false; if (t) { w.type = t; w.typeFromHeading = true; } }
           else newWorkout(d.date, t);
           return;
         }
+        // "11/25 15 (5), 2 8 (10)" under an exercise name: that exercise, on that date.
+        // Lines with the same date (under different exercises) go into one workout.
+        var onDay = workouts.filter(function (x) { return x.date === d.date; }).pop();
+        if (onDay) { w = onDay; ex = null; } else newWorkout(d.date, null);
+        line = d.rest.replace(new RegExp('^\\s*(?:' + WEEKDAY + ')?[\\s,:\\-–—|]*', 'i'), '').trim();
+        low = line.toLowerCase();
+        dated = true;
       }
 
       // "Leg day" heading.
@@ -331,6 +344,11 @@
       }
       name = cleanName(name);
       var sets = setsText ? parseSets(setsText, opts.unit || 'lb') : [];
+      // Under an exercise heading, a word like "machine" before the sets is just a note.
+      if (dated && sets.length && section && (!/[a-z\uac00-\ud7a3\u00c0-\u024f]/i.test(name) || EQUIP.test(name))) name = section;
+      // Long text is a comment, e.g. "the most recent one is i did 8 reps of 65".
+      if (name.split(/\s+/).length > 5) return;
+      if (name === name.toUpperCase() && name !== name.toLowerCase()) name = name.toLowerCase();
 
       if (name && /[a-z가-힣À-ɏ]/i.test(name) && !/^(set|sets|reps?|x|at|then|and)\b/i.test(name)) {
         // Long text with no numbers is probably a comment ("felt good today").
@@ -341,6 +359,7 @@
         var same = w.exercises.filter(function (e) { return e.name.toLowerCase() === key.toLowerCase(); })[0];
         if (same) { ex = same; ex.sets = ex.sets.concat(sets); }
         else { ex = { name: key, sets: sets }; w.exercises.push(ex); }
+        if (!dated) section = key;
       } else if (sets.length && ex) {
         ex.sets = ex.sets.concat(sets); // sets on their own line under the name
       }
