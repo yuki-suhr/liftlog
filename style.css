@@ -307,3 +307,31 @@ h2 {
 .imp-set.odd input { border-color: var(--warn); }
 .imp-skipped { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
 .imp-set input[type=text] { width: 64px; }
+
+/* Tap an exercise name to rename it */
+.ex-name { cursor: text; }
+.ex-name::after { content: ' ✎'; color: var(--muted); font-size: 13px; font-weight: 400; }
+.ex-name-in {
+  flex: 1; min-width: 0; font-size: 18px; font-weight: 600; background: var(--soft);
+  border: 1px solid var(--purple); border-radius: 8px; padding: 4px 8px; margin: -5px 0;
+}
+.rename { display: flex; flex-direction: column; gap: 2px; margin: -4px 0 16px; }
+.rename h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.rename .sub { color: var(--muted); font-size: 13px; }
+
+/* Variations, notes, no-weight reps */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.chip { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; color: var(--muted); }
+.chip.on { background: var(--purple); border-color: var(--purple); color: var(--purple-ink, #fff); }
+.chip.on.pain { background: #ff4d4f; border-color: #ff4d4f; color: #fff; }
+.chip.add { border-style: dashed; }
+.chip-in { background: var(--soft); border: 1px solid var(--purple); border-radius: 999px; padding: 4px 10px; font-size: 14px; min-width: 0; width: 180px; }
+.plus-reps { margin-left: 18px; color: var(--muted); }
+.note-in {
+  width: 100%; margin-top: 10px; background: var(--soft); border: 1px solid transparent; border-radius: 10px;
+  padding: 10px 12px; font-size: 16px; resize: vertical; color-scheme: dark;
+}
+.note-in:focus { outline: none; border-color: var(--purple); }
+.note-line { font-style: italic; }
+.pain-dot { color: #ff4d4f; font-size: 14px; }
+.sets .imp-q { margin: 2px 0 8px 28px; }
