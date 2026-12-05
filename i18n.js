@@ -9,6 +9,7 @@
   var UI = {
     ko: {
       '+ Add cardio': '+ 유산소 추가',
+      'Previous year': '이전 해', 'Next year': '다음 해', 'Year': '연도', 'Show the whole year': '1년 전체 보기',
       'Account & settings': '계정 및 설정', 'Account': '계정', 'Your data': '내 데이터', 'Look': '화면',
       'Cloud saving on': '클라우드 저장 켜짐', 'Cloud saving off': '클라우드 저장 꺼짐',
       'Download a file with all your workouts': '모든 운동이 담긴 파일 받기',
@@ -159,6 +160,7 @@
     },
     es: {
       '+ Add cardio': '+ Añadir cardio',
+      'Previous year': 'Año anterior', 'Next year': 'Año siguiente', 'Year': 'Año', 'Show the whole year': 'Ver todo el año',
       'Account & settings': 'Cuenta y ajustes', 'Account': 'Cuenta', 'Your data': 'Tus datos', 'Look': 'Apariencia',
       'Cloud saving on': 'Guardado en la nube activado', 'Cloud saving off': 'Guardado en la nube desactivado',
       'Download a file with all your workouts': 'Descarga un archivo con todos tus entrenamientos',
