@@ -337,3 +337,22 @@ h2 {
 .sets .imp-q { margin: 2px 0 8px 28px; }
 .row.static .x.del { margin-left: 4px; }
 .see-all { margin-top: 4px; }
+
+/* Calendar + stats at the bottom of Home */
+.cal-box { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--line); }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 8px; }
+.cal-title { font-weight: 600; text-transform: capitalize; }
+.cal-head .x { font-size: 26px; padding: 0 12px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+.cal-wd { color: var(--muted); font-size: 12px; padding-bottom: 2px; }
+.cal-d {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-size: 14px; color: var(--muted); border: 0; background: none; padding: 0; font-variant-numeric: tabular-nums;
+}
+.cal-d.on { color: #fff; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.cal-d.today { box-shadow: inset 0 0 0 1.5px var(--text); color: var(--text); }
+.cal-sum, .cal-years { color: var(--muted); font-size: 13px; text-align: center; margin: 10px 0 0; }
+.cal-box .stats { margin: 16px 0 0; text-align: center; }
+.cal-box .stats .sub { color: var(--muted); font-size: 13px; }
+.cheer { text-align: center; margin: 16px 0 0; color: var(--text); }
+.footer-quote { text-align: center; color: var(--muted); font-size: 13px; letter-spacing: .04em; margin: 40px 0 8px; font-style: italic; }

@@ -363,6 +363,79 @@
     } else {
       app.appendChild(el('p', { class: 'hint', text: tr('Your data is saved on this phone only.') }));
     }
+    if (db.workouts.length) app.appendChild(calendarBox());
+    app.appendChild(el('p', { class: 'footer-quote', text: tr('One day or day one.') }));
+  }
+
+  // ---------- calendar + stats ----------
+  // Which days you trained (colored by day type), counts, and your streak.
+  var calMonth = null; // 'YYYY-MM' being shown
+  function isoOf(d) { var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); }
+  function weekStart(iso) { // Monday of that week
+    var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    d.setDate(d.getDate() - (d.getDay() + 6) % 7); return isoOf(d);
+  }
+  function stats() {
+    var byDay = {}, years = {}, weeks = {};
+    db.workouts.forEach(function (w) {
+      (byDay[w.date] = byDay[w.date] || []).push(w);
+    });
+    Object.keys(byDay).forEach(function (d) { years[d.slice(0, 4)] = (years[d.slice(0, 4)] || 0) + 1; weeks[weekStart(d)] = 1; });
+    var t = today(), month = 0;
+    Object.keys(byDay).forEach(function (d) { if (d.slice(0, 7) === t.slice(0, 7)) month++; });
+    // Streak: weeks in a row with at least one workout (this week can still be empty).
+    var streak = 0, wk = weekStart(t);
+    if (!weeks[wk]) { var p = wk.split('-'); wk = isoOf(new Date(+p[0], +p[1] - 1, +p[2] - 7)); }
+    while (weeks[wk]) { streak++; var q = wk.split('-'); wk = isoOf(new Date(+q[0], +q[1] - 1, +q[2] - 7)); }
+    return { byDay: byDay, years: years, month: month, year: years[t.slice(0, 4)] || 0, streak: streak, thisWeek: !!weeks[weekStart(t)] };
+  }
+  function cheer(st) {
+    if (st.streak >= 2) return tr('{0} weeks in a row. Keep it going.', st.streak);
+    if (!st.thisWeek) return tr('A short session still counts.');
+    var lines = [tr('Keep up the good work.'), tr('Every set adds up.'), tr('Showing up is the hard part. You did it.'), tr('Slow and steady builds strength.')];
+    return lines[new Date().getDate() % lines.length];
+  }
+  function calendarBox() {
+    var st = stats(), t = today();
+    calMonth = calMonth || t.slice(0, 7);
+    var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7);
+    function shift(n) { var d = new Date(y, m - 1 + n, 1), sy = window.scrollY; calMonth = isoOf(d).slice(0, 7); renderHome(); window.scrollTo(0, sy); }
+    var title = new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
+    var head = el('div', { class: 'cal-head' }, [
+      el('button', { class: 'x', 'aria-label': tr('Previous month'), text: '‹', on: { click: function () { shift(-1); } } }),
+      el('div', { class: 'cal-title', text: title }),
+      el('button', { class: 'x', 'aria-label': tr('Next month'), text: '›', on: { click: function () { shift(1); } } })
+    ]);
+    var grid = el('div', { class: 'cal' });
+    for (var i = 0; i < 7; i++) { // Mon..Sun labels
+      grid.appendChild(el('div', { class: 'cal-wd', text: new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'narrow' }) }));
+    }
+    var first = (new Date(y, m - 1, 1).getDay() + 6) % 7, days = new Date(y, m, 0).getDate(), inMonth = 0;
+    for (i = 0; i < first; i++) grid.appendChild(el('div'));
+    for (var d = 1; d <= days; d++) {
+      var iso = y + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d, ws = st.byDay[iso];
+      if (ws) inMonth++;
+      var types = ws ? ws.map(function (w) { return w.type; }).filter(function (x, k, a) { return a.indexOf(x) === k; }) : [];
+      var bg = types.length === 1 ? COLOR[types[0]] : types.length ? 'linear-gradient(135deg, ' + types.map(function (x) { return COLOR[x]; }).join(', ') + ')' : '';
+      grid.appendChild(el(ws ? 'button' : 'div', { class: 'cal-d' + (ws ? ' on' : '') + (iso === t ? ' today' : ''),
+        style: bg ? 'background:' + bg : undefined, text: String(d),
+        'aria-label': ws ? niceDate(iso) + ': ' + types.map(short).join(', ') : undefined,
+        on: ws ? { click: (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) } : undefined }));
+    }
+    var yrs = Object.keys(st.years).sort().reverse();
+    var box = el('div', { class: 'cal-box' }, [
+      el('h2', { text: tr('Calendar') }),
+      head, grid,
+      calMonth !== t.slice(0, 7) ? el('p', { class: 'cal-sum', text: inMonth === 1 ? tr('1 day this month') : tr('{0} days this month', inMonth) }) : null,
+      el('div', { class: 'stats' }, [
+        stat(tr('This month'), String(st.month)),
+        stat(tr('This year'), String(st.year)),
+        stat(tr('Week streak'), String(st.streak))
+      ]),
+      yrs.length > 1 ? el('p', { class: 'cal-years', text: yrs.map(function (k) { return tr('{0}: {1} days', k, st.years[k]); }).join(' · ') }) : null,
+      el('p', { class: 'cheer', text: cheer(st) })
+    ]);
+    return box;
   }
 
   function backup() {
@@ -807,7 +880,7 @@
       list.appendChild(el('h2', { class: 'grp', text: label(t) }));
       mine.forEach(function (r) {
         var first = r.h[0].top, last = r.h[r.h.length - 1].top, diff = last - first;
-        list.appendChild(el('button', { class: 'row prog', on: { click: function () {
+        list.appendChild(swipeRow(el('button', { class: 'row prog', on: { click: function () {
           location.hash = '#progress/' + encodeURIComponent(r.name);
         } } }, [
           el('div', { class: 'prog-head' }, [
@@ -820,7 +893,12 @@
             diff ? el('span', { class: 'delta ' + (diff > 0 ? 'up' : 'down'), text: (diff > 0 ? '+' : '') + fmt(diff) }) : null
           ]),
           mini(r.h, COLOR[t], db.unit)
-        ]));
+        ]), function () {
+          // Swipe left: delete this exercise from every workout (with Undo).
+          var n = db.workouts.filter(function (w) { return hasEx(w, r.name); }).length;
+          if (!confirm(tr('Delete {0} from all {1} workouts? Other exercises stay.', exName(r.name), n))) { var y = window.scrollY; route(); window.scrollTo(0, y); return; }
+          dropExercise(r.name, function () { return true; }, tr('{0} deleted', exName(r.name)));
+        }));
       });
     });
     // Cardio: minutes each day.
@@ -1435,6 +1513,12 @@
     });
     return n;
   }
+  // Every exercise in the import preview that matches.
+  function sameName(match) {
+    var out = [];
+    (imp.list || []).forEach(function (x) { x.exercises.forEach(function (e) { if (match(e)) out.push({ e: e, x: x }); }); });
+    return out;
+  }
   function renderImport() {
     titleEl.textContent = tr('Import from Notes');
     backBtn.hidden = false;
@@ -1531,25 +1615,75 @@
               return el('button', { class: b[2] ? 'pick' : '', text: b[0], on: { click: function () { b[1](); keep(); } } });
             }))]));
         }
+        // Pending "just this one or all of them?" question for this exercise.
+        if (imp.multi && imp.multi.e === e) {
+          var q = imp.multi;
+          ex.appendChild(el('div', { class: 'imp-q ask' }, [el('p', { text: q.text }),
+            el('div', { class: 'imp-q-btns' }, [
+              el('button', { text: tr('Just this one'), on: { click: function () { imp.multi = null; q.one(); keep(); } } }),
+              el('button', { class: 'pick', text: tr('All {0}', q.n), on: { click: function () { imp.multi = null; q.all(); keep(); } } }),
+              q.cancel ? el('button', { text: tr('Cancel'), on: { click: function () { imp.multi = null; keep(); } } }) : null
+            ])]));
+        }
+        // Apply to just this one, or every exercise in the import with the same name.
+        function oneOrAll(text, match, fn, cancel) {
+          var hits = sameName(match);
+          if (hits.length < 2) { fn(e, x); return; }
+          imp.multi = { e: e, n: hits.length, text: text.replace('{n}', hits.length), cancel: cancel,
+            one: function () { fn(e, x); }, all: function () { hits.slice().reverse().forEach(function (h) { fn(h.e, h.x); }); } };
+        }
         (e.flags || []).forEach(function (f) {
           if (f.ok || !f.sets.some(function (st) { return e.sets.indexOf(st) >= 0; })) return;
+          var word = f.word.toLowerCase();
+          function flagsOf(ee) { return (ee.flags || []).filter(function (g) { return !g.ok && g.word.toLowerCase() === word; }); }
+          function byWord(ee) { return flagsOf(ee).length > 0; }
           ask(tr('“{0}” was saved as part of {1}. Does this look right?', f.word, exName(e.name)), [
-            [tr('Looks right'), function () { f.ok = true; }, true],
+            [tr('Looks right'), function () {
+              oneOrAll(tr('Same answer for all {n} “{0}”?', f.word), byWord, function (ee) { flagsOf(ee).forEach(function (g) { g.ok = true; }); });
+            }, true],
             [tr('Make “{0}” its own exercise', exName(f.as)), function () {
-              f.ok = true;
-              e.sets = e.sets.filter(function (st) { return f.sets.indexOf(st) < 0; });
-              x.exercises.splice(ei + 1, 0, { name: f.as, sets: f.sets });
-              if (!e.sets.length) x.exercises.splice(ei, 1);
+              oneOrAll(tr('Same answer for all {n} “{0}”?', f.word), byWord, function (ee, xx) {
+                flagsOf(ee).forEach(function (g) {
+                  g.ok = true;
+                  ee.sets = ee.sets.filter(function (st) { return g.sets.indexOf(st) < 0; });
+                  var at = xx.exercises.indexOf(ee);
+                  xx.exercises.splice(at + 1, 0, { name: g.as, sets: g.sets });
+                  if (!ee.sets.length) xx.exercises.splice(at, 1);
+                });
+              });
             }]
           ]);
         });
+        var nameKey = e.name.trim().toLowerCase();
+        function byName(ee) { return ee.name.trim().toLowerCase() === nameKey; }
         if (!e.okName && e.name.trim().replace(/[^a-z가-힣À-ɏ]/gi, '').length <= 3)
-          ask(tr('“{0}” is a very short name. Is that the exercise?', e.name), [[tr('Looks right'), function () { e.okName = true; }, true]]);
+          ask(tr('“{0}” is a very short name. Is that the exercise?', e.name), [[tr('Looks right'), function () {
+            oneOrAll(tr('Same answer for all {n} “{0}”?', e.name), byName, function (ee) { ee.okName = true; });
+          }, true]]);
         if (!e.okNums && e.sets.some(function (st) { return oddSet(st, e); }))
-          ask(tr('Some numbers look unusual. Check the highlighted ones.'), [[tr('Looks right'), function () { e.okNums = true; }, true]]);
+          ask(tr('Some numbers look unusual. Check the highlighted ones.'), [[tr('Looks right'), function () {
+            oneOrAll(tr('Same answer for all {n} “{0}”?', exName(e.name)), function (ee) {
+              return byName(ee) && !ee.okNums && ee.sets.some(function (st) { return oddSet(st, ee); });
+            }, function (ee) { ee.okNums = true; });
+          }, true]]);
         ex.appendChild(el('div', { class: 'imp-name' }, [
-          field(e, 'name', { 'aria-label': tr('Exercise name'), placeholder: tr('Exercise name') }, function (v) { return canon(v) || v; }),
-          del(tr('Remove exercise'), function () { x.exercises.splice(ei, 1); if (!x.exercises.length && !x.cardio) list.splice(idx, 1); })
+          field(e, 'name', { 'aria-label': tr('Exercise name'), placeholder: tr('Exercise name') }, function (v) {
+            var nu = canon(v) || v, old = nameKey;
+            if (!nu.trim() || nu.trim().toLowerCase() === old) return nu;
+            // Renamed: offer to rename the others with the old name too.
+            e.name = nu;
+            var others = sameName(function (ee) { return ee !== e && ee.name.trim().toLowerCase() === old; });
+            if (others.length) imp.multi = { e: e, n: others.length + 1, text: tr('Rename all {0} “{1}” to “{2}”?', others.length + 1, old, nu),
+              one: function () {}, all: function () { others.forEach(function (h) { h.e.name = nu; }); } };
+            return nu;
+          }),
+          del(tr('Remove exercise'), function () {
+            function drop(ee, xx) {
+              var at = xx.exercises.indexOf(ee); if (at >= 0) xx.exercises.splice(at, 1);
+              if (!xx.exercises.length && !xx.cardio && list.indexOf(xx) >= 0) list.splice(list.indexOf(xx), 1);
+            }
+            oneOrAll(tr('Delete all {n} “{0}” in this import?', e.name), byName, drop, true);
+          })
         ]));
         ex.appendChild(el('div', { class: 'imp-sets' }, e.sets.map(function (st, si) {
           return el('div', { class: 'imp-set' + (!e.okNums && oddSet(st, e) ? ' odd' : '') }, [
