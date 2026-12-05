@@ -1,5 +1,5 @@
 // Lets the app open even with no internet. Bump VERSION when files change.
-var VERSION = 'liftlog-v4';
+var VERSION = 'liftlog-v5';
 var FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 

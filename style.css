@@ -83,7 +83,9 @@ h2 {
 .sets th { color: var(--muted); font-weight: 400; font-size: 13px; text-align: center; padding: 0 4px 2px; }
 .sets td { padding: 3px 4px; }
 .sets td.n { color: var(--muted); width: 24px; text-align: center; font-size: 14px; }
-.sets td.d { width: 36px; }
+.sets td.d { width: 32px; }
+.sets td.r { width: 46px; text-align: center; }
+.again { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--blue); font-size: 13px; font-weight: 600; padding: 6px 9px; }
 .sets input, .cardio input {
   color-scheme: dark;
   width: 100%; background: var(--soft); border: 1px solid transparent; border-radius: 10px;

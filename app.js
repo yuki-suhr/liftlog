@@ -331,7 +331,7 @@
 
     ex.sets.forEach(function (s, j) {
       var warn = el('div', { class: 'warn', text: warnText(s) });
-      var wRow = el('tr', {}, [el('td', { colspan: 4 }, [warn])]);
+      var wRow = el('tr', {}, [el('td', { colspan: 5 }, [warn])]);
       wRow.hidden = !warn.textContent;
       function field(key, label) {
         return el('input', { type: 'number', inputmode: key === 'reps' ? 'numeric' : 'decimal', min: '0',
@@ -345,6 +345,9 @@
         el('td', { class: 'n', text: String(j + 1) }),
         el('td', {}, [field('reps', 'Reps')]),
         el('td', {}, [field('weight', 'Weight')]),
+        el('td', { class: 'r' }, [el('button', { class: 'again', 'aria-label': 'Did set ' + (j + 1) + ' again', text: '×2', on: { click: function () {
+          ex.sets.splice(j + 1, 0, { reps: s.reps, weight: s.weight }); save(); renderWorkout(w);
+        } } })]),
         el('td', { class: 'd' }, [el('button', { class: 'x', 'aria-label': 'Remove set', text: '×', on: { click: function () {
           ex.sets.splice(j, 1); save(); renderWorkout(w);
         } } })])
@@ -365,7 +368,7 @@
       el('div', { class: 'last', text: prev ? 'Last time (' + niceDate(prev.date) + '): ' + setsText(prev.ex) + ' ' + db.unit
                                            : 'First time. Fill in each set.' }),
       el('table', { class: 'sets' }, [
-        el('thead', {}, [el('tr', {}, [el('th'), el('th', { text: 'Reps' }), el('th', { text: 'Weight (' + db.unit + ')' }), el('th')])]),
+        el('thead', {}, [el('tr', {}, [el('th'), el('th', { text: 'Reps' }), el('th', { text: 'Weight (' + db.unit + ')' }), el('th'), el('th')])]),
         body
       ]),
       el('button', { class: 'ghost', text: '+ Add set', on: { click: function () {
