@@ -187,6 +187,16 @@
           ko: ['단계 예측이 내 몸과 다를 수 있어요. 체크인을 기준으로 해요.'],
           es: ['La fase puede no coincidir con tu cuerpo. Guíate por tus registros.']
         } },
+      { id: 'peri', phase: 'guess', minAge: 40,
+        name: { en: 'Perimenopause', ko: '완경 이행기', es: 'Perimenopausia' },
+        note: {
+          en: ['Cycles often get shorter, longer or skipped, so phase guesses may be off. Go by your check-ins.',
+            'Strength training is one of the best things you can do now: it helps protect your muscles and bones.'],
+          ko: ['주기가 짧아지거나 길어지거나 건너뛸 수 있어서 단계 예측이 틀릴 수 있어요. 체크인을 기준으로 해요.',
+            '지금 근력 운동은 가장 좋은 선택 중 하나예요. 근육과 뼈를 지키는 데 도움이 돼요.'],
+          es: ['Los ciclos suelen acortarse, alargarse o saltarse, así que la fase puede no acertar. Guíate por tus registros.',
+            'Entrenar fuerza es de lo mejor que puedes hacer ahora: ayuda a proteger músculos y huesos.']
+        } },
       { id: 'bc', phase: 'none',
         name: { en: 'Hormonal birth control', ko: '호르몬 피임', es: 'Anticonceptivo hormonal' },
         note: {

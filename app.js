@@ -352,9 +352,9 @@
   backBtn.addEventListener('click', function () {
     if (location.hash === '#import' && imp.list) { imp.list = null; renderImport(); return; }
     var h = location.hash;
-    if (h === '#cycle') { location.hash = cycleFrom === 'home' ? '' : '#settings'; cycleFrom = 'settings'; return; }
+    if (h === '#cycle') { location.hash = cycleFrom === 'home' ? '' : cycleFrom === 'about' ? '#about' : '#settings'; cycleFrom = 'settings'; return; }
     location.hash = /^#progress\/./.test(h) ? '#progress'
-      : /^#(account|colors|language|import|delete-all)$/.test(h) ? '#settings' : '';
+      : /^#(account|about|colors|language|import|delete-all)$/.test(h) ? '#settings' : '';
   });
   window.addEventListener('hashchange', route);
   // Lets iPhone show the red "pressed" look on delete buttons.
@@ -447,7 +447,7 @@
     app.appendChild(list);
     app.appendChild(moreBtn('home', ws.length, renderHome));
 
-    if (db.workouts.length) app.appendChild(calendarBox());
+    if (db.workouts.length || cycOn()) app.appendChild(calendarBox());
     // Round account button: opens Account & Settings (backups, import, colors...).
     var signedIn = cloudOn() && user;
     app.appendChild(el('button', { class: 'acct-btn', 'aria-label': tr('Account & settings'), on: { click: function () { location.hash = '#settings'; } } }, [
@@ -475,12 +475,12 @@
       ]);
     }
     var file = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, on: { change: restore } });
-    if (cloudOn()) {
-      app.appendChild(el('h2', { text: tr('Account') }));
-      app.appendChild(el('div', { class: 'list' }, [
-        item(tr('Cloud saving'), user ? tr('On · {0}', user.email || '') : tr('Off · sign in to keep your data safe'), function () { location.hash = '#account'; })
-      ]));
-    }
+    var me = about();
+    app.appendChild(el('h2', { text: tr('Account') }));
+    app.appendChild(el('div', { class: 'list' }, [
+      item(tr('About me'), aboutText(me) || tr('Age and gender (optional)'), function () { location.hash = '#about'; }),
+      cloudOn() ? item(tr('Cloud saving'), user ? tr('On · {0}', user.email || '') : tr('Off · sign in to keep your data safe'), function () { location.hash = '#account'; }) : null
+    ]));
     app.appendChild(el('h2', { class: 'grp', text: tr('Your data') }));
     app.appendChild(el('div', { class: 'list' }, [
       item(tr('Save backup'), tr('Download a file with all your workouts'), backup),
@@ -488,10 +488,12 @@
       item(tr('Import from Notes'), null, function () { location.hash = '#import'; }),
       file
     ]));
-    app.appendChild(el('h2', { class: 'grp', text: tr('Health') }));
-    app.appendChild(el('div', { class: 'list' }, [
-      item(tr('Cycle & training'), cycOn() ? tr('On · saved on this phone only') : tr('Off · optional'), function () { cycleFrom = 'settings'; location.hash = '#cycle'; })
-    ]));
+    if (cycAllowed()) {
+      app.appendChild(el('h2', { class: 'grp', text: tr('Health') }));
+      app.appendChild(el('div', { class: 'list' }, [
+        item(tr('Period & cycle'), cycOn() ? tr('On · saved on this phone only') : tr('Off · optional'), function () { cycleFrom = 'settings'; location.hash = '#cycle'; })
+      ]));
+    }
     app.appendChild(el('h2', { class: 'grp', text: tr('Look') }));
     app.appendChild(el('div', { class: 'list' }, [
       item(tr('Colors'), null, function () { location.hash = '#colors'; }),
@@ -540,7 +542,7 @@
     return types.length === 1 ? COLOR[types[0]] : 'linear-gradient(135deg, ' + types.map(function (x) { return COLOR[x]; }).join(', ') + ')';
   }
   function calendarBox() {
-    var st = stats(), t = today();
+    var st = stats(), t = today(), per = periodDays(), anyPer = false;
     calMonth = calMonth || t.slice(0, 7);
     var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7);
     function shift(n) { var d = new Date(y, m - 1 + n, 1), sy = window.scrollY; calMonth = isoOf(d).slice(0, 7); renderHome(); window.scrollTo(0, sy); }
@@ -566,7 +568,8 @@
         for (var dd = 1; dd <= nd; dd++) {
           var di = mk + '-' + (dd < 10 ? '0' : '') + dd, bgd = dayBg(st.byDay[di]);
           if (st.byDay[di]) cnt++;
-          mini.appendChild(el('i', { class: (bgd ? 'on' : '') + (di === t ? ' today' : ''), style: bgd ? 'background:' + bgd : undefined }));
+          if (per[di]) anyPer = true;
+          mini.appendChild(el('i', { class: (bgd ? 'on' : '') + (per[di] ? ' per' : '') + (di === t ? ' today' : ''), style: bgd ? 'background:' + bgd : undefined }));
         }
         grid.appendChild(el('button', { class: 'cal-m' + (mk === t.slice(0, 7) ? ' now' : ''), 'aria-label': new Date(cy, mm - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) + ': ' + cnt,
           on: { click: (function (key) { return function () { calMonth = key; calYear = null; redraw(); }; })(mk) } }, [
@@ -593,16 +596,18 @@
       if (ws) inMonth++;
       var types = ws ? ws.map(function (w) { return w.type; }).filter(function (x, k, a) { return a.indexOf(x) === k; }) : [];
       var bg = types.length === 1 ? COLOR[types[0]] : types.length ? 'linear-gradient(135deg, ' + types.map(function (x) { return COLOR[x]; }).join(', ') + ')' : '';
+      if (per[iso]) anyPer = true;
       grid.appendChild(el(ws ? 'button' : 'div', { class: 'cal-d' + (ws ? ' on' : '') + (iso === t ? ' today' : ''),
         style: bg ? 'background:' + bg : undefined, text: String(d),
-        'aria-label': ws ? niceDate(iso) + ': ' + types.map(short).join(', ') : undefined,
-        on: ws ? { click: (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) } : undefined }));
+        'aria-label': ws ? niceDate(iso) + ': ' + types.map(short).join(', ') + (per[iso] ? ', ' + tr('Period') : '') : per[iso] ? niceDate(iso) + ': ' + tr('Period') : undefined,
+        on: ws ? { click: (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) } : undefined }, [per[iso] ? el('span', { class: 'drop', 'aria-hidden': 'true' }) : null]));
     }
     }
     var yrs = Object.keys(st.years).sort().reverse();
     var box = el('div', { class: 'cal-box' }, [
       el('h2', { text: tr('Calendar') }),
       head, grid,
+      anyPer ? el('p', { class: 'cal-legend' }, [el('span', { class: 'drop' }), ' ' + tr('Period')]) : null,
       !calYear && calMonth !== t.slice(0, 7) ? el('p', { class: 'cal-sum', text: inMonth === 1 ? tr('1 day this month') : tr('{0} days this month', inMonth) }) : null,
       el('div', { class: 'stats' }, [
         stat(tr('This month'), String(st.month)),
@@ -1608,6 +1613,11 @@
   // ---------- cycle & training (optional, off by default) ----------
   // Saved on this phone only (its own key), so it is never sent to cloud
   // saving and never goes into backup files. Turning it off erases it.
+  // About me (age, gender): also on this phone only.
+  var AKEY = 'liftlog.about';
+  function about() { try { return JSON.parse(localStorage.getItem(AKEY)) || {}; } catch (e) { return {}; } }
+  function aboutSave(a) { localStorage.setItem(AKEY, JSON.stringify(a)); }
+  function cycAllowed() { return about().sex !== 'male'; }
   var CKEY = 'liftlog.cycle';
   var CY = window.LIFTLOG_CYCLE;
   function cyc() {
@@ -1618,7 +1628,20 @@
     return c;
   }
   function cycSave(c) { localStorage.setItem(CKEY, JSON.stringify(c)); }
-  function cycOn() { return !!cyc().on; }
+  function cycOn() { return !!cyc().on && cycAllowed(); }
+  // Days to mark with a red drop: each period (start + usual length, stopping
+  // at the next start) plus any day you logged flow.
+  function periodDays() {
+    var out = {};
+    if (!cycOn()) return out;
+    var c = cyc(), s = c.starts.slice().sort();
+    s.forEach(function (st, i) {
+      var n0 = dayNum(st), stop = s[i + 1] ? dayNum(s[i + 1]) : Infinity;
+      for (var k = 0; k < c.days && n0 + k < stop; k++) out[isoOf(new Date((n0 + k) * 864e5 + 12 * 36e5)).slice(0, 10)] = 1;
+    });
+    Object.keys(c.log).forEach(function (d) { var f = c.log[d].f; if (f && f !== 'none') out[d] = 1; });
+    return out;
+  }
   function cl(o) { return (o && (o[lang] || o.en)) || ''; }
   function dayNum(iso) { var p = iso.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5; }
   // Average gap between logged period starts (last 6 gaps), else 28.
@@ -1656,7 +1679,7 @@
   }
   function rough(e) { return e && (e.e === 'low' || e.p === 'bad'); }
   function phaseLabel(c, info) {
-    if (!info) return tr('Cycle & training');
+    if (!info) return tr('Period & cycle');
     var mode = phaseMode(c);
     var day = tr('Cycle day {0}', info.day);
     if (mode === 'none') return day;
@@ -1717,9 +1740,56 @@
     ]);
   }
 
+  var SEXES = [['female', 'Female'], ['male', 'Male'], ['other', 'Other'], ['skip', 'Prefer not to say']];
+  function aboutText(a) {
+    var bits = [];
+    var sx = SEXES.filter(function (x) { return x[0] === a.sex; })[0];
+    if (sx && a.sex !== 'skip') bits.push(tr(sx[1]));
+    if (a.age) bits.push(tr('Age {0}', a.age));
+    return bits.join(' · ');
+  }
+  function renderAbout() {
+    titleEl.textContent = tr('About me');
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    var a = about();
+    function redraw() { var y = window.scrollY; renderAbout(); window.scrollTo(0, y); }
+    var age = el('input', { type: 'number', inputmode: 'numeric', min: '10', max: '100', class: 'p-in', value: a.age || '', placeholder: '25', 'aria-label': tr('Age'),
+      on: { change: function (e) { var x = about(), v = Math.round(+e.target.value); if (v >= 10 && v <= 100) x.age = v; else delete x.age; aboutSave(x); redraw(); } } });
+    var sec = el('div', { class: 'section' }, [
+      el('p', { class: 'sub', text: tr('Optional. Helps LiftLog show the right options and tips for you.') }),
+      el('label', { class: 'p-row' }, [el('span', { text: tr('Age') }), age]),
+      el('div', { class: 'gl', text: tr('Gender') }),
+      el('div', { class: 'chips' }, SEXES.map(function (x) {
+        var on = a.sex === x[0];
+        return el('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', text: tr(x[1]), on: { click: function () {
+          var y = about(); if (on) delete y.sex; else y.sex = x[0]; aboutSave(y); redraw();
+        } } });
+      }))
+    ]);
+    app.appendChild(sec);
+    if (cycAllowed()) {
+      var c = cyc();
+      app.appendChild(el('div', { class: 'section' }, [
+        el('h3', { class: 'deco', text: tr('Period tracking') }),
+        el('p', { class: 'sub', text: tr('See your period days on the calendar (red drop), how you may feel in each part of your cycle, and gentle tips for rough days.') }),
+        el('div', { class: 'seg' }, [[true, 'On'], [false, 'Off']].map(function (o) {
+          var on = !!c.on === o[0];
+          return el('button', { class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', text: tr(o[1]), on: { click: function () {
+            if (on) return;
+            if (o[0]) { var x = cyc(); x.on = true; cycSave(x); redraw(); }
+            else { cycleFrom = 'about'; location.hash = '#cycle'; } // turning off erases, so confirm there
+          } } });
+        })),
+        c.on ? el('button', { class: 'ghost wide', text: tr('Open Period & cycle ›'), on: { click: function () { cycleFrom = 'about'; location.hash = '#cycle'; } } }) : null
+      ]));
+    }
+    app.appendChild(el('p', { class: 'cyc-private', text: tr('Saved on this phone only. Never sent to cloud saving and never put in backup files.') }));
+  }
+
   var cycleFrom = 'settings', cycOffAsk = false;
   function renderCycle() {
-    titleEl.textContent = tr('Cycle & training');
+    titleEl.textContent = tr('Period & cycle');
     backBtn.hidden = false;
     app.innerHTML = '';
     var c = cyc();
@@ -1828,7 +1898,7 @@
     var conds = el('div', { class: 'section' }, [
       el('h3', { class: 'deco', text: tr('Anything that affects your cycle?') }),
       el('p', { class: 'sub', text: tr('Optional. Only changes the wording and tips.') }),
-      el('div', { class: 'chips' }, CY.conditions.map(function (k) {
+      el('div', { class: 'chips' }, CY.conditions.filter(function (k) { return !k.minAge || (+about().age || 0) >= k.minAge || c.cond.indexOf(k.id) >= 0; }).map(function (k) {
         var on = c.cond.indexOf(k.id) >= 0;
         return el('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', text: cl(k.name), on: { click: function () {
           put(function (x) { x.cond = on ? x.cond.filter(function (y) { return y !== k.id; }) : x.cond.concat(k.id); });
@@ -2537,6 +2607,7 @@
     else if (h === '#import') renderImport();
     else if (h === '#settings') renderSettings();
     else if (h === '#cycle') renderCycle();
+    else if (h === '#about') renderAbout();
     else if (h === '#delete-all' && db.workouts.length) renderDeleteAll();
     else renderHome();
     window.scrollTo(0, 0);
