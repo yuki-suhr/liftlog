@@ -110,3 +110,40 @@ h2 {
 .tools { display: flex; justify-content: center; gap: 24px; margin-top: 36px; }
 .tools button { background: none; border: 0; color: var(--muted); font-size: 14px; text-decoration: underline; }
 .hint { color: var(--muted); font-size: 12px; text-align: center; margin-top: 6px; }
+
+/* Progress + Goals */
+.nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: -24px 0 32px; }
+.nav button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
+}
+.nav-t { font-weight: 600; }
+.sub { color: var(--muted); font-size: 14px; }
+.row.static { cursor: default; }
+.row .sub.wrap { white-space: normal; }
+.grp { margin-top: 24px; }
+.top-w { font-weight: 600; font-variant-numeric: tabular-nums; }
+.delta { font-size: 13px; font-weight: 600; min-width: 40px; text-align: right; }
+.delta.up { color: var(--text); }
+.delta.up::before { content: '▲ '; font-size: 10px; color: var(--blue); }
+.delta.down { color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 24px; }
+.stat-v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart-box { background: var(--soft); border-radius: var(--radius); padding: 10px 8px 8px; }
+.chart { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { fill: var(--muted); font-size: 11px; }
+.chart .pt { cursor: pointer; }
+.tip { font-size: 13px; color: var(--text); padding: 6px 4px 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.chip {
+  background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 15px; color: var(--muted);
+}
+.chip.on { background: linear-gradient(135deg, var(--blue), var(--purple)); border-color: transparent; color: #fff; }
+.section h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.add-btn {
+  background: none; border: 1px solid currentColor; border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; white-space: nowrap;
+}
+.add-btn.upper { color: var(--blue); }
+.add-btn.lower { color: var(--purple); }
+.added { color: var(--muted); font-size: 14px; white-space: nowrap; }

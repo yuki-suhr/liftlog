@@ -11,6 +11,51 @@
   };
   var LABEL = { upper: 'Upper body', lower: 'Lower body' };
 
+  // Goals -> well-known exercises that train that area. type = which day it fits.
+  var GOALS = [
+    { id: 'back', name: 'Toned back', note: 'Pulling moves build a strong, defined back and better posture.', ex: [
+      ['Lat pulldown', 'upper', 'Pull the bar to your upper chest, elbows down.'],
+      ['Seated row', 'upper', 'Squeeze your shoulder blades together.'],
+      ['Single-arm dumbbell row', 'upper', 'One knee on a bench, pull to your hip.'],
+      ['Face pull', 'upper', 'Rope to your face, elbows high. Great for posture.'],
+      ['Assisted pull-up', 'upper', 'Use the machine or a band, slow on the way down.'],
+      ['Back extension', 'lower', 'Hinge at the hips, squeeze glutes at the top.']] },
+    { id: 'glutes', name: 'Bigger glutes', note: 'Heavy hip moves with a full squeeze build the glutes most.', ex: [
+      ['Hip thrust', 'lower', 'Back on a bench, push through heels, pause at top.'],
+      ['Glute bridge', 'lower', 'Like a hip thrust but from the floor.'],
+      ['Romanian deadlift', 'lower', 'Soft knees, push hips back, feel the stretch.'],
+      ['Bulgarian split squat', 'lower', 'Back foot on a bench, lean forward a little.'],
+      ['Cable kickback', 'lower', 'Kick back and up, squeeze at the top.'],
+      ['Step-up', 'lower', 'Drive through the front heel.']] },
+    { id: 'side', name: 'Side glutes (hip dips)', note: 'Training the glute medius adds roundness at the side of the hips. Hip shape is partly bone structure, so focus on getting stronger.', ex: [
+      ['Hip abduction machine', 'lower', 'Lean forward slightly to hit the upper glutes.'],
+      ['Cable hip abduction', 'lower', 'Stand side-on, lift the leg out slowly.'],
+      ['Banded lateral walk', 'lower', 'Band above knees, stay low, small steps.'],
+      ['Side-lying leg raise', 'lower', 'Toes slightly down, lift and lower slowly.'],
+      ['Clamshell', 'lower', 'Band above knees, open without rolling back.'],
+      ['Curtsy lunge', 'lower', 'Step back and across, keep chest up.']] },
+    { id: 'shoulders', name: 'Shoulders', note: 'Rounded shoulders and a balanced upper body.', ex: [
+      ['Shoulder press', 'upper', 'Press up without arching your back.'],
+      ['Lateral raise', 'upper', 'Light weight, lift to shoulder height.'],
+      ['Rear delt fly', 'upper', 'Machine or bent over, lead with elbows.']] },
+    { id: 'arms', name: 'Toned arms', note: 'Biceps and triceps together for defined arms.', ex: [
+      ['Bicep curl', 'upper', 'Elbows still at your sides.'],
+      ['Tricep pushdown', 'upper', 'Elbows tucked, straighten fully.'],
+      ['Overhead tricep extension', 'upper', 'Lower behind your head slowly.']] },
+    { id: 'legs', name: 'Strong legs', note: 'Big lower body moves for overall strength.', ex: [
+      ['Squat', 'lower', 'Sit back and down, chest up.'],
+      ['Leg press', 'lower', 'Feet higher on the plate works glutes more.'],
+      ['Leg curl', 'lower', 'Slow on the way back.'],
+      ['Calf raise', 'lower', 'Pause at the top and bottom.']] },
+    { id: 'core', name: 'Core', note: 'A strong core helps every lift.', ex: [
+      ['Plank', 'upper', 'Log seconds as reps, weight 0.'],
+      ['Cable crunch', 'upper', 'Curl down, round your back.'],
+      ['Hanging knee raise', 'upper', 'Lift knees without swinging.']] }
+  ];
+  GOALS.forEach(function (g) { g.ex.forEach(function (e) {
+    if (SUGGEST[e[1]].indexOf(e[0]) < 0) SUGGEST[e[1]].push(e[0]);
+  }); });
+
   // ---------- data ----------
   function load() {
     try {
@@ -91,7 +136,9 @@
     unitBtn.textContent = db.unit;
     save(); route();
   });
-  backBtn.addEventListener('click', function () { location.hash = ''; });
+  backBtn.addEventListener('click', function () {
+    location.hash = /^#progress\/./.test(location.hash) ? '#progress' : '';
+  });
   window.addEventListener('hashchange', route);
 
   // ---------- home ----------
@@ -115,8 +162,16 @@
       w.exercises = ROUTINE[type].exercises.map(function (n) { return { name: n, sets: blankSets() }; });
       if (ROUTINE[type].cardio) w.cardio = { name: ROUTINE[type].cardio, minutes: '' };
     }
+    // Exercises added from Goals join this day.
+    var q = (db.queued && db.queued[type]) || [];
+    q.forEach(function (n) { if (!hasEx(w, n)) w.exercises.push({ name: n, sets: blankSets() }); });
+    if (db.queued) db.queued[type] = [];
     db.workouts.push(w); save();
     location.hash = '#w/' + w.id;
+  }
+  function hasEx(w, name) {
+    var k = name.trim().toLowerCase();
+    return w.exercises.some(function (e) { return e.name.trim().toLowerCase() === k; });
   }
 
   function renderHome() {
@@ -128,6 +183,13 @@
         ['Upper body']),
       el('button', { class: 'big lower', on: { click: function () { startWorkout('lower'); } } },
         ['Lower body'])
+    ]));
+
+    app.appendChild(el('div', { class: 'nav' }, [
+      el('button', { on: { click: function () { location.hash = '#progress'; } } }, [
+        el('span', { class: 'nav-t', text: 'Progress' }), el('span', { class: 'sub', text: 'Weights over time' })]),
+      el('button', { on: { click: function () { location.hash = '#goals'; } } }, [
+        el('span', { class: 'nav-t', text: 'Goals' }), el('span', { class: 'sub', text: 'Suggested exercises' })])
     ]));
 
     app.appendChild(el('h2', { text: 'History' }));
@@ -314,11 +376,199 @@
     ]);
   }
 
+  // ---------- progress ----------
+  // Heaviest set per day for one exercise, oldest first.
+  function historyOf(name) {
+    var key = name.trim().toLowerCase(), days = {};
+    db.workouts.forEach(function (w) {
+      w.exercises.forEach(function (ex) {
+        if (ex.name.trim().toLowerCase() !== key) return;
+        var top = maxWeight(ex), txt = setsText(ex);
+        if (!txt) return;
+        var d = days[w.date];
+        if (!d || top > d.top) days[w.date] = { date: w.date, type: w.type, top: top, sets: txt };
+      });
+    });
+    return Object.keys(days).sort().map(function (k) { return days[k]; });
+  }
+
+  function renderProgress() {
+    titleEl.textContent = 'Progress';
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    var names = {};
+    sorted().forEach(function (w) { w.exercises.forEach(function (e) {
+      var n = e.name.trim(); if (n && !names[n.toLowerCase()]) names[n.toLowerCase()] = n;
+    }); });
+    var rows = Object.keys(names).map(function (k) { return { name: names[k], h: historyOf(names[k]) }; })
+      .filter(function (r) { return r.h.length; });
+    var list = el('div', { class: 'list' });
+    if (!rows.length) list.appendChild(el('p', { class: 'empty', text: 'Log a workout and your progress shows up here.' }));
+    ['upper', 'lower'].forEach(function (t) {
+      var mine = rows.filter(function (r) { return r.h[r.h.length - 1].type === t; });
+      if (!mine.length) return;
+      list.appendChild(el('h2', { class: 'grp', text: LABEL[t] }));
+      mine.forEach(function (r) {
+        var first = r.h[0].top, last = r.h[r.h.length - 1].top, diff = last - first;
+        list.appendChild(el('button', { class: 'row', on: { click: function () {
+          location.hash = '#progress/' + encodeURIComponent(r.name);
+        } } }, [
+          el('div', { class: 'grow' }, [
+            el('div', { text: r.name }),
+            el('div', { class: 'sub', text: r.h.length + (r.h.length === 1 ? ' day' : ' days') +
+              (r.h.length > 1 ? ' · ' + first + ' → ' + last + ' ' + db.unit : '') })
+          ]),
+          el('span', { class: 'top-w', text: last + ' ' + db.unit }),
+          diff ? el('span', { class: 'delta ' + (diff > 0 ? 'up' : 'down'), text: (diff > 0 ? '+' : '') + fmt(diff) }) : null
+        ]));
+      });
+    });
+    app.appendChild(list);
+  }
+  function fmt(n) { return String(Math.round(n * 10) / 10); }
+
+  function renderExercise(name) {
+    var h = historyOf(name);
+    titleEl.textContent = name;
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    if (!h.length) { app.appendChild(el('p', { class: 'empty', text: 'Nothing logged for this exercise yet.' })); return; }
+    var type = h[h.length - 1].type;
+    var best = h.reduce(function (m, d) { return d.top > m.top ? d : m; }, h[0]);
+    var diff = h[h.length - 1].top - h[0].top;
+
+    app.appendChild(el('div', { class: 'stats' }, [
+      stat('Now', h[h.length - 1].top + ' ' + db.unit),
+      stat('Best', best.top + ' ' + db.unit),
+      stat('Change', (diff > 0 ? '+' : '') + fmt(diff) + ' ' + db.unit)
+    ]));
+    app.appendChild(el('h2', { text: 'Heaviest set each day' }));
+    app.appendChild(chart(h, type));
+
+    app.appendChild(el('h2', { class: 'grp', text: 'By date' }));
+    var list = el('div', { class: 'list' });
+    h.slice().reverse().forEach(function (d) {
+      list.appendChild(el('div', { class: 'row static' }, [
+        el('div', { class: 'grow' }, [el('div', { text: niceDate(d.date) }), el('div', { class: 'sub', text: d.sets + ' ' + db.unit })]),
+        el('span', { class: 'top-w', text: d.top + ' ' + db.unit })
+      ]));
+    });
+    app.appendChild(list);
+  }
+  function stat(label, value) {
+    return el('div', {}, [el('div', { class: 'sub', text: label }), el('div', { class: 'stat-v', text: value })]);
+  }
+
+  // Simple line chart (SVG). Tap a dot to see that day.
+  function chart(h, type) {
+    var NS = 'http://www.w3.org/2000/svg';
+    function s(tag, a) { var n = document.createElementNS(NS, tag); for (var k in a) n.setAttribute(k, a[k]); return n; }
+    var W = 340, H = 180, L = 36, R = 12, T = 14, B = 26;
+    var vals = h.map(function (d) { return d.top; });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (hi === lo) { lo = Math.max(0, lo - 10); hi = hi + 10; }
+    var pad = (hi - lo) * 0.1; lo = Math.max(0, lo - pad); hi += pad;
+    var t0 = Date.parse(h[0].date), t1 = Date.parse(h[h.length - 1].date);
+    function x(d) { return h.length === 1 ? (L + W - R) / 2 : L + (Date.parse(d.date) - t0) / (t1 - t0) * (W - L - R); }
+    function y(v) { return T + (hi - v) / (hi - lo) * (H - T - B); }
+    var color = type === 'upper' ? 'var(--blue)' : 'var(--purple)';
+    var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img',
+      'aria-label': 'Heaviest set per day, from ' + h[0].top + ' to ' + h[h.length - 1].top + ' ' + db.unit });
+
+    [hi - pad, lo + pad].forEach(function (v) {
+      v = Math.round(v);
+      svg.appendChild(s('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }));
+      var t = s('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }); t.textContent = v; svg.appendChild(t);
+    });
+    [h[0], h[h.length - 1]].forEach(function (d, i) {
+      if (i && h.length === 1) return;
+      var p = d.date.split('-');
+      var t = s('text', { x: x(d), y: H - 6, 'text-anchor': h.length === 1 ? 'middle' : i ? 'end' : 'start', class: 'axis' });
+      t.textContent = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      svg.appendChild(t);
+    });
+    if (h.length > 1) svg.appendChild(s('polyline', { points: h.map(function (d) { return x(d) + ',' + y(d.top); }).join(' '),
+      fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+
+    var tip = el('div', { class: 'tip', hidden: true });
+    h.forEach(function (d) {
+      var g = s('g', { class: 'pt' });
+      g.appendChild(s('circle', { cx: x(d), cy: y(d.top), r: 14, fill: 'transparent' }));
+      g.appendChild(s('circle', { cx: x(d), cy: y(d.top), r: 4, fill: color, stroke: '#000', 'stroke-width': 2 }));
+      function show() {
+        tip.hidden = false;
+        tip.textContent = niceDate(d.date) + ' · ' + d.top + ' ' + db.unit + ' (' + d.sets + ')';
+      }
+      g.addEventListener('click', show); g.addEventListener('mouseenter', show);
+      svg.appendChild(g);
+    });
+    return el('div', { class: 'chart-box' }, [svg, tip]);
+  }
+
+  // ---------- goals ----------
+  function inRoutine(name, type) {
+    var last = sorted().filter(function (x) { return x.type === type && x.exercises.length; })[0];
+    var q = (db.queued && db.queued[type]) || [];
+    return (last && hasEx(last, name)) || q.some(function (n) { return n.toLowerCase() === name.toLowerCase(); });
+  }
+  function addToRoutine(name, type) {
+    var t = sorted().filter(function (x) { return x.type === type && x.date === today(); })[0];
+    if (t) {
+      // Already training this type today: add it right in.
+      if (!hasEx(t, name)) { var prev = lastTime(name, t);
+        t.exercises.push({ name: name, sets: prev ? prev.ex.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; }) : blankSets() }); }
+    } else {
+      db.queued = db.queued || { upper: [], lower: [] };
+      db.queued[type] = db.queued[type] || [];
+      db.queued[type].push(name);
+    }
+    save();
+  }
+
+  function renderGoals() {
+    titleEl.textContent = 'Goals';
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    db.goals = db.goals || [];
+    app.appendChild(el('p', { class: 'last', text: 'Pick what you want to work on.' }));
+    app.appendChild(el('div', { class: 'chips' }, GOALS.map(function (g) {
+      var on = db.goals.indexOf(g.id) >= 0;
+      return el('button', { class: 'chip' + (on ? ' on' : ''), text: g.name, on: { click: function () {
+        if (on) db.goals = db.goals.filter(function (x) { return x !== g.id; }); else db.goals.push(g.id);
+        save(); renderGoals();
+      } } });
+    })));
+
+    var picked = GOALS.filter(function (g) { return db.goals.indexOf(g.id) >= 0; });
+    if (!picked.length) app.appendChild(el('p', { class: 'empty', text: 'Tap a goal above to see suggested exercises.' }));
+    picked.forEach(function (g) {
+      var sec = el('div', { class: 'section' }, [el('h3', { text: g.name }), el('div', { class: 'last', text: g.note })]);
+      g.ex.forEach(function (e) {
+        var name = e[0], type = e[1], has = inRoutine(name, type);
+        sec.appendChild(el('div', { class: 'row static' }, [
+          el('div', { class: 'grow' }, [el('div', { text: name }), el('div', { class: 'sub wrap', text: e[2] })]),
+          has ? el('span', { class: 'added', text: '✓ ' + (type === 'upper' ? 'Upper' : 'Lower') })
+              : el('button', { class: 'add-btn ' + type, text: '+ ' + (type === 'upper' ? 'Upper' : 'Lower'),
+                  'aria-label': 'Add ' + name + ' to ' + LABEL[type] + ' day',
+                  on: { click: function () { addToRoutine(name, type); renderGoals(); } } })
+        ]));
+      });
+      app.appendChild(sec);
+    });
+    if (picked.length) app.appendChild(el('p', { class: 'hint', text: 'Added exercises show up in your next workout of that day. Remove any you don’t like with ×.' }));
+  }
+
   // ---------- router ----------
   function route() {
-    var m = location.hash.match(/^#w\/(.+)$/);
+    var h = location.hash;
+    var m = h.match(/^#w\/(.+)$/);
     var w = m && byId(m[1]);
-    if (w) renderWorkout(w); else renderHome();
+    var p = h.match(/^#progress\/(.+)$/);
+    if (w) renderWorkout(w);
+    else if (p) renderExercise(decodeURIComponent(p[1]));
+    else if (h === '#progress') renderProgress();
+    else if (h === '#goals') renderGoals();
+    else renderHome();
     window.scrollTo(0, 0);
   }
   route();
