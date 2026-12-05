@@ -233,7 +233,7 @@
   // devices can be merged without losing anything: the newest edit wins.
   var snap = {}, snapSettings = '';
   function bare(w) { return JSON.stringify(w, function (k, v) { return k === 'updated' ? undefined : v; }); }
-  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.aims || {}, db.queued || {}, db.colors || {}, db.theme || '', db.lang || '', db.style || '']); }
+  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.aims || {}, db.queued || {}, db.colors || {}, db.theme || '', db.lang || '', db.style || '', db.looks || [], db.lookText || '']); }
   function resetSnap() {
     snap = {};
     db.workouts.forEach(function (w) { snap[w.id] = bare(w); });
@@ -1301,6 +1301,11 @@
     });
     return out;
   }
+  // Look goals: describe what you want, the app picks goals and a plan.
+  var LOOKS = window.LIFTLOG_LOOKS;
+  var lookMsg = '', advOpen = false, browseOpen = false;
+  function lt(o) { return o[lang] || o.en; }
+  function lookIds() { return (db.looks || []).filter(function (id) { return LOOKS && LOOKS.get(id); }); }
   function renderGoals() {
     titleEl.textContent = tr('Goals');
     backBtn.hidden = false;
@@ -1309,38 +1314,138 @@
     if (JSON.stringify(ids) !== JSON.stringify(db.goals || [])) { db.goals = ids; save(); }
     db.aims = db.aims || {};
     function redraw() { var y = window.scrollY; renderGoals(); window.scrollTo(0, y); }
+    var looks = lookIds();
+
+    // 1. Describe it
+    var box = el('textarea', { class: 'look-in', rows: '3', placeholder: tr('e.g. toned back but not bulky, rounder glutes, lean arms'),
+      'aria-label': tr('Describe the look you want') });
+    box.value = db.lookText || '';
+    function pick() {
+      var text = box.value.trim();
+      if (!text) { box.focus(); return; }
+      var res = LOOKS.match(text);
+      db.lookText = text;
+      if (res.ids.length) { db.looks = res.ids; lookMsg = 'picked'; } else { lookMsg = 'none'; browseOpen = true; }
+      save(); renderGoals();
+      var at = document.querySelector('.look-picked, .look-none');
+      if (at) at.scrollIntoView({ block: 'start' });
+    }
+    box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); pick(); } });
+    app.appendChild(el('div', { class: 'section look-ask' }, [
+      el('h3', { class: 'deco', text: tr('What do you want?') }),
+      el('div', { class: 'last', text: tr('Describe the look you want in your own words. I’ll pick the goals and a plan for you.') }),
+      box,
+      el('button', { class: 'primary look-go', text: tr('Pick for me'), on: { click: pick } })
+    ]));
+
+    // 2. What was picked
+    if (lookMsg === 'none') {
+      app.appendChild(el('p', { class: 'look-none', text: tr('I couldn’t match that. Try words like back, glutes, arms, waist or legs, or pick from the list below.') }));
+    }
+    if (looks.length) {
+      app.appendChild(el('div', { class: 'look-picked' }, [
+        el('h3', { class: 'deco', text: lookMsg === 'picked' ? tr('Here’s what I picked for you') : tr('Your goals') }),
+        el('div', { class: 'chips look-chips' }, looks.map(function (id) {
+          return el('span', { class: 'chip on' }, [lt(LOOKS.get(id).name),
+            el('button', { class: 'chip-x', text: '×', 'aria-label': tr('Remove {0}', lt(LOOKS.get(id).name)), on: { click: function () {
+              db.looks = looks.filter(function (x) { return x !== id; }); lookMsg = ''; save(); redraw();
+            } } })]);
+        }))
+      ]));
+      looks.forEach(function (id) { app.appendChild(lookSection(LOOKS.get(id), redraw)); });
+      app.appendChild(el('p', { class: 'hint', text: tr('Added exercises show up in your next workout of that day. Remove any you don’t like with ×.') }));
+    }
+
+    // 3. Browse every look
+    var browse = el('details', { class: 'section fold', open: browseOpen || !looks.length ? '' : undefined }, [
+      el('summary', { text: tr('Browse all goals') }),
+      el('div', { class: 'mus-list' }, LOOKS.list.map(function (L) {
+        var on = looks.indexOf(L.id) >= 0;
+        return el('button', { class: 'mus' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', on: { click: function () {
+          db.looks = on ? looks.filter(function (x) { return x !== L.id; }) : looks.concat([L.id]);
+          lookMsg = ''; browseOpen = true; save(); redraw();
+        } } }, [el('span', { class: 'grow' }, [el('b', { text: lt(L.name) })]), el('span', { class: 'tick', text: on ? '✓' : '+' })]);
+      }))
+    ]);
+    browse.addEventListener('toggle', function () { browseOpen = browse.open; });
+    app.appendChild(browse);
+
+    // 4. Advanced: pick muscles yourself
+    var adv = el('details', { class: 'section fold', open: advOpen ? '' : undefined }, [el('summary', { text: tr('Advanced: pick muscles') })]);
+    adv.addEventListener('toggle', function () { advOpen = adv.open; });
     function areaOf(m) { return AREAS.filter(function (a) { return a.m.indexOf(m) >= 0; })[0]; }
     if (goalArea === null && ids.length) goalArea = areaOf(ids[0]).id;
-
-    app.appendChild(el('p', { class: 'last', text: tr('Pick an area, then the muscles you want to work on.') }));
-    app.appendChild(el('div', { class: 'chips areas' }, AREAS.map(function (a) {
+    adv.appendChild(el('p', { class: 'last', text: tr('Pick an area, then the muscles you want to work on.') }));
+    adv.appendChild(el('div', { class: 'chips areas' }, AREAS.map(function (a) {
       var n = a.m.filter(function (m) { return ids.indexOf(m) >= 0; }).length;
       return el('button', { class: 'chip' + (goalArea === a.id ? ' on' : ''), 'aria-pressed': goalArea === a.id ? 'true' : 'false',
-        on: { click: function () { goalArea = goalArea === a.id ? '' : a.id; redraw(); } } },
+        on: { click: function () { goalArea = goalArea === a.id ? '' : a.id; advOpen = true; redraw(); } } },
         [areaName(a), n ? el('span', { class: 'cnt', text: String(n) }) : null]);
     })));
-
     var area = AREAS.filter(function (a) { return a.id === goalArea; })[0];
     if (!area) {
-      app.appendChild(el('p', { class: 'empty', text: ids.length ? tr('Tap an area to see your goals there.') : tr('Tap an area above to start.') }));
+      adv.appendChild(el('p', { class: 'empty', text: ids.length ? tr('Tap an area to see your goals there.') : tr('Tap an area above to start.') }));
     } else {
-      app.appendChild(el('div', { class: 'mus-list' }, area.m.map(function (m) {
+      adv.appendChild(el('div', { class: 'mus-list' }, area.m.map(function (m) {
         var on = ids.indexOf(m) >= 0;
         return el('button', { class: 'mus' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', on: { click: function () {
           db.goals = on ? ids.filter(function (x) { return x !== m; }) : ids.concat([m]);
-          save(); redraw();
+          advOpen = true; save(); redraw();
         } } }, [
           el('span', { class: 'grow' }, [el('b', { text: muscleText(m, 0) }), el('span', { class: 'sub', text: muscleText(m, 1) })]),
           el('span', { class: 'tick', text: on ? '✓' : '+' })
         ]);
       })));
       var picked = area.m.filter(function (m) { return ids.indexOf(m) >= 0; });
-      if (!picked.length) app.appendChild(el('p', { class: 'empty', text: tr('Tap a muscle to see the best exercises for it.') }));
-      picked.forEach(function (m) { app.appendChild(muscleSection(m, redraw)); });
-      if (picked.length) app.appendChild(el('p', { class: 'hint', text: tr('Added exercises show up in your next workout of that day. Remove any you don’t like with ×.') }));
+      if (!picked.length) adv.appendChild(el('p', { class: 'empty', text: tr('Tap a muscle to see the best exercises for it.') }));
+      picked.forEach(function (m) { adv.appendChild(muscleSection(m, redraw)); });
     }
+    app.appendChild(adv);
     app.appendChild(coachBox());
     app.appendChild(proteinBox());
+  }
+
+  // One exercise row: picture, name, a line under it, add button, how-to.
+  function exRow(name, key, sub, redraw, into) {
+    var type = EXI[name][0], has = inRoutine(name, type), open = !!openGuide[key];
+    var guide = GUIDES && GUIDES.info(name);
+    into.appendChild(el('div', { class: 'row static ex-row' }, [
+      guide && el('div', { class: 'thumb' }, [GUIDES.draw(name, COLOR[type])]),
+      el('div', { class: 'grow' }, [
+        el('div', { text: exName(name) }),
+        sub,
+        guide && el('button', { class: 'more', 'aria-expanded': open ? 'true' : 'false', text: open ? tr('Less ▴') : tr('More info ▾'),
+          on: { click: function () { openGuide[key] = !open; redraw(); } } })
+      ]),
+      has ? el('span', { class: 'added', text: '✓ ' + short(type) })
+          : el('button', { class: 'add-btn ' + type, text: '+ ' + short(type),
+              'aria-label': tr('Add {0} to {1} day', exName(name), label(type)),
+              on: { click: function () { addToRoutine(name, type); redraw(); } } })
+    ]));
+    if (guide && open) into.appendChild(guideBox(name, guide, type));
+  }
+
+  function lookSection(L, redraw) {
+    var sec = el('div', { class: 'section look' }, [
+      el('h3', { class: 'deco', text: lt(L.name) }),
+      el('p', { class: 'look-why', text: lt(L.why) }),
+      el('div', { class: 'look-mus' }, [el('span', { class: 'gl', text: tr('Muscles it works') })].concat(L.m.map(function (m) {
+        return el('span', { class: 'mchip', text: muscleText(m, 0) });
+      }))),
+      el('p', { class: 'aim-plan' }, [
+        el('b', { text: (L.s === 'grow' ? tr('Grow size') : tr('Lean, not bulky')) + ' · ' + tr('{0}× a week', L.f) + '. ' }),
+        L.s === 'grow' ? tr(AIMS[0][2]) : tr('Moderate weight for the reps shown, slow and controlled, about 1 minute rest. Add a little weight when the last reps feel easy. Getting bulky takes years of heavy lifting and eating a lot.')
+      ])
+    ]);
+    L.plan.forEach(function (p) {
+      var reps = p[1] + ' × ' + p[2] + (p[3] === 's' ? ' ' + tr('sec') : p[3] === 'side' ? ' ' + tr('each side') : '');
+      exRow(p[0], 'look/' + L.id + '/' + p[0], el('div', { class: 'sub wrap' }, [el('b', { class: 'reps-plan', text: reps }), ' · ' + hintText(p[0])]), redraw, sec);
+    });
+    var missing = L.plan.filter(function (p) { return !inRoutine(p[0], EXI[p[0]][0]); });
+    if (missing.length > 1) sec.appendChild(el('button', { class: 'ghost add-all', text: tr('Add all {0} to my days', missing.length), on: { click: function () {
+      missing.forEach(function (p) { addToRoutine(p[0], EXI[p[0]][0]); }); redraw();
+    } } }));
+    return sec;
   }
 
   function muscleSection(m, redraw) {
@@ -1355,23 +1460,7 @@
       el('p', { class: 'aim-plan', text: tr(AIMS.filter(function (a) { return a[0] === aim; })[0][2]) })
     ]);
     MUSCLES[m][3].forEach(function (name) {
-      var type = EXI[name][0], has = inRoutine(name, type);
-      var key = m + '/' + name, open = !!openGuide[key];
-      var guide = GUIDES && GUIDES.info(name);
-      sec.appendChild(el('div', { class: 'row static ex-row' }, [
-        guide && el('div', { class: 'thumb' }, [GUIDES.draw(name, COLOR[type])]),
-        el('div', { class: 'grow' }, [
-          el('div', { text: exName(name) }),
-          el('div', { class: 'sub wrap', text: hintText(name) }),
-          guide && el('button', { class: 'more', 'aria-expanded': open ? 'true' : 'false', text: open ? tr('Less ▴') : tr('More info ▾'),
-            on: { click: function () { openGuide[key] = !open; redraw(); } } })
-        ]),
-        has ? el('span', { class: 'added', text: '✓ ' + short(type) })
-            : el('button', { class: 'add-btn ' + type, text: '+ ' + short(type),
-                'aria-label': tr('Add {0} to {1} day', exName(name), label(type)),
-                on: { click: function () { addToRoutine(name, type); redraw(); } } })
-      ]));
-      if (guide && open) sec.appendChild(guideBox(name, guide, type));
+      exRow(name, m + '/' + name, el('div', { class: 'sub wrap', text: hintText(name) }), redraw, sec);
     });
     return sec;
   }
@@ -1535,6 +1624,8 @@
     out.unit = s.unit || a.unit || 'lb';
     if (s.goals) out.goals = s.goals;
     if (s.aims) out.aims = s.aims;
+    if (s.looks) out.looks = s.looks;
+    if (s.lookText != null) out.lookText = s.lookText;
     if (s.queued) out.queued = s.queued;
     if (s.colors) out.colors = s.colors;
     if (s.theme) out.theme = s.theme;
@@ -1719,7 +1810,7 @@
     function item(label, kids) { return el('div', { class: 'gi' }, [el('div', { class: 'gl', text: label })].concat(kids)); }
     function list(a) { return el('ul', {}, a.map(function (t) { return el('li', { text: t }); })); }
     return el('div', { class: 'guide ' + type }, [
-      el('div', { class: 'guide-fig' }, [GUIDES.draw(name, COLOR[type])]),
+      el('div', { class: 'guide-fig' }, [GUIDES.viewer(name, COLOR[type], { front: tr('Front'), side: tr('Side'), back: tr('Back'), hint: tr('Drag to turn') })]),
       item(tr('Set up'), [el('p', { text: gd.setup })]),
       item(tr('Feet'), [el('p', { text: gd.feet })]),
       item(tr('Feel it'), [el('p', { text: gd.feel })]),

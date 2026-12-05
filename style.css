@@ -536,3 +536,26 @@ h2 {
 .cal-mini i.pad { background: none; }
 .cal-mini i.on { opacity: 1; }
 .cal-mini i.today { outline: 1px solid var(--text); }
+
+/* Look goals: describe what you want */
+.look-in { width: 100%; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; font-size: 16px; margin: 10px 0; color: var(--text); font-family: inherit; resize: vertical; }
+.look-go { width: 100%; }
+.look-none { color: var(--warn, #ffb020); font-size: 15px; margin: 0 0 12px; }
+.look-picked { margin: 6px 0 4px; }
+.look-picked h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+.chips.look-chips .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; font-size: 14px; }
+.chip-x { background: none; border: 0; color: inherit; font-size: 18px; line-height: 1; padding: 0 6px; opacity: .8; }
+.look-why { margin: 8px 0; font-size: 15px; line-height: 1.45; }
+.look-mus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; }
+.look-mus .gl { margin-right: 2px; }
+.mchip { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; color: var(--text); }
+.reps-plan { color: var(--text); font-weight: 600; }
+.add-all { display: block; margin: 6px 0 0; font-weight: 600; }
+details.fold > summary { cursor: pointer; list-style: none; font-size: 17px; font-weight: 600; padding: 12px 0; display: flex; justify-content: space-between; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::after { content: '+'; color: var(--muted); font-size: 20px; }
+details.fold[open] > summary::after { content: '−'; }
+.fig .eye { fill: var(--bg, #000); }
+.fig.turn { touch-action: pan-y; cursor: grab; }
+.fig-views { margin: 8px auto 0; max-width: 260px; }
+.fig-hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 4px; }
