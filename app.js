@@ -193,9 +193,33 @@
   function maxWeight(ex) {
     return ex.sets.reduce(function (m, s) { var n = num(s.weight); return n !== null && n > m ? n : m; }, 0);
   }
+  // "+10" = extra reps with no weight after weighted sets.
   function setsText(ex) {
+    var weighted = ex.sets.some(function (s) { return num(s.weight) > 0; });
     return ex.sets.filter(function (s) { return num(s.reps) || num(s.weight); })
-      .map(function (s) { return (s.reps || '?') + '×' + (s.weight || 0); }).join(', ');
+      .map(function (s) { return weighted && !num(s.weight) ? '+' + (s.reps || '?') : (s.reps || '?') + '×' + (s.weight || 0); }).join(', ');
+  }
+  // 888 or 666 reps with a weight is surely the 8-8-8 / 6-6-6 method.
+  function repScheme(st) {
+    var r = String(st.reps || '').trim();
+    if (st.keepReps || !/^([3-9])\1{1,2}$/.test(r) || !(num(st.weight) > 0)) return null;
+    return r.split('').join('-');
+  }
+  function schemeSets(workouts) {
+    var out = [];
+    workouts.forEach(function (w) { w.exercises.forEach(function (e) { e.sets.forEach(function (st) { if (repScheme(st)) out.push(st); }); }); });
+    return out;
+  }
+  function schemeBox(found, onDone) {
+    var ex = found[0].reps, to = repScheme(found[0]);
+    return el('div', { class: 'imp-q ask' }, [
+      el('p', { text: found.length === 1 ? tr('“{0}” reps? Did you mean {1}?', ex, to) : tr('{0} sets have reps like “{1}”. Did you mean {2}?', found.length, ex, to) }),
+      el('div', { class: 'imp-q-btns' }, [
+        el('button', { class: 'pick', text: found.length === 1 ? tr('Yes, {0}', to) : tr('Yes, fix all'), on: { click: function () {
+          found.forEach(function (st) { st.reps = repScheme(st); }); onDone(); } } }),
+        el('button', { text: tr('No, keep it'), on: { click: function () { found.forEach(function (st) { st.keepReps = true; }); onDone(); } } })
+      ])
+    ]);
   }
 
   // ---------- tiny DOM helper ----------
@@ -249,7 +273,9 @@
     if (prev) {
       // Same exercises, same order, last time's reps + weights filled in.
       w.exercises = prev.exercises.map(function (e) {
-        return { name: e.name, sets: e.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; }) };
+        var c = { name: e.name, sets: e.sets.map(function (s) { var o = { reps: s.reps, weight: s.weight }; if (s.keepReps) o.keepReps = true; return o; }) };
+        if (e.variation) c.variation = e.variation;
+        return c;
       });
       if (prev.cardio) w.cardio = { name: prev.cardio.name, minutes: prev.cardio.minutes };
     } else {
@@ -284,18 +310,21 @@
     ]));
 
     app.appendChild(el('h2', { text: tr('History') }));
-    var list = el('div', { class: 'list' });
     var ws = sorted();
+    var sch = schemeSets(ws);
+    if (sch.length) app.appendChild(schemeBox(sch, function () { save(); renderHome(); }));
+    var list = el('div', { class: 'list' });
     if (!ws.length) list.appendChild(el('p', { class: 'empty', text: tr('No workouts yet. Tap a button above to start.') }));
     var dup = duplicates(ws);
     ws.forEach(function (w) {
-      var parts = w.exercises.map(function (e) { return exName(e.name); });
+      var parts = w.exercises.map(function (e) { return exName(e.name) + (e.variation ? ' (' + tr(e.variation) + ')' : ''); });
       if (w.cardio && w.cardio.minutes) parts.unshift((w.cardio.name ? exName(w.cardio.name) : tr('Cardio')) + ' ' + tr('{0} min', w.cardio.minutes));
       var names = parts.join(' · ') || tr('Nothing logged yet');
       var row = el('button', { class: 'row', on: { click: function () { location.hash = '#w/' + w.id; } } }, [
         el('div', { class: 'grow' }, [
-          el('div', { text: niceDate(w.date) }),
-          el('div', { class: 'sub', text: names })
+          el('div', {}, [niceDate(w.date), w.pain ? el('span', { class: 'pain-dot', title: tr('Pain or injury'), text: ' ⚠' }) : null]),
+          el('div', { class: 'sub', text: names }),
+          w.note ? el('div', { class: 'sub note-line', text: '📝 ' + w.note }) : null
         ]),
         el('span', { class: 'tag ' + w.type, text: short(w.type) })
       ]);
@@ -516,6 +545,18 @@
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
     app.appendChild(el('div', { class: 'add-ex' }, [input, el('button', { text: tr('Add'), on: { click: add } }), dl]));
 
+    // Notes for the day, e.g. "right side felt off". Pain flag shows ⚠ in History.
+    app.appendChild(el('div', { class: 'section day-note' }, [
+      el('div', { class: 'card-head' }, [
+        el('h3', { text: tr('Notes') }),
+        el('button', { class: 'chip' + (w.pain ? ' on pain' : ''), 'aria-pressed': w.pain ? 'true' : 'false', text: '⚠ ' + tr('Pain or injury'), on: { click: function () {
+          if (w.pain) delete w.pain; else w.pain = true; save(); renderWorkout(w);
+        } } })
+      ]),
+      el('textarea', { class: 'note-in', rows: '3', placeholder: tr('How did it feel? e.g. right side felt off'), 'aria-label': tr('Notes'),
+        on: { input: function (e) { var v = e.target.value; if (v.trim()) w.note = v; else delete w.note; save(); } } }, [w.note || ''])
+    ]));
+
     app.appendChild(el('button', { class: 'danger', text: tr('Delete this workout'), on: { click: function () {
       if (!confirm(tr('Delete this workout?'))) return;
       removeWorkout(w);
@@ -548,6 +589,50 @@
       el('span', { text: tr('min') })
     ]));
     return box;
+  }
+
+  // ---------- variations ----------
+  // A way of doing an exercise, e.g. hip abductor leaning forward or back.
+  // Past ones show as chips; tap to pick, tap again to clear.
+  var VARIATIONS = {
+    'Hip abduction machine': ['Leaning forward', 'Leaning back'],
+    'Cable hip abduction': ['Leaning forward', 'Leaning back'],
+    'Hip thrust': ['Pause at top', 'Banded'],
+    'Glute bridge': ['Single leg', 'Banded']
+  };
+  function variationsOf(name) {
+    var seen = {}, out = [];
+    (VARIATIONS[name] || []).concat(db.workouts.map(function (w) {
+      var e = w.exercises.filter(function (x) { return x.name.trim().toLowerCase() === name.trim().toLowerCase(); })[0];
+      return e && e.variation;
+    })).forEach(function (v) { if (v && !seen[v.toLowerCase()]) { seen[v.toLowerCase()] = 1; out.push(v); } });
+    return out;
+  }
+  function variationRow(w, ex) {
+    var row = el('div', { class: 'chips' });
+    var list = variationsOf(ex.name);
+    if (ex.variation && list.indexOf(ex.variation) < 0) list.push(ex.variation);
+    list.forEach(function (v) {
+      var on = ex.variation === v;
+      row.appendChild(el('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', text: tr(v), on: { click: function () {
+        if (on) delete ex.variation; else ex.variation = v; save(); renderWorkout(w);
+      } } }));
+    });
+    var add = el('button', { class: 'chip add', text: tr('+ Variation'), on: { click: function () {
+      var inp = el('input', { class: 'chip-in', placeholder: tr('e.g. leaning forward'), 'aria-label': tr('Variation'), enterkeyhint: 'done' });
+      var done = false;
+      function fin() {
+        if (done) return; done = true;
+        var v = inp.value.trim();
+        if (v) { ex.variation = v.charAt(0).toUpperCase() + v.slice(1); save(); }
+        renderWorkout(w);
+      }
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
+      inp.addEventListener('blur', fin);
+      add.replaceWith(inp); inp.focus();
+    } } });
+    row.appendChild(add);
+    return row;
   }
 
   // ---------- rename ----------
@@ -607,6 +692,12 @@
       var warn = el('div', { class: 'warn', text: warnText(s) });
       var wRow = el('tr', {}, [el('td', { colspan: 5 }, [warn])]);
       wRow.hidden = !warn.textContent;
+      var aRow = el('tr', {}, [el('td', { colspan: 5 })]);
+      function askScheme() {
+        var td = aRow.firstChild; td.innerHTML = '';
+        aRow.hidden = !repScheme(s);
+        if (!aRow.hidden) td.appendChild(schemeBox([s], function () { save(); renderWorkout(w); }));
+      }
       function field(key, lbl) {
         var reps = key === 'reps';
         return el('input', { type: reps ? 'text' : 'number', inputmode: 'decimal', min: reps ? undefined : '0',
@@ -615,7 +706,7 @@
             if (reps) { var v = cleanReps(e.target.value); if (v !== e.target.value) e.target.value = v; }
             s[key] = e.target.value; save();
             if (key === 'weight') { warn.textContent = warnText(s); wRow.hidden = !warn.textContent; }
-          } } });
+          }, change: askScheme } });
       }
       body.appendChild(el('tr', {}, [
         el('td', { class: 'n', text: String(j + 1) }),
@@ -629,6 +720,7 @@
         } } })])
       ]));
       body.appendChild(wRow);
+      body.appendChild(aRow); askScheme();
     });
 
     return el('div', { class: 'section' }, [
@@ -648,7 +740,8 @@
           w.exercises.splice(i, 1); save(); renderWorkout(w);
         } } })
       ]),
-      el('div', { class: 'last', text: prev ? tr('Last time ({0}): {1}', niceDate(prev.date), setsText(prev.ex) + ' ' + db.unit)
+      variationRow(w, ex),
+      el('div', { class: 'last', text: prev ? tr('Last time ({0}): {1}', niceDate(prev.date), (prev.ex.variation ? tr(prev.ex.variation) + ': ' : '') + setsText(prev.ex) + ' ' + db.unit)
                                            : tr('First time. Fill in each set.') }),
       el('table', { class: 'sets' }, [
         el('thead', {}, [el('tr', {}, [el('th'), el('th', { text: tr('Reps') }), el('th', { text: tr('Weight ({0})', db.unit) }), el('th'), el('th')])]),
@@ -658,6 +751,10 @@
         var last = ex.sets[ex.sets.length - 1];
         ex.sets.push(last ? { reps: last.reps, weight: last.weight } : { reps: '', weight: '' });
         save(); renderWorkout(w);
+      } } }),
+      // "+10": extra reps with no weight after the weighted sets.
+      el('button', { class: 'ghost plus-reps', text: tr('+ Reps with no weight'), on: { click: function () {
+        ex.sets.push({ reps: '', weight: '0' }); save(); renderWorkout(w);
       } } })
     ]);
   }
@@ -671,7 +768,8 @@
         if (ex.name.trim().toLowerCase() !== key) return;
         var top = maxWeight(ex), txt = setsText(ex);
         if (!txt) return;
-        var d = days[w.date], all = ex.sets.map(function (st) { return num(st.weight); }).filter(function (v) { return v !== null; });
+        var d = days[w.date], all = ex.sets.map(function (st) { return num(st.weight); }).filter(function (v) { return v !== null && (v > 0 || !top); });
+        if (ex.variation) txt = tr(ex.variation) + ': ' + txt;
         if (d) all = all.concat(d.all);
         if (!d || top > d.top) days[w.date] = { date: w.date, type: w.type, top: top, sets: txt, all: all };
         else d.all = all;
@@ -1315,7 +1413,9 @@
 
     var list = imp.list, count = 0, dups = 0;
     app.appendChild(el('p', { class: 'last', text: tr('Fix or remove anything, then tap Import all.') }));
-    var checks = list.reduce(function (n, x) { return n + toCheck(x); }, 0);
+    var isch = schemeSets(list);
+    if (isch.length) app.appendChild(schemeBox(isch, keep));
+    var checks = list.reduce(function (n, x) { return n + toCheck(x); }, 0) + (isch.length ? 1 : 0);
     if (checks) app.appendChild(el('p', { class: 'status warn', text: checks === 1 ? tr('1 thing to check below (⚠).') : tr('{0} things to check below (⚠).', checks) }));
     if (list.skipped && list.skipped.length) {
       app.appendChild(el('div', { class: 'imp-q' }, [el('p', { text: tr('These lines were not read. Tap Edit text to fix them, or ignore them.') }),
@@ -1430,7 +1530,7 @@
           var cardio = x.cardio && (x.cardio.minutes || x.cardio.name.trim()) ? x.cardio : null;
           if (!exs.length && !cardio) return;
           var w = { id: uid(), date: x.date, type: x.type, created: now + n, exercises: exs.map(function (e) {
-            return { name: e.name.trim(), sets: e.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; }) };
+            return { name: e.name.trim(), sets: e.sets.map(function (s) { var o = { reps: s.reps, weight: s.weight }; if (s.keepReps) o.keepReps = true; return o; }) };
           }) };
           if (cardio) w.cardio = { name: cardio.name, minutes: cardio.minutes };
           db.workouts.push(w); n++;

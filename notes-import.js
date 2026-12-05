@@ -158,6 +158,8 @@
   // Turns "10 x 70, 10 at 100, 8 at 110 lb" into [{reps, weight}, ...].
   function parseSets(text, unit) {
     var s = ' ' + text.toLowerCase() + ' ';
+    // "+10" after weighted sets = 10 more reps with no weight.
+    s = s.replace(/(^|[\s,;(])\+\s*(\d{1,3})(?!\s*(?:lbs?|kgs?|#|\d|\.\d))/g, '$1 , $2 r @ 0 lb , ');
     // Split reps like "8-8-8 (100)" (full, half, hold) stay one set: kept as "8z8z8" until the end.
     s = s.replace(/(^|[^\d.\/-])(\d{1,2}(?:\s*-\s*\d{1,2}){2,4}|\d{1,2}\s*-\s*\d{1,2}(?=\s*(?:\(|x|×|@|reps?\b)))(?![\d.\/-])/g,
       function (m, pre, r) { return pre + r.replace(/\s/g, '').replace(/-/g, 'z'); });
@@ -350,7 +352,7 @@
       }
 
       // Exercise line: name, maybe followed (or preceded) by sets.
-      var firstDigit = line.search(/\d|(?:^|\s)x\s*\d|\bbw\b/i);
+      var firstDigit = line.search(/\+\s*\d|\d|(?:^|\s)x\s*\d|\bbw\b/i);
       var name, setsText;
       if (firstDigit < 0) { name = line; setsText = ''; }
       else {

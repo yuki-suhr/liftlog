@@ -9,6 +9,13 @@
   var UI = {
     ko: {
       '+ Add cardio': '+ 유산소 추가',
+      '“{0}” reps? Did you mean {1}?': '“{0}”회? {1} 말씀인가요?',
+      '{0} sets have reps like “{1}”. Did you mean {2}?': '“{1}” 같은 횟수가 {0}세트 있어요. {2} 말씀인가요?',
+      'Yes, {0}': '네, {0}', 'Yes, fix all': '네, 모두 고치기', 'No, keep it': '아니요, 그대로',
+      'Pain or injury': '통증/부상', 'Notes': '메모', 'How did it feel? e.g. right side felt off': '오늘 느낌은? 예: 오른쪽이 불편했음',
+      '+ Variation': '+ 변형', 'Variation': '변형', 'e.g. leaning forward': '예: 앞으로 기울여서',
+      'Leaning forward': '앞으로 기울여서', 'Leaning back': '뒤로 기대서', 'Pause at top': '위에서 멈추기', 'Banded': '밴드 사용', 'Single leg': '한 다리',
+      '+ Reps with no weight': '+ 무게 없이 횟수',
       'Rename exercise': '운동 이름 바꾸기', 'Rename everywhere': '모든 곳에서 이름 바꾸기',
       'Also change “{0}” to “{1}” in {2} other workouts?': '다른 운동 {2}개에서도 “{0}”을(를) “{1}”(으)로 바꿀까요?',
       'Rename “{0}” to “{1}” in {2} workouts? It joins your existing “{1}”.': '운동 {2}개에서 “{0}”을(를) “{1}”(으)로 바꿀까요? 기존 “{1}” 기록과 합쳐져요.',
@@ -112,6 +119,13 @@
     },
     es: {
       '+ Add cardio': '+ Añadir cardio',
+      '“{0}” reps? Did you mean {1}?': '¿“{0}” repeticiones? ¿Quisiste decir {1}?',
+      '{0} sets have reps like “{1}”. Did you mean {2}?': '{0} series tienen repeticiones como “{1}”. ¿Quisiste decir {2}?',
+      'Yes, {0}': 'Sí, {0}', 'Yes, fix all': 'Sí, arreglar todo', 'No, keep it': 'No, dejarlo',
+      'Pain or injury': 'Dolor o lesión', 'Notes': 'Notas', 'How did it feel? e.g. right side felt off': '¿Cómo te sentiste? Ej.: el lado derecho no iba bien',
+      '+ Variation': '+ Variante', 'Variation': 'Variante', 'e.g. leaning forward': 'ej.: inclinada hacia adelante',
+      'Leaning forward': 'Inclinada hacia adelante', 'Leaning back': 'Inclinada hacia atrás', 'Pause at top': 'Pausa arriba', 'Banded': 'Con banda', 'Single leg': 'Una pierna',
+      '+ Reps with no weight': '+ Repeticiones sin peso',
       'Rename exercise': 'Cambiar nombre del ejercicio', 'Rename everywhere': 'Cambiar nombre en todo',
       'Also change “{0}” to “{1}” in {2} other workouts?': '¿Cambiar también “{0}” por “{1}” en otros {2} entrenamientos?',
       'Rename “{0}” to “{1}” in {2} workouts? It joins your existing “{1}”.': '¿Cambiar “{0}” por “{1}” en {2} entrenamientos? Se une a tu “{1}” existente.',
