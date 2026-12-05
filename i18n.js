@@ -9,6 +9,10 @@
   var UI = {
     ko: {
       '+ Add cardio': '+ 유산소 추가',
+      'Account & settings': '계정 및 설정', 'Account': '계정', 'Your data': '내 데이터', 'Look': '화면',
+      'Cloud saving on': '클라우드 저장 켜짐', 'Cloud saving off': '클라우드 저장 꺼짐',
+      'Download a file with all your workouts': '모든 운동이 담긴 파일 받기',
+      'Replace this phone\'s data with a backup file': '이 휴대폰의 데이터를 백업 파일로 바꾸기',
       'Just this one': '이것만', 'All {0}': '모두 {0}개', 'Cancel': '취소',
       'Same answer for all {n} “{0}”?': '“{0}” {n}개 모두 같게 할까요?',
       'Rename all {0} “{1}” to “{2}”?': '“{1}” {0}개를 모두 “{2}”(으)로 바꿀까요?',
@@ -134,6 +138,10 @@
     },
     es: {
       '+ Add cardio': '+ Añadir cardio',
+      'Account & settings': 'Cuenta y ajustes', 'Account': 'Cuenta', 'Your data': 'Tus datos', 'Look': 'Apariencia',
+      'Cloud saving on': 'Guardado en la nube activado', 'Cloud saving off': 'Guardado en la nube desactivado',
+      'Download a file with all your workouts': 'Descarga un archivo con todos tus entrenamientos',
+      'Replace this phone\'s data with a backup file': 'Reemplaza los datos de este teléfono con una copia',
       'Just this one': 'Solo este', 'All {0}': 'Los {0}', 'Cancel': 'Cancelar',
       'Same answer for all {n} “{0}”?': '¿La misma respuesta para los {n} “{0}”?',
       'Rename all {0} “{1}” to “{2}”?': '¿Cambiar los {0} “{1}” a “{2}”?',

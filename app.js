@@ -251,7 +251,9 @@
   });
   backBtn.addEventListener('click', function () {
     if (location.hash === '#import' && imp.list) { imp.list = null; renderImport(); return; }
-    location.hash = /^#progress\/./.test(location.hash) ? '#progress' : '';
+    var h = location.hash;
+    location.hash = /^#progress\/./.test(h) ? '#progress'
+      : /^#(account|colors|language|import|delete-all)$/.test(h) ? '#settings' : '';
   });
   window.addEventListener('hashchange', route);
   // Lets iPhone show the red "pressed" look on delete buttons.
@@ -341,30 +343,57 @@
     app.appendChild(list);
     app.appendChild(moreBtn('home', ws.length, renderHome));
 
-    // Backup / restore so data isn't lost if the phone is reset.
+    if (db.workouts.length) app.appendChild(calendarBox());
+    // Round account button: opens Account & Settings (backups, import, colors...).
+    var signedIn = cloudOn() && user;
+    app.appendChild(el('button', { class: 'acct-btn', 'aria-label': tr('Account & settings'), on: { click: function () { location.hash = '#settings'; } } }, [
+      el('span', { class: 'acct-circle' }, [
+        signedIn && user.email ? user.email.charAt(0).toUpperCase() : '⚙',
+        el('span', { class: 'dot' + (signedIn ? ' on' : '') })
+      ]),
+      el('span', { class: 'acct-text' }, [
+        el('span', { text: tr('Account & settings') }),
+        el('span', { class: 'sub', text: !cloudOn() ? tr('Your data is saved on this phone only.') : signedIn ? tr('Cloud saving on') : tr('Cloud saving off') })
+      ])
+    ]));
+    app.appendChild(el('p', { class: 'footer-quote', text: tr('One day or day one.') }));
+  }
+
+  // ---------- account & settings ----------
+  function renderSettings() {
+    titleEl.textContent = tr('Account & settings');
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    function item(label, sub, go, cls) {
+      return el('button', { class: 'row' + (cls ? ' ' + cls : ''), on: { click: go } }, [
+        el('div', { class: 'grow' }, [el('div', { text: label }), sub ? el('div', { class: 'sub', text: sub }) : null]),
+        el('span', { class: 'chev', text: '›' })
+      ]);
+    }
     var file = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, on: { change: restore } });
-    app.appendChild(el('div', { class: 'tools' }, [
-      el('button', { text: tr('Save backup'), on: { click: backup } }),
-      el('button', { text: tr('Load backup'), on: { click: function () { file.click(); } } }),
-      el('button', { text: tr('Import from Notes'), on: { click: function () { location.hash = '#import'; } } }),
-      el('button', { text: tr('Colors'), on: { click: function () { location.hash = '#colors'; } } }),
-      el('button', { text: '🌐 ' + langName(lang), 'aria-label': tr('Language'), on: { click: function () { location.hash = '#language'; } } }),
-      db.workouts.length ? el('button', { class: 'tool-del', text: tr('Delete all workouts'), on: { click: function () { location.hash = '#delete-all'; } } }) : null,
+    if (cloudOn()) {
+      app.appendChild(el('h2', { text: tr('Account') }));
+      app.appendChild(el('div', { class: 'list' }, [
+        item(tr('Cloud saving'), user ? tr('On · {0}', user.email || '') : tr('Off · sign in to keep your data safe'), function () { location.hash = '#account'; })
+      ]));
+    }
+    app.appendChild(el('h2', { class: 'grp', text: tr('Your data') }));
+    app.appendChild(el('div', { class: 'list' }, [
+      item(tr('Save backup'), tr('Download a file with all your workouts'), backup),
+      item(tr('Load backup'), tr('Replace this phone\'s data with a backup file'), function () { file.click(); }),
+      item(tr('Import from Notes'), null, function () { location.hash = '#import'; }),
       file
     ]));
-    if (cloudOn()) {
-      app.appendChild(el('button', { class: 'row cloud-row', on: { click: function () { location.hash = '#account'; } } }, [
-        el('div', { class: 'grow' }, [
-          el('div', { text: tr('Cloud saving') }),
-          el('div', { class: 'sub', text: user ? tr('On · {0}', user.email || '') : tr('Off · sign in to keep your data safe') })
-        ]),
-        el('span', { class: 'dot' + (user ? ' on' : '') })
+    app.appendChild(el('h2', { class: 'grp', text: tr('Look') }));
+    app.appendChild(el('div', { class: 'list' }, [
+      item(tr('Colors'), null, function () { location.hash = '#colors'; }),
+      item(tr('Language'), langName(lang), function () { location.hash = '#language'; })
+    ]));
+    if (db.workouts.length) {
+      app.appendChild(el('div', { class: 'danger-zone' }, [
+        el('button', { class: 'danger', text: tr('Delete all workouts'), on: { click: function () { location.hash = '#delete-all'; } } })
       ]));
-    } else {
-      app.appendChild(el('p', { class: 'hint', text: tr('Your data is saved on this phone only.') }));
     }
-    if (db.workouts.length) app.appendChild(calendarBox());
-    app.appendChild(el('p', { class: 'footer-quote', text: tr('One day or day one.') }));
   }
 
   // ---------- calendar + stats ----------
@@ -1742,6 +1771,7 @@
     else if (h === '#colors') renderColors();
     else if (h === '#language') renderLanguage();
     else if (h === '#import') renderImport();
+    else if (h === '#settings') renderSettings();
     else if (h === '#delete-all' && db.workouts.length) renderDeleteAll();
     else renderHome();
     window.scrollTo(0, 0);
