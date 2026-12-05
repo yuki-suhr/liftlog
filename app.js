@@ -1649,51 +1649,24 @@
     if (meta) meta.setAttribute('content', th.bg);
   }
 
-  // Moving background decorations for the fancy themes. Only transform and
-  // opacity animate (cheap), and style.css turns them off for reduced motion.
+  // Background effects. Coquette: a few satin bows and hearts drifting up
+  // (CSS). Galaxy and Fairy: drawn on a canvas by fx.js.
   var fxFor = '';
-  var SVG_HEART = '<svg viewBox="0 0 24 22"><path d="M12 21S2 14.6 2 7.6C2 4.4 4.4 2 7.4 2c2 0 3.6 1.1 4.6 2.7C13 3.1 14.6 2 16.6 2 19.6 2 22 4.4 22 7.6 22 14.6 12 21 12 21z"/></svg>';
-  var SVG_BOW = '<svg viewBox="0 0 40 28"><path class="t" d="M18 13 12 26l4-1 3-10zM22 13l6 13-4-1-3-10z"/><path d="M20 12C14 2 3 2 3 9s11 7 17 3zM20 12c6-10 17-10 17-3s-11 7-17 3z"/><circle class="t" cx="20" cy="12" r="3.6"/></svg>';
-  var SVG_SPARK = '<svg viewBox="0 0 20 20"><path d="M10 0c.7 5.6 3.4 8.6 10 10-6.6 1.4-9.3 4.4-10 10-.7-5.6-3.4-8.6-10-10 6.6-1.4 9.3-4.4 10-10z"/></svg>';
-  var SVG_GALAXY = '<svg viewBox="-50 -50 100 100"><defs><radialGradient id="gc"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#e9d9ff"/><stop offset="1" stop-color="#9b6bff" stop-opacity="0"/></radialGradient>' +
-    '<radialGradient id="ga"><stop offset="0" stop-color="#b9a6ff" stop-opacity=".55"/><stop offset="1" stop-color="#5b8cff" stop-opacity="0"/></radialGradient></defs>' +
-    '<g fill="url(#ga)"><ellipse rx="46" ry="16"/><ellipse rx="40" ry="12" transform="rotate(35)"/><ellipse rx="40" ry="12" transform="rotate(-35)"/><ellipse rx="30" ry="9" transform="rotate(75)"/><ellipse rx="30" ry="9" transform="rotate(-75)"/></g>' +
-    '<g fill="none" stroke="#d9ccff" stroke-opacity=".35" stroke-width="1.4"><path d="M0 0c10-14 30-8 36 6"/><path d="M0 0c-10 14-30 8-36-6"/><path d="M0 0c14 6 14 22 2 30"/><path d="M0 0c-14-6-14-22-2-30"/></g>' +
-    '<circle r="12" fill="url(#gc)"/></svg>';
   function applyFx(st) {
+    if (window.LIFTLOG_FX) window.LIFTLOG_FX.start(st);
     if (st === fxFor) return;
     fxFor = st;
     var old = document.getElementById('fx'); if (old) old.remove();
-    if (st === 'classic') return;
+    if (st !== 'coquette') return;
     var seed = 7; function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
     var h = '';
-    function item(cls, inner, css) { h += '<i class="' + cls + '" style="' + css + '">' + (inner || '') + '</i>'; }
-    if (st === 'coquette') {
-      for (var i = 0; i < 14; i++) {
-        var heart = i % 2 === 0, sz = heart ? 10 + rnd() * 10 : 18 + rnd() * 12;
-        item('fl ' + (heart ? 'heart' : 'bow'), heart ? SVG_HEART : SVG_BOW,
-          'left:' + (i * 7 + rnd() * 6).toFixed(1) + '%;width:' + sz.toFixed(0) + 'px;animation-duration:' + (20 + rnd() * 16).toFixed(1) + 's;animation-delay:-' + (rnd() * 30).toFixed(1) + 's;--o:' + (0.35 + rnd() * 0.35).toFixed(2));
-      }
-    } else if (st === 'galaxy') {
-      item('stars s1'); item('stars s2');
-      item('galaxy g1', SVG_GALAXY); item('galaxy g2', SVG_GALAXY);
-      item('shoot', '', 'top:12%;left:70%;animation-delay:-2s');
-      item('shoot', '', 'top:42%;left:95%;animation-delay:-7s;animation-duration:13s');
-    } else if (st === 'fairy') {
-      var cols = ['#f5d76e', '#7fd8a8', '#c3a6ff', '#f7a8d8'];
-      for (var f = 0; f < 11; f++) {
-        item('firefly', '', 'left:' + (rnd() * 92).toFixed(1) + '%;top:' + (rnd() * 92).toFixed(1) + '%;--c:' + cols[f % 4] +
-          ';animation-duration:' + (9 + rnd() * 8).toFixed(1) + 's,' + (2 + rnd() * 2.5).toFixed(1) + 's;animation-delay:-' + (rnd() * 12).toFixed(1) + 's,-' + (rnd() * 3).toFixed(1) + 's');
-      }
-      for (var d = 0; d < 12; d++) {
-        item('dust', SVG_SPARK, 'left:' + (rnd() * 96).toFixed(1) + '%;width:' + (6 + rnd() * 9).toFixed(0) + 'px;color:' + cols[d % 4] +
-          ';animation-duration:' + (14 + rnd() * 12).toFixed(1) + 's;animation-delay:-' + (rnd() * 24).toFixed(1) + 's');
-      }
-      h += '<i class="fairy-fly">' + [3, 2, 1].map(function (n) { return '<b class="trail t' + n + '">' + SVG_SPARK + '</b>'; }).join('') +
-        '<b class="sprite"><span class="wing w1"></span><span class="wing w2"></span><span class="body"></span></b></i>';
+    for (var i = 0; i < 9; i++) {
+      var heart = i % 3 !== 0, w = heart ? 9 + rnd() * 8 : 22 + rnd() * 10;
+      h += '<i class="fl ' + (heart ? 'heart' : 'bow') + '" style="left:' + (i * 11 + rnd() * 6).toFixed(1) + '%;width:' + w.toFixed(0) +
+        'px;animation-duration:' + (24 + rnd() * 18).toFixed(1) + 's;animation-delay:-' + (rnd() * 36).toFixed(1) + 's;--o:' + (0.3 + rnd() * 0.3).toFixed(2) + '"></i>';
     }
     var box = document.createElement('div');
-    box.id = 'fx'; box.className = 'fx-' + st; box.setAttribute('aria-hidden', 'true'); box.innerHTML = h;
+    box.id = 'fx'; box.className = 'fx-coquette'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = h;
     document.body.insertBefore(box, document.body.firstChild);
   }
 
