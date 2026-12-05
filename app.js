@@ -95,8 +95,26 @@
   window.addEventListener('hashchange', route);
 
   // ---------- home ----------
+  // First-time routines. After that, each day copies your last day of the same type.
+  var ROUTINE = {
+    upper: { cardio: null, exercises: ['Lat pulldown', 'Seated row', 'Shoulder press', 'Bicep curl'] },
+    lower: { cardio: 'Stairmaster', exercises: ['Glute bridge', 'Leg press', 'Romanian deadlift', 'Leg curl'] }
+  };
+  function blankSets() { return [{ reps: '', weight: '' }, { reps: '', weight: '' }, { reps: '', weight: '' }]; }
+
   function startWorkout(type) {
     var w = { id: uid(), date: today(), type: type, created: Date.now(), exercises: [] };
+    var prev = sorted().filter(function (x) { return x.type === type && x.exercises.length; })[0];
+    if (prev) {
+      // Same exercises, same order, last time's reps + weights filled in.
+      w.exercises = prev.exercises.map(function (e) {
+        return { name: e.name, sets: e.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; }) };
+      });
+      if (prev.cardio) w.cardio = { name: prev.cardio.name, minutes: prev.cardio.minutes };
+    } else {
+      w.exercises = ROUTINE[type].exercises.map(function (n) { return { name: n, sets: blankSets() }; });
+      if (ROUTINE[type].cardio) w.cardio = { name: ROUTINE[type].cardio, minutes: '' };
+    }
     db.workouts.push(w); save();
     location.hash = '#w/' + w.id;
   }
@@ -192,7 +210,7 @@
       var name = input.value.trim(); if (!name) { input.focus(); return; }
       var prev = lastTime(name, w);
       var sets = prev ? prev.ex.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; })
-                      : [{ reps: '', weight: '' }, { reps: '', weight: '' }, { reps: '', weight: '' }];
+                      : blankSets();
       w.exercises.push({ name: name, sets: sets }); save(); renderWorkout(w);
     }
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
@@ -230,6 +248,11 @@
       el('span', { text: 'min' })
     ]));
     return box;
+  }
+
+  function move(w, i, d) {
+    var a = w.exercises; var t = a[i]; a[i] = a[i + d]; a[i + d] = t;
+    save(); renderWorkout(w);
   }
 
   function exerciseCard(w, ex, i) {
@@ -270,6 +293,8 @@
     return el('div', { class: 'section' }, [
       el('div', { class: 'card-head' }, [
         el('h3', { text: ex.name }),
+        i > 0 && el('button', { class: 'x', 'aria-label': 'Move up', text: '↑', on: { click: function () { move(w, i, -1); } } }),
+        i < w.exercises.length - 1 && el('button', { class: 'x', 'aria-label': 'Move down', text: '↓', on: { click: function () { move(w, i, 1); } } }),
         el('button', { class: 'x', 'aria-label': 'Remove exercise', text: '×', on: { click: function () {
           if (!confirm('Remove ' + ex.name + '?')) return;
           w.exercises.splice(i, 1); save(); renderWorkout(w);

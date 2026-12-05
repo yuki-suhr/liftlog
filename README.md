@@ -10,6 +10,8 @@ A very simple gym tracker for your phone.
 | Exercise | "Add exercise" box (starts with 3 sets) |
 | Reps and weight for each set (lb or kg) | Rows under each exercise |
 
+**Same routine each time:** a new upper or leg day starts with the exercises from your last one, in the same order, with last time's numbers filled in. Delete (×), move (↑ ↓) or add exercises any time.
+
 **Helps avoid injury:** each exercise shows what you lifted last time, and warns you if you jump more than 10% heavier.
 
 Your data is saved on your phone only. Use **Save backup** now and then.
