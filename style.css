@@ -233,8 +233,18 @@ h2 {
 .ghost.wide { padding: 12px; }
 .imp .meta { margin-bottom: 8px; }
 .imp .meta input[type=date] { flex: 1 1 auto; width: auto; }
-.imp .chip { padding: 6px 12px; font-size: 14px; }
-.imp-lines div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 15px; }
-.imp-lines .sub { color: var(--muted); text-align: right; }
-.imp.off .imp-lines, .imp.off .toggle { opacity: 0.4; }
+.imp input { color-scheme: dark; background: var(--soft); border: 1px solid transparent; border-radius: 10px; min-width: 0; }
+.imp-cardio { display: grid; grid-template-columns: 1fr 72px auto auto; gap: 8px; align-items: center; margin: 4px 0 8px; }
+.imp-cardio input, .imp-name input { padding: 10px 12px; min-height: 44px; font-size: 16px; }
+.imp-cardio input[type=number] { text-align: center; }
+.imp-ex { margin-top: 10px; }
+.imp-name { display: flex; gap: 6px; align-items: center; }
+.imp-name input { flex: 1; font-weight: 600; }
+.imp-sets { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 6px; }
+.imp-set { display: flex; align-items: center; gap: 2px; color: var(--muted); border: 1px solid var(--line); border-radius: 12px; padding: 3px; font-size: 14px; }
+.imp-set input { width: 50px; padding: 8px 4px; min-height: 38px; text-align: center; font-size: 16px; color: var(--text); }
+.imp-set .x { width: 28px; height: 28px; padding: 0; margin-left: 2px; font-size: 16px; line-height: 1; border-radius: 50%; background: var(--line); }
+.imp .sub { color: var(--muted); font-size: 14px; }
+.imp .ghost { padding: 6px 0; }
+.imp.off .imp-cardio, .imp.off .imp-ex, .imp.off .toggle { opacity: 0.4; }
 .imp-done { font-size: 20px; font-weight: 600; margin: 16px 0 4px; }
