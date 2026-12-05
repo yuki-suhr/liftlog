@@ -6,7 +6,7 @@
   var SUGGEST = {
     upper: ['Bench press', 'Incline dumbbell press', 'Shoulder press', 'Lat pulldown',
       'Seated row', 'Pull-up', 'Bicep curl', 'Tricep pushdown', 'Lateral raise'],
-    lower: ['Squat', 'Leg press', 'Romanian deadlift', 'Deadlift', 'Lunge',
+    lower: ['Glute bridge', 'Squat', 'Leg press', 'Romanian deadlift', 'Deadlift', 'Lunge',
       'Leg curl', 'Leg extension', 'Hip thrust', 'Calf raise']
   };
   var LABEL = { upper: 'Upper body', lower: 'Lower body' };
@@ -17,7 +17,7 @@
       var d = JSON.parse(localStorage.getItem(KEY));
       if (d && Array.isArray(d.workouts)) return d;
     } catch (e) { /* ignore */ }
-    return { unit: 'kg', workouts: [] };
+    return { unit: 'lb', workouts: [] };
   }
   var db = load();
   function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
@@ -107,9 +107,9 @@
     app.innerHTML = '';
     app.appendChild(el('div', { class: 'start' }, [
       el('button', { class: 'big upper', on: { click: function () { startWorkout('upper'); } } },
-        ['Upper body', el('small', { text: 'Start today' })]),
+        ['Upper body']),
       el('button', { class: 'big lower', on: { click: function () { startWorkout('lower'); } } },
-        ['Lower body', el('small', { text: 'Start today' })])
+        ['Lower body'])
     ]));
 
     app.appendChild(el('h2', { text: 'History' }));
@@ -117,13 +117,15 @@
     var ws = sorted();
     if (!ws.length) list.appendChild(el('p', { class: 'empty', text: 'No workouts yet. Tap a button above to start.' }));
     ws.forEach(function (w) {
-      var names = w.exercises.map(function (e) { return e.name; }).join(', ') || 'No exercises yet';
+      var parts = w.exercises.map(function (e) { return e.name; });
+      if (w.cardio && w.cardio.minutes) parts.unshift((w.cardio.name || 'Cardio') + ' ' + w.cardio.minutes + ' min');
+      var names = parts.join(' · ') || 'Nothing logged yet';
       list.appendChild(el('button', { class: 'row', on: { click: function () { location.hash = '#w/' + w.id; } } }, [
         el('div', { class: 'grow' }, [
           el('div', { text: niceDate(w.date) }),
           el('div', { class: 'sub', text: names })
         ]),
-        el('span', { class: 'tag ' + w.type, text: w.type })
+        el('span', { class: 'tag ' + w.type, text: w.type === 'upper' ? 'Upper' : 'Lower' })
       ]));
     });
     app.appendChild(list);
@@ -176,6 +178,7 @@
       typeToggle
     ]));
 
+    app.appendChild(cardioSection(w));
     w.exercises.forEach(function (ex, i) { app.appendChild(exerciseCard(w, ex, i)); });
 
     // Add exercise
@@ -189,7 +192,7 @@
       var name = input.value.trim(); if (!name) { input.focus(); return; }
       var prev = lastTime(name, w);
       var sets = prev ? prev.ex.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; })
-                      : [{ reps: '', weight: '' }];
+                      : [{ reps: '', weight: '' }, { reps: '', weight: '' }, { reps: '', weight: '' }];
       w.exercises.push({ name: name, sets: sets }); save(); renderWorkout(w);
     }
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
@@ -202,6 +205,33 @@
     } } }));
   }
 
+  // Optional cardio warm-up, e.g. Stairmaster for 10 minutes.
+  function cardioSection(w) {
+    var box = el('div', { class: 'section' });
+    if (!w.cardio) {
+      box.appendChild(el('button', { class: 'ghost', style: 'padding-top:0', text: '+ Add cardio warm-up', on: { click: function () {
+        var prev = sorted().filter(function (x) { return x.cardio && x.id !== w.id; })[0];
+        w.cardio = { name: prev ? prev.cardio.name : 'Stairmaster', minutes: '' };
+        save(); renderWorkout(w);
+      } } }));
+      return box;
+    }
+    function upd(key) { return function (e) { w.cardio[key] = e.target.value; save(); }; }
+    box.appendChild(el('div', { class: 'card-head' }, [
+      el('h3', { text: 'Cardio warm-up' }),
+      el('button', { class: 'x', 'aria-label': 'Remove cardio', text: '×', on: { click: function () {
+        delete w.cardio; save(); renderWorkout(w);
+      } } })
+    ]));
+    box.appendChild(el('div', { class: 'cardio' }, [
+      el('input', { value: w.cardio.name, 'aria-label': 'Cardio machine', placeholder: 'Stairmaster', on: { input: upd('name') } }),
+      el('input', { type: 'number', inputmode: 'numeric', min: '0', value: w.cardio.minutes, 'aria-label': 'Minutes',
+        placeholder: '0', on: { input: upd('minutes') } }),
+      el('span', { text: 'min' })
+    ]));
+    return box;
+  }
+
   function exerciseCard(w, ex, i) {
     var prev = lastTime(ex.name, w);
     var prevMax = prev ? maxWeight(prev.ex) : 0;
@@ -211,7 +241,7 @@
       var n = num(s.weight);
       if (!prevMax || n === null || n <= prevMax * 1.1) return '';
       var pct = Math.round((n / prevMax - 1) * 100);
-      return '⚠ +' + pct + '% over last time (' + prevMax + ' ' + db.unit + '). Go up slowly.';
+      return '+' + pct + '% over last time (' + prevMax + ' ' + db.unit + '). Go up slowly.';
     }
 
     ex.sets.forEach(function (s, j) {
@@ -230,23 +260,23 @@
         el('td', { class: 'n', text: String(j + 1) }),
         el('td', {}, [field('reps', 'Reps')]),
         el('td', {}, [field('weight', 'Weight')]),
-        el('td', {}, [el('button', { class: 'x', 'aria-label': 'Remove set', text: '×', on: { click: function () {
+        el('td', { class: 'd' }, [el('button', { class: 'x', 'aria-label': 'Remove set', text: '×', on: { click: function () {
           ex.sets.splice(j, 1); save(); renderWorkout(w);
         } } })])
       ]));
       body.appendChild(wRow);
     });
 
-    return el('div', { class: 'card' }, [
+    return el('div', { class: 'section' }, [
       el('div', { class: 'card-head' }, [
         el('h3', { text: ex.name }),
-        el('button', { class: 'x', 'aria-label': 'Remove exercise', text: '🗑', on: { click: function () {
+        el('button', { class: 'x', 'aria-label': 'Remove exercise', text: '×', on: { click: function () {
           if (!confirm('Remove ' + ex.name + '?')) return;
           w.exercises.splice(i, 1); save(); renderWorkout(w);
         } } })
       ]),
       el('div', { class: 'last', text: prev ? 'Last time (' + niceDate(prev.date) + '): ' + setsText(prev.ex) + ' ' + db.unit
-                                           : 'First time logging this exercise.' }),
+                                           : 'First time. Fill in each set.' }),
       el('table', { class: 'sets' }, [
         el('thead', {}, [el('tr', {}, [el('th'), el('th', { text: 'Reps' }), el('th', { text: 'Weight (' + db.unit + ')' }), el('th')])]),
         body

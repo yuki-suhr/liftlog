@@ -6,8 +6,9 @@ A very simple gym tracker for your phone.
 |---|---|
 | Upper or lower body day | Big buttons on the home screen |
 | Date | Top of each workout (today by default) |
-| Exercise | "Add exercise" box |
-| Sets, reps and weight per set | Rows under each exercise |
+| Cardio warm-up (e.g. Stairmaster, minutes) | "+ Add cardio warm-up" |
+| Exercise | "Add exercise" box (starts with 3 sets) |
+| Reps and weight for each set (lb or kg) | Rows under each exercise |
 
 **Helps avoid injury:** each exercise shows what you lifted last time, and warns you if you jump more than 10% heavier.
 
