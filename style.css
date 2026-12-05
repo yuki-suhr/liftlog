@@ -500,3 +500,17 @@ h2 {
   #fx i, .blackhole { animation: none !important; }
   .fx-coquette .fl { opacity: .35; }
 }
+
+/* Coach Q&A in Goals */
+.coach-q { width: 100%; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; font-size: 16px; margin: 4px 0 10px; color: var(--text); }
+.coach-list { display: grid; gap: 8px; }
+.coach-item { background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.coach-head { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; border: 0; padding: 13px 14px; font-size: 16px; font-weight: 600; color: var(--text); }
+.coach-head .tick { color: var(--muted); font-size: 20px; width: 20px; text-align: center; }
+.coach-a { padding: 0 14px 12px; }
+.coach-a ul { margin: 0; padding-left: 18px; font-size: 15px; }
+.coach-a li { margin: 4px 0; }
+.coach-link { display: block; background: none; border: 0; padding: 8px 0 2px; color: var(--purple); font-weight: 600; font-size: 14px; }
+.coach-ex { display: flex; align-items: center; gap: 10px; padding: 8px 0 0; font-size: 15px; }
+.coach-ex + .coach-ex { border-top: 1px solid var(--line); margin-top: 8px; }
+.coach-head .grow, .coach-ex .grow { flex: 1; min-width: 0; }

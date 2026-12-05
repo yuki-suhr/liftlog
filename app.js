@@ -1300,6 +1300,7 @@
       picked.forEach(function (m) { app.appendChild(muscleSection(m, redraw)); });
       if (picked.length) app.appendChild(el('p', { class: 'hint', text: tr('Added exercises show up in your next workout of that day. Remove any you don’t like with ×.') }));
     }
+    app.appendChild(coachBox());
     app.appendChild(proteinBox());
   }
 
@@ -1334,6 +1335,64 @@
       if (guide && open) sec.appendChild(guideBox(name, guide, type));
     });
     return sec;
+  }
+
+  // ---------- coach (free Q&A, works offline) ----------
+  var coachOpen = {};
+  function coachBox() {
+    var items = window.LIFTLOG_COACH || [];
+    function pick(o) { return o[lang] || o.en; }
+    var list = el('div', { class: 'coach-list' });
+    var none = el('p', { class: 'empty', text: tr('No matching questions.'), hidden: true });
+    var search = el('input', { type: 'search', class: 'coach-q', placeholder: tr('Search, e.g. glutes, rest, sore'), 'aria-label': tr('Search the coach'),
+      on: { input: function () {
+        var q = search.value.trim().toLowerCase(), shown = 0;
+        rows.forEach(function (r) {
+          var hit = !q || r.text.indexOf(q) >= 0;
+          r.node.hidden = !hit; if (hit) shown++;
+        });
+        none.hidden = shown > 0;
+      } } });
+    var rows = items.map(function (it) {
+      var lines = pick(it.a);
+      var body = el('div', { class: 'coach-a', hidden: !coachOpen[it.id] }, [
+        el('ul', {}, lines.map(function (l) { return el('li', { text: l }); }))
+      ]);
+      (it.m || []).forEach(function (m) {
+        body.appendChild(el('button', { class: 'coach-link', text: tr('Open {0} in Goals ›', muscleText(m, 0)), on: { click: function () {
+          var ids = goalIds(); if (ids.indexOf(m) < 0) { db.goals = ids.concat([m]); save(); }
+          goalArea = AREAS.filter(function (a) { return a.m.indexOf(m) >= 0; })[0].id;
+          renderGoals(); window.scrollTo(0, 0);
+        } } }));
+      });
+      (it.ex || []).forEach(function (name) {
+        var type = EXI[name][0];
+        var slot = el('span');
+        function draw() {
+          slot.innerHTML = '';
+          slot.appendChild(inRoutine(name, type) ? el('span', { class: 'added', text: '✓ ' + short(type) })
+            : el('button', { class: 'add-btn ' + type, text: '+ ' + short(type), 'aria-label': tr('Add {0} to {1} day', exName(name), label(type)),
+                on: { click: function () { addToRoutine(name, type); draw(); } } }));
+        }
+        draw();
+        body.appendChild(el('div', { class: 'coach-ex' }, [el('span', { class: 'grow', text: exName(name) }), slot]));
+      });
+      var head = el('button', { class: 'coach-head', 'aria-expanded': coachOpen[it.id] ? 'true' : 'false', on: { click: function () {
+        coachOpen[it.id] = !coachOpen[it.id];
+        body.hidden = !coachOpen[it.id];
+        head.setAttribute('aria-expanded', coachOpen[it.id] ? 'true' : 'false');
+        head.lastChild.textContent = coachOpen[it.id] ? '−' : '+';
+      } } }, [el('span', { class: 'grow', text: pick(it.q) }), el('span', { class: 'tick', text: coachOpen[it.id] ? '−' : '+' })]);
+      var node = el('div', { class: 'coach-item' }, [head, body]);
+      list.appendChild(node);
+      return { node: node, text: (pick(it.q) + ' ' + lines.join(' ') + ' ' + (it.ex || []).map(exName).join(' ')).toLowerCase() };
+    });
+    return el('div', { class: 'section coach' }, [
+      el('h3', { class: 'deco', text: tr('Coach') }),
+      el('div', { class: 'last', text: tr('Quick answers to common training questions.') }),
+      search, list, none,
+      el('p', { class: 'hint', text: tr('General fitness info, not medical advice. If something hurts, stop and check with a professional.') })
+    ]);
   }
 
   // ---------- protein ----------
