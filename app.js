@@ -525,18 +525,56 @@
     var lines = [tr('Keep up the good work.'), tr('Every set adds up.'), tr('Showing up is the hard part. You did it.'), tr('Slow and steady builds strength.')];
     return lines[new Date().getDate() % lines.length];
   }
+  var calYear = null; // a year number while the year view is open
+  function dayBg(ws) {
+    if (!ws) return '';
+    var types = ws.map(function (w) { return w.type; }).filter(function (x, k, a) { return a.indexOf(x) === k; });
+    return types.length === 1 ? COLOR[types[0]] : 'linear-gradient(135deg, ' + types.map(function (x) { return COLOR[x]; }).join(', ') + ')';
+  }
   function calendarBox() {
     var st = stats(), t = today();
     calMonth = calMonth || t.slice(0, 7);
     var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7);
     function shift(n) { var d = new Date(y, m - 1 + n, 1), sy = window.scrollY; calMonth = isoOf(d).slice(0, 7); renderHome(); window.scrollTo(0, sy); }
+    function redraw() { var sy = window.scrollY; renderHome(); window.scrollTo(0, sy); }
     var title = new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
-    var head = el('div', { class: 'cal-head' }, [
-      el('button', { class: 'x', 'aria-label': tr('Previous month'), text: '‹', on: { click: function () { shift(-1); } } }),
-      el('div', { class: 'cal-title', text: title }),
-      el('button', { class: 'x', 'aria-label': tr('Next month'), text: '›', on: { click: function () { shift(1); } } })
-    ]);
-    var grid = el('div', { class: 'cal' });
+    var head, grid;
+    if (calYear) {
+      // Year view: all 12 months, tap one to open it.
+      var cy = calYear;
+      var have = Object.keys(st.years).map(Number).concat([+t.slice(0, 4), cy]);
+      var lo = Math.min.apply(null, have), hi = Math.max.apply(null, have), opts = [];
+      for (var yy = hi; yy >= lo; yy--) opts.push(el('option', { value: String(yy), selected: yy === cy ? 'selected' : undefined, text: String(yy) }));
+      head = el('div', { class: 'cal-head' }, [
+        el('button', { class: 'x', 'aria-label': tr('Previous year'), text: '‹', on: { click: function () { calYear = cy - 1; redraw(); } } }),
+        el('select', { class: 'cal-title cal-pick', 'aria-label': tr('Year'), on: { change: function (e) { calYear = +e.target.value; redraw(); } } }, opts),
+        el('button', { class: 'x', 'aria-label': tr('Next year'), text: '›', on: { click: function () { calYear = cy + 1; redraw(); } } })
+      ]);
+      grid = el('div', { class: 'cal-year' });
+      for (var mm = 1; mm <= 12; mm++) {
+        var mk = cy + '-' + (mm < 10 ? '0' : '') + mm, mini = el('div', { class: 'cal-mini' }), cnt = 0;
+        var f0 = (new Date(cy, mm - 1, 1).getDay() + 6) % 7, nd = new Date(cy, mm, 0).getDate();
+        for (var k = 0; k < f0; k++) mini.appendChild(el('i', { class: 'pad' }));
+        for (var dd = 1; dd <= nd; dd++) {
+          var di = mk + '-' + (dd < 10 ? '0' : '') + dd, bgd = dayBg(st.byDay[di]);
+          if (st.byDay[di]) cnt++;
+          mini.appendChild(el('i', { class: (bgd ? 'on' : '') + (di === t ? ' today' : ''), style: bgd ? 'background:' + bgd : undefined }));
+        }
+        grid.appendChild(el('button', { class: 'cal-m' + (mk === t.slice(0, 7) ? ' now' : ''), 'aria-label': new Date(cy, mm - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) + ': ' + cnt,
+          on: { click: (function (key) { return function () { calMonth = key; calYear = null; redraw(); }; })(mk) } }, [
+          el('div', { class: 'cal-m-head' }, [
+            el('span', { text: new Date(cy, mm - 1, 1).toLocaleDateString(locale(), { month: 'short' }) }),
+            el('span', { class: 'cal-m-n' + (cnt ? ' has' : ''), text: String(cnt) })
+          ]), mini
+        ]));
+      }
+    } else {
+      head = el('div', { class: 'cal-head' }, [
+        el('button', { class: 'x', 'aria-label': tr('Previous month'), text: '‹', on: { click: function () { shift(-1); } } }),
+        el('button', { class: 'cal-title cal-zoom', 'aria-label': tr('Show the whole year'), on: { click: function () { calYear = y; redraw(); } } }, [title, el('span', { class: 'cal-caret', text: ' ▾' })]),
+        el('button', { class: 'x', 'aria-label': tr('Next month'), text: '›', on: { click: function () { shift(1); } } })
+      ]);
+      grid = el('div', { class: 'cal' });
     for (var i = 0; i < 7; i++) { // Mon..Sun labels
       grid.appendChild(el('div', { class: 'cal-wd', text: new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'narrow' }) }));
     }
@@ -552,11 +590,12 @@
         'aria-label': ws ? niceDate(iso) + ': ' + types.map(short).join(', ') : undefined,
         on: ws ? { click: (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) } : undefined }));
     }
+    }
     var yrs = Object.keys(st.years).sort().reverse();
     var box = el('div', { class: 'cal-box' }, [
       el('h2', { text: tr('Calendar') }),
       head, grid,
-      calMonth !== t.slice(0, 7) ? el('p', { class: 'cal-sum', text: inMonth === 1 ? tr('1 day this month') : tr('{0} days this month', inMonth) }) : null,
+      !calYear && calMonth !== t.slice(0, 7) ? el('p', { class: 'cal-sum', text: inMonth === 1 ? tr('1 day this month') : tr('{0} days this month', inMonth) }) : null,
       el('div', { class: 'stats' }, [
         stat(tr('This month'), String(st.month)),
         stat(tr('This year'), String(st.year)),
