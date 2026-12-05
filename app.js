@@ -221,6 +221,7 @@
     save(); route();
   });
   backBtn.addEventListener('click', function () {
+    if (location.hash === '#import' && imp.list) { imp.list = null; renderImport(); return; }
     location.hash = /^#progress\/./.test(location.hash) ? '#progress' : '';
   });
   window.addEventListener('hashchange', route);
@@ -299,6 +300,7 @@
     app.appendChild(el('div', { class: 'tools' }, [
       el('button', { text: tr('Save backup'), on: { click: backup } }),
       el('button', { text: tr('Load backup'), on: { click: function () { file.click(); } } }),
+      el('button', { text: tr('Import from Notes'), on: { click: function () { location.hash = '#import'; } } }),
       el('button', { text: tr('Colors'), on: { click: function () { location.hash = '#colors'; } } }),
       el('button', { text: '🌐 ' + langName(lang), 'aria-label': tr('Language'), on: { click: function () { location.hash = '#language'; } } }),
       file
@@ -956,6 +958,103 @@
     })));
   }
 
+  // ---------- import from Notes ----------
+  // Paste text copied from the iPhone Notes app, check the preview, then save.
+  var imp = { text: '', list: null, done: null };
+  function knownType(name) {
+    var k = name.toLowerCase(), hit = sorted().filter(function (w) { return hasEx(w, name); })[0];
+    if (hit) return hit.type;
+    for (var t in SUGGEST) if (SUGGEST[t].some(function (n) { return n.toLowerCase() === k; })) return t;
+    return null;
+  }
+  function exKey(w) {
+    return w.exercises.map(function (e) { return e.name.trim().toLowerCase(); }).sort().join('|') +
+      '#' + (w.cardio ? w.cardio.minutes : '');
+  }
+  // Already saved: same date, and every exercise (and the cardio) is already in that day.
+  function isDup(x, idx) {
+    var saved = db.workouts.some(function (w) {
+      if (w.date !== x.date) return false;
+      if (x.exercises.length) return x.exercises.every(function (e) { return hasEx(w, e.name); });
+      return !!(w.cardio && x.cardio && String(w.cardio.minutes) === String(x.cardio.minutes));
+    });
+    if (saved) return true;
+    return imp.list.slice(0, idx).some(function (y) { return y.date === x.date && exKey(y) === exKey(x); });
+  }
+  function renderImport() {
+    titleEl.textContent = tr('Import from Notes');
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    if (imp.done) {
+      app.appendChild(el('p', { class: 'imp-done', text: tr('Saved {0} workouts.', imp.done[0]) }));
+      if (imp.done[1]) app.appendChild(el('p', { class: 'last', text: tr('Skipped {0} already saved.', imp.done[1]) }));
+      app.appendChild(el('button', { class: 'primary wide', text: tr('Done'), on: { click: function () { imp.done = null; location.hash = ''; } } }));
+      return;
+    }
+    if (!imp.list) {
+      app.appendChild(el('p', { class: 'last', text: tr('In Notes, select your workouts and tap Copy. Then paste them here.') }));
+      var ta = el('textarea', { class: 'imp-text', rows: '12', placeholder: tr('Dec 4 leg day\nStairmaster 15 min\nGlute bridge 10x70, 10x100, 8x110'),
+        'aria-label': tr('Paste your notes here'), on: { input: function (e) { imp.text = e.target.value; } } });
+      ta.value = imp.text;
+      app.appendChild(ta);
+      var msg = el('p', { class: 'status warn' });
+      app.appendChild(msg);
+      app.appendChild(el('button', { class: 'primary wide', text: tr('Preview'), on: { click: function () {
+        var found = window.LIFTLOG_NOTES.parse(imp.text, { today: today(), unit: db.unit, canon: canon, typeOf: knownType, dayFirst: lang === 'es' });
+        if (!found.length) { msg.textContent = tr('No workouts found. Start each one with a date, then lines like "Glute bridge 10x70, 10x100".'); return; }
+        found.forEach(function (x) { x.skip = false; });
+        imp.list = found; renderImport();
+      } } }));
+      return;
+    }
+
+    var list = imp.list, count = 0, dups = 0;
+    app.appendChild(el('p', { class: 'last', text: tr('Check each workout, then save. Tap a day type to change it.') }));
+    list.forEach(function (x, idx) {
+      var dup = isDup(x, idx);
+      if (dup) dups++; else if (!x.skip) count++;
+      var off = dup || x.skip;
+      var box = el('div', { class: 'section imp' + (off ? ' off' : '') });
+      box.appendChild(el('div', { class: 'meta' }, [
+        el('input', { type: 'date', value: x.date, 'aria-label': tr('Date'),
+          on: { change: function (e) { if (e.target.value) { x.date = e.target.value; x.dateGuessed = false; keep(); } } } }),
+        dup ? el('span', { class: 'added', text: tr('Already saved') }) :
+          el('button', { class: 'chip' + (x.skip ? '' : ' on'), text: x.skip ? tr('Skip') : '✓ ' + tr('Import'),
+            on: { click: function () { x.skip = !x.skip; keep(); } } }),
+        el('div', { class: 'toggle' }, TYPES.map(function (t) {
+          return el('button', { class: (x.type === t ? 'on ' : '') + t, text: short(t), on: { click: function () { x.type = t; keep(); } } });
+        }))
+      ]));
+      if (x.dateGuessed) box.appendChild(el('p', { class: 'status warn', text: tr('No date found. Check it.') }));
+      var lines = el('div', { class: 'imp-lines' });
+      if (x.cardio) lines.appendChild(el('div', {}, [el('span', { text: exName(x.cardio.name) }), el('span', { class: 'sub', text: tr('{0} min', x.cardio.minutes) })]));
+      x.exercises.forEach(function (e) {
+        lines.appendChild(el('div', {}, [el('span', { text: exName(e.name) }), el('span', { class: 'sub', text: setsText(e) || '—' })]));
+      });
+      box.appendChild(lines);
+      app.appendChild(box);
+    });
+    function keep() { var y = window.scrollY; renderImport(); window.scrollTo(0, y); }
+
+    if (dups) app.appendChild(el('p', { class: 'last', text: tr('{0} already saved, will be skipped.', dups) }));
+    app.appendChild(el('button', { class: 'primary wide', disabled: count ? undefined : 'disabled',
+      text: !count ? tr('Nothing new to save') : count === 1 ? tr('Save 1 workout') : tr('Save {0} workouts', count), on: { click: function () {
+        var now = Date.now(), n = 0;
+        list.forEach(function (x, idx) {
+          if (x.skip || isDup(x, idx)) return;
+          var w = { id: uid(), date: x.date, type: x.type, created: now + n, exercises: x.exercises.map(function (e) {
+            return { name: e.name, sets: e.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; }) };
+          }) };
+          if (x.cardio) w.cardio = { name: x.cardio.name, minutes: x.cardio.minutes };
+          db.workouts.push(w); n++;
+        });
+        save();
+        imp = { text: '', list: null, done: [n, dups] };
+        renderImport();
+      } } }));
+    app.appendChild(el('button', { class: 'ghost wide', text: tr('Edit text'), on: { click: function () { imp.list = null; renderImport(); } } }));
+  }
+
   // ---------- router ----------
   function route() {
     applyColors();
@@ -970,6 +1069,7 @@
     else if (h === '#account' && cloudOn()) renderAccount();
     else if (h === '#colors') renderColors();
     else if (h === '#language') renderLanguage();
+    else if (h === '#import') renderImport();
     else renderHome();
     window.scrollTo(0, 0);
   }

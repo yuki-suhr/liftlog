@@ -20,7 +20,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   padding-bottom: calc(env(safe-area-inset-bottom) + 24px);
 }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 input:focus { outline: none; border-color: var(--purple) !important; }
 
@@ -118,7 +118,7 @@ h2 {
 .x.del, .danger { transition: color .15s, background .15s; border-radius: 8px; }
 .x.del:hover, .x.del:active, .x.del:focus-visible,
 .danger:hover, .danger:active, .danger:focus-visible { color: #ff4d4f; background: rgba(255, 77, 79, .12); outline: none; }
-.tools { display: flex; justify-content: center; gap: 20px; margin-top: 36px; }
+.tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; margin-top: 36px; }
 .tools button { background: none; border: 0; color: var(--muted); font-size: 14px; text-decoration: underline; }
 .hint { color: var(--muted); font-size: 12px; text-align: center; margin-top: 6px; }
 
@@ -222,3 +222,19 @@ h2 {
 .swatch.on { border-color: var(--text); box-shadow: inset 0 0 0 3px var(--bg); }
 .themes { margin: 12px 0 8px; }
 .dot-sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid #444; margin-right: 8px; vertical-align: -1px; }
+
+/* Import from Notes */
+.imp-text {
+  width: 100%; background: var(--soft); border: 1px solid transparent; border-radius: 10px;
+  padding: 12px; font-size: 16px; resize: vertical; margin-bottom: 8px;
+}
+.imp-text:focus { outline: none; border-color: var(--purple); }
+.wide { width: 100%; margin-top: 12px; }
+.ghost.wide { padding: 12px; }
+.imp .meta { margin-bottom: 8px; }
+.imp .meta input[type=date] { flex: 1 1 auto; width: auto; }
+.imp .chip { padding: 6px 12px; font-size: 14px; }
+.imp-lines div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 15px; }
+.imp-lines .sub { color: var(--muted); text-align: right; }
+.imp.off .imp-lines, .imp.off .toggle { opacity: 0.4; }
+.imp-done { font-size: 20px; font-weight: 600; margin: 16px 0 4px; }
