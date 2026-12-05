@@ -9,6 +9,11 @@
   var UI = {
     ko: {
       '+ Add cardio': '+ 유산소 추가',
+      'See all ({0})': '모두 보기 ({0})', 'Show less': '접기',
+      'Removed from {0}': '{0}에서 삭제했어요', 'Remove from {0}': '{0}에서 삭제',
+      'Delete {0} from all workouts': '모든 운동에서 {0} 삭제',
+      'Delete {0} from all {1} workouts? Other exercises stay.': '운동 {1}개 모두에서 {0}을(를) 삭제할까요? 다른 운동은 그대로예요.',
+      '{0} deleted': '{0} 삭제됨',
       '“{0}” reps? Did you mean {1}?': '“{0}”회? {1} 말씀인가요?',
       '{0} sets have reps like “{1}”. Did you mean {2}?': '“{1}” 같은 횟수가 {0}세트 있어요. {2} 말씀인가요?',
       'Yes, {0}': '네, {0}', 'Yes, fix all': '네, 모두 고치기', 'No, keep it': '아니요, 그대로',
@@ -119,6 +124,11 @@
     },
     es: {
       '+ Add cardio': '+ Añadir cardio',
+      'See all ({0})': 'Ver todo ({0})', 'Show less': 'Ver menos',
+      'Removed from {0}': 'Quitado del {0}', 'Remove from {0}': 'Quitar del {0}',
+      'Delete {0} from all workouts': 'Borrar {0} de todos los entrenamientos',
+      'Delete {0} from all {1} workouts? Other exercises stay.': '¿Borrar {0} de los {1} entrenamientos? Los demás ejercicios se quedan.',
+      '{0} deleted': '{0} borrado',
       '“{0}” reps? Did you mean {1}?': '¿“{0}” repeticiones? ¿Quisiste decir {1}?',
       '{0} sets have reps like “{1}”. Did you mean {2}?': '{0} series tienen repeticiones como “{1}”. ¿Quisiste decir {2}?',
       'Yes, {0}': 'Sí, {0}', 'Yes, fix all': 'Sí, arreglar todo', 'No, keep it': 'No, dejarlo',

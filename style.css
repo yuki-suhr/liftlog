@@ -335,3 +335,5 @@ h2 {
 .note-line { font-style: italic; }
 .pain-dot { color: #ff4d4f; font-size: 14px; }
 .sets .imp-q { margin: 2px 0 8px 28px; }
+.row.static .x.del { margin-left: 4px; }
+.see-all { margin-top: 4px; }
