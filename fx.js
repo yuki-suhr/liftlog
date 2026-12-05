@@ -1,5 +1,5 @@
 // Background effects for the Galaxy and Fairy themes, drawn on one canvas.
-// Heavy shapes (galaxies, nebula, black hole) are drawn once to offscreen
+// Heavy shapes (the black hole) are drawn once to offscreen
 // canvases; each frame only moves and fades small things. ~30 fps, pauses
 // when the app is hidden, and draws one still frame for reduced motion.
 (function () {
@@ -30,93 +30,9 @@
     return c;
   }
 
-  // ---------- galaxy pieces ----------
-  // A spiral galaxy from a few thousand points along two log-spiral arms,
-  // with a warm core, blue-white arms, pink star-forming knots and dark dust.
-  function spiralGalaxy(size, seed) {
-    var r = rng(seed), c = off(size, size), g = c.getContext('2d'), R = size / 2;
-    g.translate(R, R);
-    var halo = g.createRadialGradient(0, 0, 0, 0, 0, R);
-    halo.addColorStop(0, 'rgba(255,236,205,0.55)'); halo.addColorStop(0.12, 'rgba(240,215,255,0.22)');
-    halo.addColorStop(0.45, 'rgba(140,150,255,0.06)'); halo.addColorStop(1, 'rgba(90,100,220,0)');
-    g.fillStyle = halo; g.fillRect(-R, -R, size, size);
-    g.globalCompositeOperation = 'lighter';
-    var arms = 2, n = Math.round(size * 16), b = 0.36, a = R * 0.07;
-    for (var i = 0; i < n; i++) {
-      var arm = i % arms, t = Math.pow(r(), 0.8) * 2.7 * Math.PI;
-      var rad = a * Math.exp(b * t), ang = t + arm * Math.PI;
-      if (rad > R * 0.95) continue;
-      var spread = (0.1 + rad / R * 0.22) * R * 0.35;
-      var x = Math.cos(ang) * rad + gauss(r) * spread, y = Math.sin(ang) * rad + gauss(r) * spread;
-      var k = rad / R, warm = Math.max(0, 1 - k * 2.2);
-      var col = [Math.round(170 + 85 * warm), Math.round(180 + 50 * warm), Math.round(255 - 60 * warm)];
-      g.fillStyle = rgba(col, (0.12 + r() * 0.35) * (1 - k * 0.6));
-      var s = r() < 0.02 ? 1.6 : r() * 0.7 + 0.4;
-      g.fillRect(x, y, s, s);
-    }
-    // Soft glow along the arms so they read as light, not dots.
-    for (var q = 0; q < 220; q++) {
-      var tq = Math.pow(r(), 0.8) * 2.7 * Math.PI, rq = a * Math.exp(b * tq), aq = tq + (q % 2) * Math.PI;
-      if (rq > R * 0.9) continue;
-      var qx = Math.cos(aq) * rq + gauss(r) * 4, qy = Math.sin(aq) * rq + gauss(r) * 4, qs = (0.06 + rq / R * 0.1) * R;
-      var qg = g.createRadialGradient(qx, qy, 0, qx, qy, qs);
-      qg.addColorStop(0, 'rgba(175,185,255,0.07)'); qg.addColorStop(1, 'rgba(150,160,255,0)');
-      g.fillStyle = qg; g.fillRect(qx - qs, qy - qs, qs * 2, qs * 2);
-    }
-    // Pink star-forming knots along the arms.
-    for (var j = 0; j < 18; j++) {
-      var tt = (0.8 + r() * 1.8) * Math.PI, rr = a * Math.exp(b * tt), aa = tt + (j % 2) * Math.PI;
-      var kx = Math.cos(aa) * rr + gauss(r) * 6, ky = Math.sin(aa) * rr + gauss(r) * 6, ks = 1.5 + r() * 3;
-      var kg = g.createRadialGradient(kx, ky, 0, kx, ky, ks);
-      kg.addColorStop(0, 'rgba(255,160,215,0.35)'); kg.addColorStop(1, 'rgba(255,120,200,0)');
-      g.fillStyle = kg; g.fillRect(kx - ks, ky - ks, ks * 2, ks * 2);
-    }
-    // Dust lanes: darker points along the inside edge of each arm.
-    g.globalCompositeOperation = 'source-over';
-    for (var d = 0; d < n * 0.18; d++) {
-      var td = (0.5 + r() * 2.0) * Math.PI, rd = a * Math.exp(b * (td - 0.25)), ad = td + (d % 2) * Math.PI;
-      g.fillStyle = 'rgba(8,8,26,' + (0.04 + r() * 0.07) + ')';
-      g.fillRect(Math.cos(ad) * rd + gauss(r) * 6, Math.sin(ad) * rd + gauss(r) * 6, 2.5, 2.5);
-    }
-    g.globalCompositeOperation = 'lighter';
-    var core = g.createRadialGradient(0, 0, 0, 0, 0, R * 0.16);
-    core.addColorStop(0, 'rgba(255,250,235,0.95)'); core.addColorStop(0.35, 'rgba(255,225,180,0.5)'); core.addColorStop(1, 'rgba(255,200,160,0)');
-    g.fillStyle = core; g.fillRect(-R, -R, size, size);
-    return c;
-  }
-
-  // Wispy nebula clouds and a faint milky band, drawn once.
-  function nebula(w, h, seed) {
-    var r = rng(seed), c = off(w, h), g = c.getContext('2d');
-    g.globalCompositeOperation = 'lighter';
-    var cols = [[120, 80, 255], [70, 120, 255], [210, 90, 230], [90, 60, 180]];
-    function blob(x, y, s, col, al) {
-      var gr = g.createRadialGradient(x, y, 0, x, y, s);
-      gr.addColorStop(0, rgba(col, al)); gr.addColorStop(0.5, rgba(col, al * 0.35)); gr.addColorStop(1, rgba(col, 0));
-      g.fillStyle = gr; g.fillRect(x - s, y - s, s * 2, s * 2);
-    }
-    // Big soft clouds.
-    for (var i = 0; i < 7; i++) blob(r() * w, r() * h, (0.25 + r() * 0.35) * Math.max(w, h), cols[i % 4], 0.07 + r() * 0.05);
-    // A diagonal band of many small faint puffs gives texture, like the Milky Way.
-    for (var j = 0; j < 260; j++) {
-      var u = r(), x = u * w * 1.2 - w * 0.1, y = h * (0.85 - u * 0.7) + gauss(r) * h * 0.08;
-      blob(x, y, (8 + r() * 40) * DPR, cols[j % 4], 0.025 + r() * 0.04);
-    }
-    // Dark dust inside the band.
-    g.globalCompositeOperation = 'source-over';
-    for (var k = 0; k < 90; k++) {
-      var v = r(), dx = v * w, dy = h * (0.85 - v * 0.7) + gauss(r) * h * 0.04, ds = (10 + r() * 30) * DPR;
-      var dg = g.createRadialGradient(dx, dy, 0, dx, dy, ds);
-      dg.addColorStop(0, 'rgba(5,6,20,0.18)'); dg.addColorStop(1, 'rgba(5,6,20,0)');
-      g.fillStyle = dg; g.fillRect(dx - ds, dy - ds, ds * 2, ds * 2);
-    }
-    return c;
-  }
-
+  // ---------- galaxy: stars only ----------
   function galaxyScene() {
     var r = rng(11);
-    var neb = nebula(W, H, 5);
-    var big = spiralGalaxy(Math.round(Math.min(W, H) * 0.9), 3), small = spiralGalaxy(Math.round(Math.min(W, H) * 0.42), 9);
     var starCols = [[255, 255, 255], [210, 225, 255], [255, 240, 220], [200, 210, 255], [255, 225, 205]];
     var sprites = starCols.map(function (c) { return glowSprite(c, 24 * DPR, 0.08); });
     var stars = [];
@@ -131,14 +47,7 @@
     var shoot = null, nextShoot = 4 + r() * 6;
     return function draw(t, dt) {
       ctx.clearRect(0, 0, W, H);
-      ctx.globalAlpha = 1; ctx.drawImage(neb, 0, 0);
       ctx.globalCompositeOperation = 'lighter';
-      function gal(img, x, y, rot, tilt, al) {
-        ctx.save(); ctx.translate(x, y); ctx.scale(1, tilt); ctx.rotate(rot); ctx.globalAlpha = al;
-        ctx.drawImage(img, -img.width / 2, -img.height / 2); ctx.restore();
-      }
-      gal(big, W * 0.82, H * 0.2, -0.5 + t * 0.004, 0.42, 0.9);
-      gal(small, W * 0.12, H * 0.7, 0.9 - t * 0.006, 0.62, 0.6);
       for (var i = 0; i < stars.length; i++) {
         var s = stars[i], y = (s.y - t * s.v) % H; if (y < 0) y += H;
         var tw = reduce ? 1 : 0.7 + 0.3 * Math.sin(t * s.f + s.p);
