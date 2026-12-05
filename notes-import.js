@@ -66,7 +66,7 @@
     'shoulder presses': 'Shoulder press', 'ohp': 'Shoulder press', 'bench': 'Bench press', 'planks': 'Plank', 'dead bugs': 'Dead bug',
     'cable crunches': 'Cable crunch', 'crunches': 'Cable crunch', 'russian twists': 'Russian twist', 'back extensions': 'Back extension',
     'hanging knee raises': 'Hanging knee raise', 'knee raises': 'Hanging knee raise', 'reverse crunches': 'Reverse crunch',
-    'leg press machine': 'Leg press', 'side plank': 'Side plank', 'side planks': 'Side plank'
+    'leg press machine': 'Leg press', 'lpm': 'Leg press', 'lp': 'Leg press', 'side plank': 'Side plank', 'side planks': 'Side plank'
   };
 
   var EQUIP = /^(?:(?:the|on|with|w\/?|using)\s+)?(?:machine|cable|cables|dumbbells?|db|barbell|bb|smith(?: machine)?|bands?|kettlebells?|kb|plate|plates|bar|ez bar|rope|free weights?|seated|standing|light|heavy|warm.?up|máquina|maquina|mancuernas?|polea|머신|기구|덤벨|바벨|케이블)$/i;
@@ -158,8 +158,11 @@
   // Turns "10 x 70, 10 at 100, 8 at 110 lb" into [{reps, weight}, ...].
   function parseSets(text, unit) {
     var s = ' ' + text.toLowerCase() + ' ';
+    // Split reps like "8-8-8 (100)" (full, half, hold) stay one set: kept as "8z8z8" until the end.
+    s = s.replace(/(^|[^\d.\/-])(\d{1,2}(?:\s*-\s*\d{1,2}){2,4}|\d{1,2}\s*-\s*\d{1,2}(?=\s*(?:\(|x|×|@|reps?\b)))(?![\d.\/-])/g,
+      function (m, pre, r) { return pre + r.replace(/\s/g, '').replace(/-/g, 'z'); });
     // Weight in brackets: "15 (5)" = 15 reps at 5, "2 8 (10)" = 2 sets of 8 at 10.
-    s = s.replace(/(\d+)\s+(\d+)\s*\(\s*(\d+(?:\.\d+)?)\s*(lbs?|kgs?)?\s*\)/g, function (m, a, b, c, u) { return ' ' + a + ' sets ' + b + ' reps @ ' + c + ' ' + (u || 'lb') + ' , '; })
+    s = s.replace(/(\d+)\s+(\d+(?:z\d+)*)\s*\(\s*(\d+(?:\.\d+)?)\s*(lbs?|kgs?)?\s*\)/g, function (m, a, b, c, u) { return ' ' + a + ' sets ' + b + ' reps @ ' + c + ' ' + (u || 'lb') + ' , '; })
       .replace(/\(\s*(\d+(?:\.\d+)?)\s*(lbs?|kgs?)?\s*\)/g, function (m, c, u) { return ' @ ' + c + ' ' + (u || 'lb') + ' , '; });
     s = s.replace(/[×✕✖*]/g, 'x')
       .replace(/\bset\s*\d+\s*[:.)\-]/g, ' ')
@@ -175,11 +178,12 @@
       .replace(/(\d)\s*@\s*/g, '$1 @ ').replace(/\s@\s*/g, ' @ ')
       .replace(/\b(?:at|with|con|a)\b/g, ' @ ').replace(/\b(?:for|por)\b/g, ' for ').replace(/\b(?:of|de)\b/g, ' of ')
       .replace(/[,;|\/]|\bthen\b|\band\b|\by\b|→|->|>/g, ' , ');
-    var toks = s.match(/\d+(?:\.\d+)?|lb|kg|min|\br\b|\bs\b|x|@|for|of|,/g) || [];
+    var toks = s.match(/\d+(?:z\d+)+|\d+(?:\.\d+)?|lb|kg|min|\br\b|\bs\b|x|@|for|of|,/g) || [];
 
     // Numbers, with what they are (r = reps, w = weight, s = sets) and the word before them.
     var nums = [], op = null;
     toks.forEach(function (t) {
+      if (/^\d+z/.test(t)) { nums.push({ v: parseFloat(t), raw: t.replace(/z/g, '-'), role: 'r', op: op, kg: false }); op = null; return; }
       if (/^\d/.test(t)) { nums.push({ v: parseFloat(t), role: null, op: op, kg: false }); op = null; return; }
       var last = nums[nums.length - 1];
       if (t === 'lb' || t === 'kg') { if (last && !last.role) { last.role = 'w'; last.kg = t === 'kg'; } }
@@ -224,7 +228,7 @@
       }
       var set = { reps: null, weight: null, times: 1 };
       grp.forEach(function (n, i) {
-        if (roles[i] === 'r') set.reps = n.v;
+        if (roles[i] === 'r') set.reps = n.raw || n.v;
         else if (roles[i] === 's') set.times = Math.min(10, Math.max(1, Math.round(n.v)));
         else {
           var w = n.v;
@@ -290,7 +294,7 @@
     var typeOf = opts.typeOf || function () { return null; };
     var dayFirst = !!opts.dayFirst;
     var lines = String(text || '').replace(/\r/g, '').split('\n');
-    var workouts = [], w = null, ex = null, section = null, sectionCardio = null;
+    var workouts = [], w = null, ex = null, section = null, sectionCardio = null, skipped = [];
 
     function newWorkout(date, type) {
       w = { date: date, dateGuessed: !date, type: type, typeFromHeading: !!type, cardio: null, exercises: [] };
@@ -310,6 +314,7 @@
         // Only treat as a date line if nothing else that looks like sets is on it.
         if (!/\d/.test(rest) || (isHeading(rest) && /[a-z\uac00-\ud7a3\u00c0-\u024f]/i.test(rest))) {
           var t = rest ? typeWord(rest) : null;
+          if (rest && !t && /[a-z가-힣À-ɏ]{3,}/i.test(rest)) skipped.push(line);
           if (w && !w.exercises.length && !w.cardio && w.dateGuessed) { w.date = d.date; w.dateGuessed = false; if (t) { w.type = t; w.typeFromHeading = true; } }
           else newWorkout(d.date, t);
           return;
@@ -356,27 +361,37 @@
           if (tail && !/^(lbs?|kg|reps?|sets?|x|at|for|of|bw)\b/i.test(tail[2])) { name = tail[2]; setsText = tail[1]; }
         }
       }
-      name = cleanName(name);
+      var rawName = cleanName(name);
+      name = rawName;
       var sets = setsText ? parseSets(setsText, opts.unit || 'lb') : [];
+      // Under an exercise heading, a short word like "LPM" before the sets is probably
+      // a note about the machine, not a new exercise. Keep it with the heading, but ask.
+      var note = null;
+      if (dated && sets.length && section && /^[a-z\u00c0-\u024f]{1,5}$/i.test(name) && !EQUIP.test(name) &&
+          canon(ALIAS[name.toLowerCase()] || name).toLowerCase() !== section.toLowerCase()) { note = name; name = section; }
       // Under an exercise heading, a word like "machine" before the sets is just a note.
       if (dated && sets.length && section && (!/[a-z\uac00-\ud7a3\u00c0-\u024f]/i.test(name) || EQUIP.test(name))) name = section;
       // Long text is a comment, e.g. "the most recent one is i did 8 reps of 65".
-      if (name.split(/\s+/).length > 5) return;
+      if (name.split(/\s+/).length > 5) { skipped.push(line); return; }
       if (name === name.toUpperCase() && name !== name.toLowerCase()) name = name.toLowerCase();
 
       if (name && /[a-z가-힣À-ɏ]/i.test(name) && !/^(set|sets|reps?|x|at|then|and)\b/i.test(name)) {
         // Long text with no numbers is probably a comment ("felt good today").
-        if (!sets.length && name.split(/\s+/).length > 6) return;
+        if (!sets.length && name.split(/\s+/).length > 6) { skipped.push(line); return; }
         ensure();
         var key = canon(ALIAS[name.toLowerCase()] || name);
         key = key.charAt(0).toUpperCase() + key.slice(1);
         var same = w.exercises.filter(function (e) { return e.name.toLowerCase() === key.toLowerCase(); })[0];
         if (same) { ex = same; ex.sets = ex.sets.concat(sets); }
         else { ex = { name: key, sets: sets }; w.exercises.push(ex); }
+        if (note) {
+          var as = canon(ALIAS[note.toLowerCase()] || note);
+          (ex.flags = ex.flags || []).push({ kind: 'note', word: rawName, as: as.charAt(0).toUpperCase() + as.slice(1), sets: sets });
+        }
         if (!dated) { section = key; sectionCardio = null; }
       } else if (sets.length && ex) {
         ex.sets = ex.sets.concat(sets); // sets on their own line under the name
-      }
+      } else if (/[a-z가-힣À-ɏ\d]/i.test(line)) skipped.push(line);
     });
 
     // Tidy up: drop empty exercises and workouts, guess day types.
@@ -396,12 +411,13 @@
         var votes = { upper: 0, lower: 0, core: 0 };
         x.exercises.forEach(function (e) { var t = typeOf(e.name) || guessType(e.name); if (t) votes[t]++; });
         x.type = ['lower', 'upper', 'core'].reduce(function (best, t) { return votes[t] > votes[best] ? t : best; }, 'lower');
-        if (!x.exercises.length && x.cardio) x.type = 'lower';
+        if (!x.exercises.length && x.cardio) x.type = 'cardio';
       }
       if (!x.date) x.date = today;
       delete x.typeFromHeading;
       out.push(x);
     });
+    out.skipped = skipped; // lines that were not read, so they can be checked
     return out;
   }
 

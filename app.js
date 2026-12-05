@@ -9,14 +9,16 @@
       'Seated row', 'Pull-up', 'Bicep curl', 'Tricep pushdown', 'Lateral raise'],
     lower: ['Glute bridge', 'Squat', 'Leg press', 'Romanian deadlift', 'Deadlift', 'Lunge',
       'Leg curl', 'Leg extension', 'Hip thrust', 'Calf raise'],
-    core: ['Plank', 'Dead bug', 'Cable crunch', 'Hanging knee raise', 'Russian twist']
+    core: ['Plank', 'Dead bug', 'Cable crunch', 'Hanging knee raise', 'Russian twist'],
+    cardio: []
   };
-  var TYPES = ['upper', 'lower', 'core'];
-  var LABEL = { upper: 'Upper body', lower: 'Lower body', core: 'Core' };
-  var SHORT = { upper: 'Upper', lower: 'Lower', core: 'Core' };
-  var COLOR = { upper: 'var(--blue)', lower: 'var(--purple)', core: 'var(--pink)' };
-  var CSSVAR = { upper: '--blue', lower: '--purple', core: '--pink' };
-  var DEFAULT_COLORS = { upper: '#4f7cff', lower: '#a259ff', core: '#ff4f9a' };
+  var CARDIO = ['Stairmaster', 'Treadmill', 'Incline walk', 'Bike', 'Elliptical', 'Rowing machine'];
+  var TYPES = ['upper', 'lower', 'core', 'cardio'];
+  var LABEL = { upper: 'Upper body', lower: 'Lower body', core: 'Core', cardio: 'Cardio' };
+  var SHORT = { upper: 'Upper', lower: 'Lower', core: 'Core', cardio: 'Cardio' };
+  var COLOR = { upper: 'var(--blue)', lower: 'var(--purple)', core: 'var(--pink)', cardio: 'var(--teal)' };
+  var CSSVAR = { upper: '--blue', lower: '--purple', core: '--pink', cardio: '--teal' };
+  var DEFAULT_COLORS = { upper: '#4f7cff', lower: '#a259ff', core: '#ff4f9a', cardio: '#22c7c7' };
   var SWATCHES = ['#4f7cff', '#4fc3ff', '#22c7c7', '#3ecf8e', '#f5c542', '#ff8a3d',
     '#ff5a5f', '#ff4f9a', '#e05cff', '#a259ff', '#b9a6ff', '#c8c8d0'];
   var THEMES = {
@@ -166,6 +168,9 @@
     return d.toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   }
   function num(v) { var n = parseFloat(v); return isNaN(n) ? null : n; }
+  // Reps can be split, e.g. "8-8-8" = 8 full + 8 half + 8 hold. On the number
+  // keypad, tap "." to get "-".
+  function cleanReps(v) { return String(v).replace(/[.,·\s]/g, '-').replace(/[^\d-]/g, '').replace(/-{2,}/g, '-').replace(/^-/, ''); }
 
   // The most recent earlier workout that has this exercise (for "Last time").
   function lastTime(name, current) {
@@ -233,13 +238,14 @@
   var ROUTINE = {
     upper: { cardio: null, exercises: ['Lat pulldown', 'Seated row', 'Shoulder press', 'Bicep curl'] },
     lower: { cardio: 'Stairmaster', exercises: ['Glute bridge', 'Leg press', 'Romanian deadlift', 'Leg curl'] },
-    core: { cardio: null, exercises: ['Plank', 'Dead bug', 'Cable crunch', 'Hanging knee raise'] }
+    core: { cardio: null, exercises: ['Plank', 'Dead bug', 'Cable crunch', 'Hanging knee raise'] },
+    cardio: { cardio: 'Stairmaster', exercises: [] }
   };
   function blankSets() { return [{ reps: '', weight: '' }, { reps: '', weight: '' }, { reps: '', weight: '' }]; }
 
   function startWorkout(type) {
     var w = { id: uid(), date: today(), type: type, created: Date.now(), exercises: [] };
-    var prev = sorted().filter(function (x) { return x.type === type && x.exercises.length; })[0];
+    var prev = sorted().filter(function (x) { return x.type === type && (x.exercises.length || (type === 'cardio' && x.cardio)); })[0];
     if (prev) {
       // Same exercises, same order, last time's reps + weights filled in.
       w.exercises = prev.exercises.map(function (e) {
@@ -281,17 +287,26 @@
     var list = el('div', { class: 'list' });
     var ws = sorted();
     if (!ws.length) list.appendChild(el('p', { class: 'empty', text: tr('No workouts yet. Tap a button above to start.') }));
+    var dup = duplicates(ws);
     ws.forEach(function (w) {
       var parts = w.exercises.map(function (e) { return exName(e.name); });
       if (w.cardio && w.cardio.minutes) parts.unshift((w.cardio.name ? exName(w.cardio.name) : tr('Cardio')) + ' ' + tr('{0} min', w.cardio.minutes));
       var names = parts.join(' · ') || tr('Nothing logged yet');
-      list.appendChild(el('button', { class: 'row', on: { click: function () { location.hash = '#w/' + w.id; } } }, [
+      var row = el('button', { class: 'row', on: { click: function () { location.hash = '#w/' + w.id; } } }, [
         el('div', { class: 'grow' }, [
           el('div', { text: niceDate(w.date) }),
           el('div', { class: 'sub', text: names })
         ]),
         el('span', { class: 'tag ' + w.type, text: short(w.type) })
-      ]));
+      ]);
+      list.appendChild(swipeRow(row, w));
+      if (dup[w.id]) {
+        list.appendChild(el('div', { class: 'dup' }, [
+          el('span', { class: 'grow', text: tr('Looks like a duplicate') }),
+          el('button', { class: 'dup-keep', text: tr('Keep'), on: { click: function () { w.keep = true; save(); renderHome(); } } }),
+          el('button', { class: 'dup-del', text: tr('Delete'), on: { click: function () { removeWorkout(w); } } })
+        ]));
+      }
     });
     app.appendChild(list);
 
@@ -303,6 +318,7 @@
       el('button', { text: tr('Import from Notes'), on: { click: function () { location.hash = '#import'; } } }),
       el('button', { text: tr('Colors'), on: { click: function () { location.hash = '#colors'; } } }),
       el('button', { text: '🌐 ' + langName(lang), 'aria-label': tr('Language'), on: { click: function () { location.hash = '#language'; } } }),
+      db.workouts.length ? el('button', { class: 'tool-del', text: tr('Delete all workouts'), on: { click: function () { location.hash = '#delete-all'; } } }) : null,
       file
     ]));
     if (cloudOn()) {
@@ -336,6 +352,130 @@
       } catch (err) { alert(tr('That file is not a LiftLog backup.')); }
     };
     r.readAsText(f);
+  }
+
+
+  // ---------- deleting ----------
+  // A delete is remembered in db.deleted so it also removes the cloud copy.
+  var undoBox = null;
+  function removeWorkout(w) {
+    var idx = db.workouts.indexOf(w); if (idx < 0) return;
+    db.workouts.splice(idx, 1);
+    db.deleted = db.deleted || {}; db.deleted[w.id] = Date.now(); save();
+    if (location.hash) location.hash = ''; else renderHome();
+    showUndo(tr('Workout deleted'), function () {
+      delete db.deleted[w.id];
+      db.workouts.splice(Math.min(idx, db.workouts.length), 0, w);
+      save(); w.updated = Date.now() + 1; store(); queueSync(); // newer than the delete, so it comes back in the cloud too
+      if (!location.hash) renderHome();
+    });
+  }
+  function showUndo(msg, undo) {
+    if (undoBox) undoBox.remove();
+    var box = el('div', { class: 'undo', role: 'status' }, [
+      el('span', { text: msg }),
+      undo ? el('button', { text: tr('Undo'), on: { click: function () { box.remove(); undoBox = null; undo(); } } }) : null
+    ]);
+    document.body.appendChild(box); undoBox = box;
+    setTimeout(function () { if (undoBox === box) { box.remove(); undoBox = null; } }, 6000);
+  }
+
+  // Swipe a history row right-to-left to show a red Delete button.
+  // Swipe all the way across to delete straight away (with Undo).
+  var openSwipe = null;
+  function swipeRow(row, w) {
+    var wrap = el('div', { class: 'swipe' });
+    var del = el('button', { class: 'swipe-del', text: tr('Delete'), tabindex: '-1', on: { click: function () { removeWorkout(w); } } });
+    wrap.appendChild(del); wrap.appendChild(row);
+    var OPEN = 88, x0 = 0, y0 = 0, base = 0, dx = 0, drag = false, moved = false, id = null;
+    function set(x, anim) {
+      // The row stays put so the date stays readable; the red button slides in over it.
+      del.style.transition = anim ? 'width .2s ease' : 'none';
+      del.style.width = Math.max(-x, 0) + 'px';
+    }
+    function close() { set(0, true); if (openSwipe === close) openSwipe = null; }
+    row.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (openSwipe && openSwipe !== close) openSwipe();
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; drag = false; moved = false;
+      base = openSwipe === close ? -OPEN : 0;
+    });
+    row.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== id) return;
+      var mx = e.clientX - x0, my = e.clientY - y0;
+      if (!drag) {
+        if (Math.abs(mx) < 8) return;
+        if (Math.abs(my) > Math.abs(mx)) { id = null; return; } // scrolling, not swiping
+        drag = true; moved = true;
+        try { row.setPointerCapture(id); } catch (err) { /* ignore */ }
+      }
+      dx = Math.min(0, base + mx); set(dx, false);
+    });
+    function end(e) {
+      if (e.pointerId !== id) return; id = null;
+      if (!drag) return; drag = false;
+      var full = -dx > wrap.offsetWidth * 0.6;
+      if (full) { set(-wrap.offsetWidth, true); setTimeout(function () { removeWorkout(w); }, 180); }
+      else if (-dx > OPEN / 2) { set(-OPEN, true); openSwipe = close; }
+      else close();
+    }
+    row.addEventListener('pointerup', end);
+    row.addEventListener('pointercancel', end);
+    // Don't open the workout after a swipe; a tap on an open row just closes it.
+    row.addEventListener('click', function (e) {
+      if (moved || openSwipe === close) { e.stopImmediatePropagation(); e.preventDefault(); if (!moved) close(); moved = false; }
+    }, true);
+    return wrap;
+  }
+
+  // Two workouts on the same day that are the same type, or have the same
+  // exercises, are probably a double tap or an import done twice.
+  // Flags the one with less logged (or the newer one) unless you tapped Keep.
+  function filled(w) {
+    return w.exercises.reduce(function (n, e) { return n + e.sets.filter(function (s) { return num(s.reps) || num(s.weight); }).length; }, 0)
+      + (w.cardio && num(w.cardio.minutes) ? 1 : 0);
+  }
+  function exNames(w) { return w.exercises.map(function (e) { return e.name.trim().toLowerCase(); }).sort().join('|'); }
+  function duplicates(ws) {
+    var out = {}, byDate = {};
+    ws.forEach(function (w) { (byDate[w.date] = byDate[w.date] || []).push(w); });
+    Object.keys(byDate).forEach(function (d) {
+      var g = byDate[d];
+      for (var i = 0; i < g.length; i++) for (var j = i + 1; j < g.length; j++) {
+        var a = g[i], b = g[j];
+        if (a.type !== b.type && (exNames(a) !== exNames(b) || !a.exercises.length)) continue;
+        var fa = filled(a), fb = filled(b);
+        var extra = fa !== fb ? (fa < fb ? a : b) : ((a.created || 0) > (b.created || 0) ? a : b);
+        if (!extra.keep && !out[a.id === extra.id ? b.id : a.id]) out[extra.id] = true;
+      }
+    });
+    return out;
+  }
+
+  function renderDeleteAll() {
+    titleEl.textContent = tr('Delete all workouts');
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    var n = db.workouts.length;
+    var input = el('input', { autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', placeholder: 'DELETE', 'aria-label': tr('Type DELETE to confirm') });
+    var go = el('button', { class: 'big-del', text: tr('Delete all {0} workouts', n), disabled: true, on: { click: function () {
+      if (input.value.trim().toUpperCase() !== 'DELETE') return;
+      var now = Date.now();
+      db.deleted = db.deleted || {};
+      db.workouts.forEach(function (w) { db.deleted[w.id] = now; });
+      db.workouts = []; save();
+      location.hash = '';
+      showUndo(tr('All workouts deleted'), null);
+    } } });
+    input.addEventListener('input', function () { go.disabled = input.value.trim().toUpperCase() !== 'DELETE'; });
+    app.appendChild(el('div', { class: 'del-all' }, [
+      el('p', { text: user ? tr('This removes all {0} workouts from this phone and your cloud account. It can\'t be undone.', n)
+        : tr('This removes all {0} workouts from this phone. It can\'t be undone.', n) }),
+      el('p', { class: 'sub', text: tr('Save a backup first so you can bring them back later.') }),
+      el('button', { class: 'ghost wide', text: tr('Save backup'), on: { click: backup } }),
+      el('label', { text: tr('Type DELETE to confirm') }),
+      input, go
+    ]));
   }
 
   // ---------- workout ----------
@@ -378,9 +518,7 @@
 
     app.appendChild(el('button', { class: 'danger', text: tr('Delete this workout'), on: { click: function () {
       if (!confirm(tr('Delete this workout?'))) return;
-      db.workouts = db.workouts.filter(function (x) { return x.id !== w.id; });
-      db.deleted = db.deleted || {}; db.deleted[w.id] = Date.now(); save();
-      location.hash = '';
+      removeWorkout(w);
     } } }));
   }
 
@@ -388,7 +526,7 @@
   function cardioSection(w) {
     var box = el('div', { class: 'section' });
     if (!w.cardio) {
-      box.appendChild(el('button', { class: 'ghost', style: 'padding-top:0', text: tr('+ Add cardio warm-up'), on: { click: function () {
+      box.appendChild(el('button', { class: 'ghost', style: 'padding-top:0', text: w.type === 'cardio' ? tr('+ Add cardio') : tr('+ Add cardio warm-up'), on: { click: function () {
         var prev = sorted().filter(function (x) { return x.cardio && x.id !== w.id; })[0];
         w.cardio = { name: prev ? prev.cardio.name : 'Stairmaster', minutes: '' };
         save(); renderWorkout(w);
@@ -397,13 +535,14 @@
     }
     function upd(key) { return function (e) { w.cardio[key] = key === 'name' ? canon(e.target.value) : e.target.value; save(); }; }
     box.appendChild(el('div', { class: 'card-head' }, [
-      el('h3', { text: tr('Cardio warm-up') }),
+      el('h3', { text: w.type === 'cardio' ? tr('Cardio') : tr('Cardio warm-up') }),
       el('button', { class: 'x del', 'aria-label': tr('Remove cardio'), text: '×', on: { click: function () {
         delete w.cardio; save(); renderWorkout(w);
       } } })
     ]));
-    box.appendChild(el('div', { class: 'cardio' }, [
-      el('input', { value: exName(w.cardio.name), 'aria-label': tr('Cardio machine'), placeholder: exName('Stairmaster'), on: { input: upd('name') } }),
+    box.appendChild(el('datalist', { id: 'cardio-list' }, CARDIO.map(function (n) { return el('option', { value: exName(n) }); })));
+    box.appendChild(el('div', { class: 'cardio-in' }, [
+      el('input', { value: exName(w.cardio.name), 'aria-label': tr('Cardio machine'), placeholder: exName('Stairmaster'), list: 'cardio-list', on: { input: upd('name') } }),
       el('input', { type: 'number', inputmode: 'numeric', min: '0', value: w.cardio.minutes, 'aria-label': tr('Minutes'),
         placeholder: '0', on: { input: upd('minutes') } }),
       el('span', { text: tr('min') })
@@ -433,9 +572,11 @@
       var wRow = el('tr', {}, [el('td', { colspan: 5 }, [warn])]);
       wRow.hidden = !warn.textContent;
       function field(key, lbl) {
-        return el('input', { type: 'number', inputmode: key === 'reps' ? 'numeric' : 'decimal', min: '0',
-          step: key === 'reps' ? '1' : 'any', value: s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
-          on: { input: function (e) {
+        var reps = key === 'reps';
+        return el('input', { type: reps ? 'text' : 'number', inputmode: 'decimal', min: reps ? undefined : '0',
+          step: reps ? undefined : 'any', value: s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
+          autocomplete: 'off', on: { input: function (e) {
+            if (reps) { var v = cleanReps(e.target.value); if (v !== e.target.value) e.target.value = v; }
             s[key] = e.target.value; save();
             if (key === 'weight') { warn.textContent = warnText(s); wRow.hidden = !warn.textContent; }
           } } });
@@ -1044,14 +1185,49 @@
       '#' + (w.cardio ? w.cardio.minutes : '');
   }
   // Already saved: same date, and every exercise (and the cardio) is already in that day.
-  function isDup(x, idx) {
-    var saved = db.workouts.some(function (w) {
+  function sameAsSaved(x) {
+    return db.workouts.some(function (w) {
       if (w.date !== x.date) return false;
       if (x.exercises.length) return x.exercises.every(function (e) { return hasEx(w, e.name); });
       return !!(w.cardio && x.cardio && String(w.cardio.minutes) === String(x.cardio.minutes));
     });
-    if (saved) return true;
+  }
+  // Saved workouts on the same date that this one would clash with
+  // (same day type, or any of the same exercises).
+  function clashes(x) {
+    return db.workouts.filter(function (w) {
+      return w.date === x.date && (w.type === x.type || x.exercises.some(function (e) { return hasEx(w, e.name); }));
+    });
+  }
+  // What to do with a workout that clashes: 'both', 'replace' or 'skip'.
+  function choiceOf(x) {
+    if (!clashes(x).length) return 'new';
+    if (!x.choice) x.choice = sameAsSaved(x) ? 'skip' : 'ask';
+    return x.choice;
+  }
+  function isDup(x, idx) {
+    var c = choiceOf(x);
+    if (c === 'skip') return true;
+    if (c !== 'new') return false;
     return imp.list.slice(0, idx).some(function (y) { return y.date === x.date && exKey(y) === exKey(x); });
+  }
+  // Things that look odd and are worth a second look before saving.
+  function oddSet(st, e) {
+    var r = num(st.reps), wt = num(st.weight);
+    if (r !== null && r > 50 && !/-/.test(st.reps)) return true;
+    if (wt !== null && wt > (db.unit === 'kg' ? 300 : 600)) return true;
+    var ws = e.sets.map(function (o) { return num(o.weight); }).filter(function (n) { return n; }).sort(function (a, b) { return a - b; });
+    var mid = ws[Math.floor(ws.length / 2)];
+    return ws.length >= 3 && wt !== null && wt > 0 && (wt > mid * 3 || wt < mid / 3);
+  }
+  function toCheck(x) {
+    var n = choiceOf(x) === 'ask' ? 1 : 0;
+    x.exercises.forEach(function (e) {
+      (e.flags || []).forEach(function (f) { if (!f.ok) n++; });
+      if (!e.okName && e.name.trim().replace(/[^a-z가-힣À-ɏ]/gi, '').length <= 3) n++;
+      if (!e.okNums && e.sets.some(function (st) { return oddSet(st, e); })) n++;
+    });
+    return n;
   }
   function renderImport() {
     titleEl.textContent = tr('Import from Notes');
@@ -1082,6 +1258,12 @@
 
     var list = imp.list, count = 0, dups = 0;
     app.appendChild(el('p', { class: 'last', text: tr('Fix or remove anything, then tap Import all.') }));
+    var checks = list.reduce(function (n, x) { return n + toCheck(x); }, 0);
+    if (checks) app.appendChild(el('p', { class: 'status warn', text: checks === 1 ? tr('1 thing to check below (⚠).') : tr('{0} things to check below (⚠).', checks) }));
+    if (list.skipped && list.skipped.length) {
+      app.appendChild(el('div', { class: 'imp-q' }, [el('p', { text: tr('These lines were not read. Tap Edit text to fix them, or ignore them.') }),
+        el('ul', { class: 'imp-skipped' }, list.skipped.map(function (l) { return el('li', { text: l }); }))]));
+    }
     function del(label, fn) {
       return el('button', { class: 'x del', 'aria-label': label, text: '×', on: { click: function () { fn(); keep(); } } });
     }
@@ -1106,7 +1288,18 @@
           return el('button', { class: (x.type === t ? 'on ' : '') + t, text: short(t), on: { click: function () { x.type = t; keep(); } } });
         }))
       ]));
-      if (dup) box.appendChild(el('p', { class: 'status', text: tr('Already saved. It will be skipped.') }));
+      var ch = choiceOf(x);
+      if (ch !== 'new') {
+        var have = clashes(x).map(function (w) { return short(w.type); }).join(', ');
+        var opts = [['both', tr('Keep both')], ['replace', tr('Replace')], ['skip', tr('Skip')]];
+        box.appendChild(el('div', { class: 'imp-q' + (ch === 'ask' ? ' ask' : '') }, [
+          el('p', { text: tr('You already have one for this date ({0}). Save this one too?', have) }),
+          el('div', { class: 'toggle' }, opts.map(function (o) {
+            return el('button', { class: ch === o[0] ? 'on pick' : '', text: o[1], on: { click: function () { x.choice = o[0]; keep(); } } });
+          })),
+          ch === 'replace' ? el('p', { class: 'sub', text: tr('The saved one is deleted and this one is saved instead.') }) : null
+        ]));
+      } else if (dup) box.appendChild(el('p', { class: 'status', text: tr('Listed twice. It will be skipped.') }));
       if (x.dateGuessed) box.appendChild(el('p', { class: 'status warn', text: tr('No date found. Check it.') }));
 
       // Cardio: just a machine and minutes.
@@ -1124,13 +1317,35 @@
 
       x.exercises.forEach(function (e, ei) {
         var ex = el('div', { class: 'imp-ex' });
+        function ask(text, buttons) {
+          ex.appendChild(el('div', { class: 'imp-q ask' }, [el('p', { text: '⚠ ' + text }),
+            el('div', { class: 'imp-q-btns' }, buttons.map(function (b) {
+              return el('button', { class: b[2] ? 'pick' : '', text: b[0], on: { click: function () { b[1](); keep(); } } });
+            }))]));
+        }
+        (e.flags || []).forEach(function (f) {
+          if (f.ok || !f.sets.some(function (st) { return e.sets.indexOf(st) >= 0; })) return;
+          ask(tr('“{0}” was saved as part of {1}. Does this look right?', f.word, exName(e.name)), [
+            [tr('Looks right'), function () { f.ok = true; }, true],
+            [tr('Make “{0}” its own exercise', exName(f.as)), function () {
+              f.ok = true;
+              e.sets = e.sets.filter(function (st) { return f.sets.indexOf(st) < 0; });
+              x.exercises.splice(ei + 1, 0, { name: f.as, sets: f.sets });
+              if (!e.sets.length) x.exercises.splice(ei, 1);
+            }]
+          ]);
+        });
+        if (!e.okName && e.name.trim().replace(/[^a-z가-힣À-ɏ]/gi, '').length <= 3)
+          ask(tr('“{0}” is a very short name. Is that the exercise?', e.name), [[tr('Looks right'), function () { e.okName = true; }, true]]);
+        if (!e.okNums && e.sets.some(function (st) { return oddSet(st, e); }))
+          ask(tr('Some numbers look unusual. Check the highlighted ones.'), [[tr('Looks right'), function () { e.okNums = true; }, true]]);
         ex.appendChild(el('div', { class: 'imp-name' }, [
           field(e, 'name', { 'aria-label': tr('Exercise name'), placeholder: tr('Exercise name') }, function (v) { return canon(v) || v; }),
           del(tr('Remove exercise'), function () { x.exercises.splice(ei, 1); if (!x.exercises.length && !x.cardio) list.splice(idx, 1); })
         ]));
         ex.appendChild(el('div', { class: 'imp-sets' }, e.sets.map(function (st, si) {
-          return el('div', { class: 'imp-set' }, [
-            field(st, 'reps', Object.assign({ 'aria-label': tr('Reps, set {0}', si + 1) }, numA)),
+          return el('div', { class: 'imp-set' + (!e.okNums && oddSet(st, e) ? ' odd' : '') }, [
+            field(st, 'reps', { 'aria-label': tr('Reps, set {0}', si + 1), type: 'text', inputmode: 'decimal', placeholder: '0' }, cleanReps),
             el('span', { text: '×' }),
             field(st, 'weight', Object.assign({ 'aria-label': tr('Weight, set {0}', si + 1) }, numA)),
             del(tr('Remove set'), function () { e.sets.splice(si, 1); })
@@ -1146,9 +1361,14 @@
     if (dups) app.appendChild(el('p', { class: 'last', text: tr('{0} already saved, will be skipped.', dups) }));
     app.appendChild(el('button', { class: 'primary wide', disabled: count ? undefined : 'disabled',
       text: !count ? tr('Nothing new to save') : tr('Import all ({0})', count), on: { click: function () {
+        if (checks && !confirm(checks === 1 ? tr('1 thing still looks odd. Import anyway?') : tr('{0} things still look odd. Import anyway?', checks))) return;
         var now = Date.now(), n = 0;
         list.forEach(function (x, idx) {
           if (isDup(x, idx)) return;
+          if (choiceOf(x) === 'replace') clashes(x).forEach(function (w) {
+            db.workouts.splice(db.workouts.indexOf(w), 1);
+            db.deleted = db.deleted || {}; db.deleted[w.id] = now;
+          });
           var exs = x.exercises.filter(function (e) { return e.name.trim(); });
           var cardio = x.cardio && (x.cardio.minutes || x.cardio.name.trim()) ? x.cardio : null;
           if (!exs.length && !cardio) return;
@@ -1180,6 +1400,7 @@
     else if (h === '#colors') renderColors();
     else if (h === '#language') renderLanguage();
     else if (h === '#import') renderImport();
+    else if (h === '#delete-all' && db.workouts.length) renderDeleteAll();
     else renderHome();
     window.scrollTo(0, 0);
   }
