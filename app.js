@@ -7,9 +7,14 @@
     upper: ['Bench press', 'Incline dumbbell press', 'Shoulder press', 'Lat pulldown',
       'Seated row', 'Pull-up', 'Bicep curl', 'Tricep pushdown', 'Lateral raise'],
     lower: ['Glute bridge', 'Squat', 'Leg press', 'Romanian deadlift', 'Deadlift', 'Lunge',
-      'Leg curl', 'Leg extension', 'Hip thrust', 'Calf raise']
+      'Leg curl', 'Leg extension', 'Hip thrust', 'Calf raise'],
+    core: ['Plank', 'Dead bug', 'Cable crunch', 'Hanging knee raise', 'Russian twist']
   };
-  var LABEL = { upper: 'Upper body', lower: 'Lower body' };
+  var TYPES = ['upper', 'lower', 'core'];
+  var LABEL = { upper: 'Upper body', lower: 'Lower body', core: 'Core' };
+  var SHORT = { upper: 'Upper', lower: 'Lower', core: 'Core' };
+  var COLOR = { upper: '#4f7cff', lower: '#a259ff', core: '#ff4f9a' };
+  function short(t) { return SHORT[t] || 'Upper'; }
 
   // Goals -> well-known exercises that train that area. type = which day it fits.
   var GOALS = [
@@ -47,10 +52,14 @@
       ['Leg press', 'lower', 'Feet higher on the plate works glutes more.'],
       ['Leg curl', 'lower', 'Slow on the way back.'],
       ['Calf raise', 'lower', 'Pause at the top and bottom.']] },
-    { id: 'core', name: 'Core', note: 'A strong core helps every lift.', ex: [
-      ['Plank', 'upper', 'Log seconds as reps, weight 0.'],
-      ['Cable crunch', 'upper', 'Curl down, round your back.'],
-      ['Hanging knee raise', 'upper', 'Lift knees without swinging.']] }
+    { id: 'core', name: 'Core', note: 'A strong core helps every lift and protects your back.', ex: [
+      ['Plank', 'core', 'Log seconds as reps, weight 0.'],
+      ['Side plank', 'core', 'Hips high, body straight. Log seconds.'],
+      ['Dead bug', 'core', 'Lower back pressed into the floor.'],
+      ['Bird dog', 'core', 'Opposite arm and leg, back flat.'],
+      ['Cable crunch', 'core', 'Curl down, round your back.'],
+      ['Hanging knee raise', 'core', 'Lift knees without swinging.'],
+      ['Reverse crunch', 'core', 'Curl hips up toward your chest.']] }
   ];
   GOALS.forEach(function (g) { g.ex.forEach(function (e) {
     if (SUGGEST[e[1]].indexOf(e[0]) < 0) SUGGEST[e[1]].push(e[0]);
@@ -125,6 +134,8 @@
     return n;
   }
 
+  var GUIDES = window.LIFTLOG_GUIDES;
+  var openGuide = {};
   var app = document.getElementById('app');
   var titleEl = document.getElementById('title');
   var backBtn = document.getElementById('backBtn');
@@ -145,7 +156,8 @@
   // First-time routines. After that, each day copies your last day of the same type.
   var ROUTINE = {
     upper: { cardio: null, exercises: ['Lat pulldown', 'Seated row', 'Shoulder press', 'Bicep curl'] },
-    lower: { cardio: 'Stairmaster', exercises: ['Glute bridge', 'Leg press', 'Romanian deadlift', 'Leg curl'] }
+    lower: { cardio: 'Stairmaster', exercises: ['Glute bridge', 'Leg press', 'Romanian deadlift', 'Leg curl'] },
+    core: { cardio: null, exercises: ['Plank', 'Dead bug', 'Cable crunch', 'Hanging knee raise'] }
   };
   function blankSets() { return [{ reps: '', weight: '' }, { reps: '', weight: '' }, { reps: '', weight: '' }]; }
 
@@ -178,12 +190,9 @@
     titleEl.textContent = 'LiftLog';
     backBtn.hidden = true;
     app.innerHTML = '';
-    app.appendChild(el('div', { class: 'start' }, [
-      el('button', { class: 'big upper', on: { click: function () { startWorkout('upper'); } } },
-        ['Upper body']),
-      el('button', { class: 'big lower', on: { click: function () { startWorkout('lower'); } } },
-        ['Lower body'])
-    ]));
+    app.appendChild(el('div', { class: 'start' }, TYPES.map(function (t) {
+      return el('button', { class: 'big ' + t, text: LABEL[t], on: { click: function () { startWorkout(t); } } });
+    })));
 
     app.appendChild(el('div', { class: 'nav' }, [
       el('button', { on: { click: function () { location.hash = '#progress'; } } }, [
@@ -205,7 +214,7 @@
           el('div', { text: niceDate(w.date) }),
           el('div', { class: 'sub', text: names })
         ]),
-        el('span', { class: 'tag ' + w.type, text: w.type === 'upper' ? 'Upper' : 'Lower' })
+        el('span', { class: 'tag ' + w.type, text: short(w.type) })
       ]));
     });
     app.appendChild(list);
@@ -242,13 +251,13 @@
 
   // ---------- workout ----------
   function renderWorkout(w) {
-    titleEl.textContent = LABEL[w.type];
+    titleEl.textContent = LABEL[w.type] || LABEL.upper;
     backBtn.hidden = false;
     app.innerHTML = '';
 
-    var typeToggle = el('div', { class: 'toggle' }, ['upper', 'lower'].map(function (t) {
+    var typeToggle = el('div', { class: 'toggle' }, TYPES.map(function (t) {
       return el('button', {
-        class: (w.type === t ? 'on ' : '') + t, text: t === 'upper' ? 'Upper' : 'Lower',
+        class: (w.type === t ? 'on ' : '') + t, text: short(t),
         on: { click: function () { w.type = t; save(); renderWorkout(w); } }
       });
     }));
@@ -265,7 +274,7 @@
     var listId = 'sugg';
     var used = {};
     db.workouts.forEach(function (x) { if (x.type === w.type) x.exercises.forEach(function (e) { used[e.name] = 1; }); });
-    SUGGEST[w.type].forEach(function (n) { used[n] = 1; });
+    (SUGGEST[w.type] || []).forEach(function (n) { used[n] = 1; });
     var dl = el('datalist', { id: listId }, Object.keys(used).map(function (n) { return el('option', { value: n }); }));
     var input = el('input', { placeholder: 'Add exercise', list: listId, enterkeyhint: 'done' });
     function add() {
@@ -407,7 +416,7 @@
       .filter(function (r) { return r.h.length; });
     var list = el('div', { class: 'list' });
     if (!rows.length) list.appendChild(el('p', { class: 'empty', text: 'Log a workout and your progress shows up here.' }));
-    ['upper', 'lower'].forEach(function (t) {
+    TYPES.forEach(function (t) {
       var mine = rows.filter(function (r) { return r.h[r.h.length - 1].type === t; });
       if (!mine.length) return;
       list.appendChild(el('h2', { class: 'grp', text: LABEL[t] }));
@@ -474,7 +483,7 @@
     var t0 = Date.parse(h[0].date), t1 = Date.parse(h[h.length - 1].date);
     function x(d) { return h.length === 1 ? (L + W - R) / 2 : L + (Date.parse(d.date) - t0) / (t1 - t0) * (W - L - R); }
     function y(v) { return T + (hi - v) / (hi - lo) * (H - T - B); }
-    var color = type === 'upper' ? 'var(--blue)' : 'var(--purple)';
+    var color = type === 'lower' ? 'var(--purple)' : type === 'core' ? 'var(--pink)' : 'var(--blue)';
     var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img',
       'aria-label': 'Heaviest set per day, from ' + h[0].top + ' to ' + h[h.length - 1].top + ' ' + db.unit });
 
@@ -521,7 +530,7 @@
       if (!hasEx(t, name)) { var prev = lastTime(name, t);
         t.exercises.push({ name: name, sets: prev ? prev.ex.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; }) : blankSets() }); }
     } else {
-      db.queued = db.queued || { upper: [], lower: [] };
+      db.queued = db.queued || {};
       db.queued[type] = db.queued[type] || [];
       db.queued[type].push(name);
     }
@@ -548,17 +557,40 @@
       var sec = el('div', { class: 'section' }, [el('h3', { text: g.name }), el('div', { class: 'last', text: g.note })]);
       g.ex.forEach(function (e) {
         var name = e[0], type = e[1], has = inRoutine(name, type);
-        sec.appendChild(el('div', { class: 'row static' }, [
-          el('div', { class: 'grow' }, [el('div', { text: name }), el('div', { class: 'sub wrap', text: e[2] })]),
-          has ? el('span', { class: 'added', text: '✓ ' + (type === 'upper' ? 'Upper' : 'Lower') })
-              : el('button', { class: 'add-btn ' + type, text: '+ ' + (type === 'upper' ? 'Upper' : 'Lower'),
+        var key = g.id + '/' + name, open = !!openGuide[key];
+        var guide = GUIDES && GUIDES.info(name);
+        sec.appendChild(el('div', { class: 'row static ex-row' }, [
+          guide && el('div', { class: 'thumb' }, [GUIDES.draw(name, COLOR[type])]),
+          el('div', { class: 'grow' }, [
+            el('div', { text: name }),
+            el('div', { class: 'sub wrap', text: e[2] }),
+            guide && el('button', { class: 'more', 'aria-expanded': open ? 'true' : 'false', text: open ? 'Less ▴' : 'More info ▾',
+              on: { click: function () { openGuide[key] = !open; var y = window.scrollY; renderGoals(); window.scrollTo(0, y); } } })
+          ]),
+          has ? el('span', { class: 'added', text: '✓ ' + short(type) })
+              : el('button', { class: 'add-btn ' + type, text: '+ ' + short(type),
                   'aria-label': 'Add ' + name + ' to ' + LABEL[type] + ' day',
-                  on: { click: function () { addToRoutine(name, type); renderGoals(); } } })
+                  on: { click: function () { var y = window.scrollY; addToRoutine(name, type); renderGoals(); window.scrollTo(0, y); } } })
         ]));
+        if (guide && open) sec.appendChild(guideBox(name, guide, type));
       });
       app.appendChild(sec);
     });
     if (picked.length) app.appendChild(el('p', { class: 'hint', text: 'Added exercises show up in your next workout of that day. Remove any you don’t like with ×.' }));
+  }
+
+  // How-to panel under an exercise: setup, feet, what to feel, tips, mistakes.
+  function guideBox(name, gd, type) {
+    function item(label, kids) { return el('div', { class: 'gi' }, [el('div', { class: 'gl', text: label })].concat(kids)); }
+    function list(a) { return el('ul', {}, a.map(function (t) { return el('li', { text: t }); })); }
+    return el('div', { class: 'guide ' + type }, [
+      el('div', { class: 'guide-fig' }, [GUIDES.draw(name, COLOR[type])]),
+      item('Set up', [el('p', { text: gd.setup })]),
+      item('Feet', [el('p', { text: gd.feet })]),
+      item('Feel it', [el('p', { text: gd.feel })]),
+      item('Tips', [list(gd.tips)]),
+      item('Avoid', [list(gd.avoid)])
+    ]);
   }
 
   // ---------- router ----------
