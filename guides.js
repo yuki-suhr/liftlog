@@ -555,6 +555,337 @@
     }
   };
 
+  // Same movement drawing as another exercise, with its own tips.
+  function like(src, o) { var c = {}, k; for (k in GUIDE[src]) c[k] = GUIDE[src][k]; for (k in o) c[k] = o[k]; return c; }
+  var MORE = {
+    // ----- upper back -----
+    'Shrug': {
+      a: { x: 50, y: 41, t: 180, f: [54, 74], f2: [46, 74], ua: 0, fa: 0, ua2: 0, fa2: 0 },
+      b: { x: 50, y: 41, t: 180, tl: 1.12, f: [54, 74], f2: [46, 74], ua: 0, fa: 0, ua2: 0, fa2: 0 },
+      front: true, kb: 'f', kb2: 'b', load: [{ j: 'ha', k: 'db' }, { j: 'ha2', k: 'db' }], hi: ['shoulders'],
+      setup: 'Stand tall with a dumbbell in each hand at your sides.',
+      feet: 'Hip-width, knees soft.',
+      feel: 'Top of your shoulders, up toward your neck (traps).',
+      tips: ['Lift your shoulders straight up toward your ears.', 'Pause and squeeze for 1–2 seconds at the top.', 'Lower slowly all the way down.'],
+      avoid: ['Rolling your shoulders in circles.', 'Bending your elbows to help.']
+    },
+    'Chest-supported row': {
+      a: { x: 40, y: 46, t: 135, f: [27, 74], hs: [1, 22] },
+      b: { x: 40, y: 46, t: 135, f: [27, 74], hs: [-9, 12] },
+      kb: 'f', eb: 'u', props: [['l', 39, 51, 60, 30], ['l', 46, 45, 46, FLOOR]],
+      load: [{ j: 'ha', k: 'db' }], hi: ['torso'],
+      setup: 'Lie chest-down on an incline bench (about 30–45°), a dumbbell in each hand hanging down.',
+      feet: 'Toes or flat feet on the floor behind you.',
+      feel: 'Middle of your back, between your shoulder blades.',
+      tips: ['Pull your elbows up and back.', 'Squeeze your shoulder blades together at the top.', 'Chest stays on the pad, so your lower back can relax.'],
+      avoid: ['Lifting your chest off the pad.', 'Shrugging up to your ears.']
+    },
+    'Band pull-apart': {
+      a: { x: 50, y: 41, t: 180, f: [54, 74], f2: [46, 74], h: [56, 19], h2: [44, 19] },
+      b: { x: 50, y: 41, t: 180, f: [54, 74], f2: [46, 74], h: [80, 18], h2: [20, 18] },
+      front: true, kb: 'f', kb2: 'b', eb: 'u', eb2: 'u', band: ['ha', 'ha2'], hi: ['shoulders'],
+      setup: 'Hold a light band in front of you at shoulder height, arms straight.',
+      feet: 'Hip-width.',
+      feel: 'Back of your shoulders and upper back.',
+      tips: ['Pull the band apart until it touches your chest.', 'Squeeze your shoulder blades together.', 'Go slow on the way back. High reps (15–20) work well.'],
+      avoid: ['Shrugging your shoulders up.', 'Arching your lower back.']
+    },
+    // ----- lats -----
+    'Straight-arm pulldown': {
+      a: { x: 46, y: 41, t: 165, f: [48, 74], ua: 150, fa: 145 },
+      b: { x: 46, y: 41, t: 165, f: [48, 74], ua: 8, fa: 8 },
+      props: [['r', 82, -10, 5, 85.5]], cable: [{ from: [82, -8], j: 'ha' }],
+      load: [{ j: 'ha', k: 'bar' }], hi: ['torso'],
+      setup: 'Face a high cable with a bar or rope. Step back and hinge forward a little.',
+      feet: 'Hip-width, knees soft.',
+      feel: 'Sides of your back (lats), under your armpits.',
+      tips: ['Keep your arms almost straight the whole time.', 'Sweep the bar down to your thighs.', 'Let your arms rise slowly for a stretch.'],
+      avoid: ['Bending your elbows into a pushdown.', 'Rocking your body.']
+    },
+    // ----- lower back -----
+    'Superman': {
+      a: { x: 50, y: 72, t: 90, hd: 90, th: -90, sh: -90, ft: 0, ua: 90, fa: 90 },
+      b: { x: 50, y: 72, t: 98, hd: 104, th: -97, sh: -98, ft: 0, ua: 103, fa: 103 },
+      hi: ['torso', 'hip'],
+      setup: 'Lie face down, arms reaching straight past your head.',
+      feet: 'Legs straight, toes pointed back.',
+      feel: 'Lower back and glutes.',
+      tips: ['Lift arms, chest and legs a few inches together.', 'Hold 2–3 seconds, then lower slowly.', 'Look at the floor to keep your neck long.'],
+      avoid: ['Cranking your head up.', 'Jerking up fast.']
+    },
+    // ----- legs -----
+    'Leg extension': {
+      a: { x: 40, y: 56, t: 175, th: 90, sh: 8, ft: 95, h: [42, 60] },
+      b: { x: 40, y: 56, t: 175, th: 88, sh: 84, ft: 172, h: [42, 60] },
+      eb: 'b', props: [['r', 26, 58, 30, 4], ['r', 26, 30, 4, 30], ['l', 36, 62, 36, FLOOR]],
+      load: [{ j: 'an', k: 'pad' }], hi: ['th'],
+      setup: 'Sit back in the seat. Pad on the front of your ankles, knees lined up with the machine’s pivot.',
+      feet: 'Toes pointing up.',
+      feel: 'Front of your thighs (quads).',
+      tips: ['Straighten your legs fully and squeeze for 1 second.', 'Lower slowly, 2–3 seconds.', 'Hold the handles to keep your hips down.'],
+      avoid: ['Kicking the weight up fast.', 'Hips lifting off the seat.']
+    },
+    'Lunge': {
+      a: { x: 50, y: 41, t: 180, f: [52, 74], f2: [48, 74], ua: 0, fa: 0 },
+      b: { x: 46, y: 56, t: 176, f: [63, 74], f2: [27, 70], ft2: 55, ua: 0, fa: 0 },
+      kb2: 'd', load: [{ j: 'ha', k: 'db' }], hi: ['th', 'hip'],
+      setup: 'Stand tall, dumbbells at your sides (optional).',
+      feet: 'Hip-width. Take a big step so both knees bend to about 90°.',
+      feel: 'Front of the thigh and glute of the front leg.',
+      tips: ['Drop the back knee straight down toward the floor.', 'Front knee follows your toes.', 'Push through the front heel to come back up.'],
+      avoid: ['Front heel lifting.', 'Leaning way forward.']
+    },
+    'Good morning': {
+      a: { x: 50, y: 41, t: 180, f: [50, 74], hs: [-4, 2] },
+      b: { x: 43, y: 43, t: 100, f: [50, 74], hs: [-4, 2] },
+      eb: 'd', load: [{ j: 'sho', k: 'bar' }], hi: ['th', 'hip'],
+      setup: 'Bar on your upper back like a squat (or hold a plate to your chest). Start light.',
+      feet: 'Hip-width, knees soft.',
+      feel: 'Back of your thighs (hamstrings) stretching, then glutes.',
+      tips: ['Push your hips back and bow forward with a flat back.', 'Go down until you feel a strong stretch.', 'Squeeze your glutes to stand up.'],
+      avoid: ['Rounding your back.', 'Going heavy before the move feels easy.']
+    },
+    'Single-leg Romanian deadlift': {
+      a: { x: 50, y: 41, t: 180, f: [50, 74], th2: -8, sh2: -30, ft2: 60, ua: 0, fa: 0 },
+      b: { x: 46, y: 43, t: 95, f: [50, 74], th2: -86, sh2: -86, ft2: 0, ua: 0, fa: 0 },
+      load: [{ j: 'ha', k: 'db' }], hi: ['th', 'hip'],
+      setup: 'Stand on one leg, a dumbbell in the opposite hand. Hold something for balance if you need to.',
+      feet: 'Standing foot flat, knee slightly bent.',
+      feel: 'Back of the thigh and glute of the standing leg.',
+      tips: ['Tip forward from the hips as the back leg lifts behind you.', 'Keep your hips square to the floor.', 'Stand up by squeezing the glute.'],
+      avoid: ['Rounding your back.', 'Opening your hip toward the ceiling.']
+    },
+    'Seated calf raise': {
+      a: { x: 40, y: 52, t: 180, f: [57, 71], ft: 115, h: [56, 50] },
+      b: { x: 40, y: 52, t: 180, f: [57, 64.5], ft: 50, h: [56, 50] },
+      kb: 'u', eb: 'd', props: [['r', 26, 54, 20, 4], ['l', 36, 58, 36, FLOOR], ['r', 58, 70, 12, 5.5]],
+      load: [{ j: 'kn', k: 'pad', dy: -3 }], hi: ['shin'],
+      setup: 'Sit with the pad on top of your thighs, just above the knees. Balls of your feet on the step.',
+      feet: 'Hip-width, heels hanging off.',
+      feel: 'Lower calves, near the ankle.',
+      tips: ['Let your heels drop for a deep stretch.', 'Push up as high as you can and pause.', 'Higher reps (12–20) work well.'],
+      avoid: ['Bouncing.', 'Short half reps.']
+    },
+    'Single-leg calf raise': {
+      a: { x: 50.4, y: 35, t: 180, f: [50.4, 68], ft: 110, th2: 8, sh2: -70, ft2: 20, h: [64, 30] },
+      b: { x: 51.8, y: 28.8, t: 180, f: [51.8, 61.8], ft: 45, th2: 8, sh2: -70, ft2: 20, h: [64, 26] },
+      eb: 'd', props: [['r', 53, 67.5, 30, 8], ['r', 66, -10, 4, 85.5]], hi: ['shin'],
+      setup: 'Ball of one foot on a step edge, other foot tucked behind. Hold a wall or rail.',
+      feet: 'Heel hanging off, toes forward.',
+      feel: 'Calf of the standing leg.',
+      tips: ['Drop the heel for a full stretch.', 'Rise as high as you can and pause.', 'Hold a dumbbell when both sides get easy.'],
+      avoid: ['Bending your knee to help.', 'Pulling yourself up with your hand.']
+    },
+    'Hip adduction machine': {
+      a: { x: 50, y: 50, t: 180, f: [68, 72], f2: [32, 72], h: [62, 52], h2: [38, 52] },
+      b: { x: 50, y: 50, t: 180, f: [56, 74], f2: [44, 74], h: [62, 52], h2: [38, 52] },
+      front: true, kb: 'f', kb2: 'b', eb: 'f', eb2: 'b', props: [['r', 38, 16, 24, 36], ['r', 32, 52, 36, 4]],
+      load: [{ j: 'kn', k: 'pad' }, { j: 'kn2', k: 'pad' }], hi: ['th', 'th2'],
+      setup: 'Sit with the pads on the inside of your knees. Start only as wide as feels comfortable.',
+      feet: 'On the foot rests.',
+      feel: 'Inner thighs.',
+      tips: ['Squeeze your knees together and pause 1 second.', 'Open back up slowly.', 'Sit tall and still.'],
+      avoid: ['Starting too wide and straining your groin.', 'Letting the weights slam.']
+    },
+    'Sumo squat': {
+      a: { x: 50, y: 41, t: 180, f: [64, 74], f2: [36, 74], hs: [1, 22.5], hs2: [-1, 22.5] },
+      b: { x: 50, y: 53, t: 180, f: [64, 74], f2: [36, 74], hs: [1, 22.5], hs2: [-1, 22.5] },
+      front: true, kb: 'f', kb2: 'b', eb: 'f', eb2: 'b', load: [{ j: 'ha', k: 'db', dy: 2 }], hi: ['th', 'th2'],
+      setup: 'Hold one dumbbell or kettlebell between your legs with both hands.',
+      feet: 'Wider than shoulders, toes turned out.',
+      feel: 'Inner thighs and glutes.',
+      tips: ['Push your knees out over your toes.', 'Sit straight down, chest up.', 'Squeeze your glutes to stand.'],
+      avoid: ['Knees caving in.', 'Leaning forward.']
+    },
+    'Copenhagen plank': {
+      a: { x: 46, y: 64, t: 92, hd: 92, f: [14, 58], ft: 0, f2: [24, 74], ft2: 0, ua2: 0, fa2: 90, ua: 180, fa: 180 },
+      b: { x: 46.6, y: 58, t: 78, hd: 78, f: [14, 58], ft: 0, f2: [14, 60], ft2: 0, ua2: 0, fa2: 90, ua: 180, fa: 180 },
+      dur: 3.4, kb: 'u', kb2: 'd', props: [['r', 2, 60, 22, 15.5]], hi: ['th'],
+      setup: 'Side plank on your elbow with your top leg resting on a bench. Easier: put the knee on the bench, not the foot.',
+      feet: 'Top foot (or knee) on the bench. Bottom leg hangs under it.',
+      feel: 'Inner thigh of the top leg, and your side.',
+      tips: ['Lift your hips until your body is straight.', 'Bring the bottom leg up to meet the bench.', 'Start with 10–20 seconds a side. Log seconds as reps.'],
+      avoid: ['Hips sagging.', 'Doing it if your groin hurts.']
+    },
+    // ----- arms -----
+    'Incline dumbbell curl': {
+      a: { x: 46, y: 56, t: -160, f: [64, 74], ua: 0, fa: 0 },
+      b: { x: 46, y: 56, t: -160, f: [64, 74], ua: 2, fa: 145 },
+      kb: 'u', props: [['l', 44, 60, 34, 30], ['r', 34, 58, 18, 4], ['l', 42, 62, 42, FLOOR]],
+      load: [{ j: 'ha', k: 'db' }], hi: ['ua'],
+      setup: 'Sit back on a bench set to about 45–60°. Arms hang straight down behind your body.',
+      feet: 'Flat on the floor.',
+      feel: 'Front of your upper arm, with a big stretch at the bottom.',
+      tips: ['Keep your elbows pointing down.', 'Curl up, squeeze, lower all the way.', 'Use lighter weight than normal curls.'],
+      avoid: ['Lifting your shoulders off the bench.', 'Swinging.']
+    },
+    'Skull crusher': {
+      a: { x: 56, y: 57, t: -90, hd: -90, f: [74, 74], ua: 168, fa: 175 },
+      b: { x: 56, y: 57, t: -90, hd: -90, f: [74, 74], ua: 168, fa: -112 },
+      kb: 'u', props: [['r', 18, 60, 48, 4], ['l', 24, 64, 24, FLOOR], ['l', 60, 64, 60, FLOOR]],
+      load: [{ j: 'ha', k: 'bar' }], hi: ['ua'],
+      setup: 'Lie on a bench holding an EZ bar or dumbbells straight up over your shoulders.',
+      feet: 'Flat on the floor.',
+      feel: 'Back of your upper arm.',
+      tips: ['Bend only at the elbows, lowering toward your forehead.', 'Upper arms tip back slightly and stay still.', 'Straighten fully and squeeze.'],
+      avoid: ['Elbows flaring out.', 'Going too heavy. Your elbows should feel fine.']
+    },
+    'Bench dip': {
+      a: { x: 47, y: 58, t: 178, f: [82, 74], ft: 180, h: [39, 58] },
+      b: { x: 47, y: 69, t: 176, f: [82, 74], ft: 180, h: [39, 58] },
+      kb: 'u', eb: 'b', props: [['r', 22, 60, 22, 15.5]], hi: ['ua'],
+      setup: 'Hands on the edge of a bench behind you, fingers forward. Legs out in front.',
+      feet: 'Heels on the floor. Bend your knees to make it easier.',
+      feel: 'Back of your upper arms.',
+      tips: ['Lower until elbows are about 90°.', 'Keep your back close to the bench.', 'Press up until your arms are straight.'],
+      avoid: ['Going lower than 90° if your shoulders hurt.', 'Elbows flaring out wide.']
+    },
+    "Farmer's carry": {
+      a: { x: 50, y: 41, t: 180, f: [58, 74], f2: [42, 74], ua: 0, fa: 0, ua2: 0, fa2: 0 },
+      b: { x: 50, y: 41, t: 180, f: [42, 74], f2: [58, 74], ua: 0, fa: 0, ua2: 0, fa2: 0 },
+      dur: 1.6, load: [{ j: 'ha', k: 'db' }], hi: ['fa'],
+      setup: 'Pick up a heavy dumbbell or kettlebell in each hand.',
+      feet: 'Walk with normal, steady steps.',
+      feel: 'Grip and forearms, plus shoulders and core.',
+      tips: ['Stand tall, shoulders back and down.', 'Squeeze the handles hard.', 'Walk 20–40 seconds or a set distance. Log seconds as reps.'],
+      avoid: ['Leaning to one side.', 'Letting your shoulders round forward.']
+    },
+    'Dead hang': {
+      a: { x: 50, y: 42, t: 180, th: 0, sh: 0, ft: 30, h: [50, -3] },
+      b: { x: 50, y: 43, t: 180, th: 3, sh: -3, ft: 30, h: [50, -3] },
+      dur: 4, nofloor: true, props: [['l', 30, -3, 70, -3]], hi: ['fa'],
+      setup: 'Grab a pull-up bar with both hands, about shoulder-width.',
+      feet: 'Hanging, feet off the floor (or toes lightly on a box).',
+      feel: 'Grip and forearms, and a stretch in your shoulders.',
+      tips: ['Just hang, as long as you can.', 'Keep your shoulders gently pulled down.', 'Log seconds as reps.'],
+      avoid: ['Swinging.', 'Dropping down hard at the end.']
+    },
+    // ----- shoulders -----
+    'Front raise': {
+      a: { x: 50, y: 41, t: 180, f: [50, 74], ua: 3, fa: 3 },
+      b: { x: 50, y: 41, t: 180, f: [50, 74], ua: 88, fa: 88 },
+      load: [{ j: 'ha', k: 'db' }], hi: ['sho'],
+      setup: 'Stand tall, light dumbbells in front of your thighs.',
+      feet: 'Hip-width, knees soft.',
+      feel: 'Front of your shoulders.',
+      tips: ['Lift straight in front of you to shoulder height.', 'Slight bend in the elbows.', 'Lower slowly.'],
+      avoid: ['Swinging the weight up.', 'Leaning back.']
+    },
+    'Arnold press': {
+      a: { x: 50, y: 52, t: 180, f: [62, 74], f2: [38, 74], h: [55, 22], h2: [45, 22] },
+      b: { x: 50, y: 52, t: 180, f: [62, 74], f2: [38, 74], h: [56, 5], h2: [44, 5] },
+      front: true, kb: 'f', kb2: 'b', eb: 'd', eb2: 'd', props: [['r', 40, 4, 20, 50], ['r', 32, 54, 36, 4]],
+      load: [{ j: 'ha', k: 'db' }, { j: 'ha2', k: 'db' }], hi: ['s1', 's2'],
+      setup: 'Sit with back support. Dumbbells in front of your chin, palms facing you.',
+      feet: 'Flat on the floor.',
+      feel: 'Front and sides of your shoulders.',
+      tips: ['Turn your palms forward as you press up.', 'Reverse the turn on the way down.', 'Smooth and slow.'],
+      avoid: ['Arching your back.', 'Rushing the twist.']
+    },
+    'Cable lateral raise': {
+      a: { x: 50, y: 41, t: 180, f: [54, 74], f2: [46, 74], h: [50, 40], h2: [22, 22] },
+      b: { x: 50, y: 41, t: 180, f: [54, 74], f2: [46, 74], h: [79.5, 18.5], h2: [22, 22] },
+      front: true, kb: 'f', kb2: 'b', eb: 'd', eb2: 'b', props: [['r', 14, -10, 6, 85.5]],
+      cable: [{ from: [18, 72], j: 'ha' }], load: [{ j: 'ha', k: 'bar' }], hi: ['s1'],
+      setup: 'Stand side-on to a low cable. Hold the handle with the far hand, in front of your hips.',
+      feet: 'Hip-width. Hold the machine with your other hand.',
+      feel: 'Side of the shoulder.',
+      tips: ['Raise out to the side to shoulder height.', 'Lead with your elbow, slight bend.', 'Lower slowly. The cable keeps it working the whole way.'],
+      avoid: ['Shrugging up.', 'Leaning away to swing it.']
+    },
+    // ----- chest -----
+    'Bench press': {
+      a: { x: 56, y: 57, t: -90, hd: -90, f: [74, 74], hs: [3, -22] },
+      b: { x: 56, y: 57, t: -90, hd: -90, f: [74, 74], hs: [4, -6] },
+      kb: 'u', eb: 'd', props: [['r', 18, 60, 48, 4], ['l', 24, 64, 24, FLOOR], ['l', 60, 64, 60, FLOOR]],
+      load: [{ j: 'ha', k: 'plate' }], hi: ['torso'],
+      setup: 'Lie on the bench, eyes under the bar. Grip a little wider than shoulders. Use a spotter or safety arms.',
+      feet: 'Flat on the floor, a bit wider than hips.',
+      feel: 'Chest, plus front shoulders and triceps.',
+      tips: ['Squeeze your shoulder blades together and keep them down.', 'Lower the bar to mid-chest, elbows at about 45°.', 'Press up and slightly back.'],
+      avoid: ['Bouncing the bar off your chest.', 'Elbows flared straight out to the sides.']
+    },
+    'Incline dumbbell press': {
+      a: { x: 46, y: 56, t: -155, f: [64, 74], hs: [7, -3] },
+      b: { x: 46, y: 56, t: -155, f: [64, 74], hs: [7, -22] },
+      kb: 'u', eb: 'd', props: [['l', 44, 60, 33, 31], ['r', 34, 58, 18, 4], ['l', 42, 62, 42, FLOOR]],
+      load: [{ j: 'ha', k: 'db' }], hi: ['torso'],
+      setup: 'Bench at about 30°. Dumbbells at the sides of your chest.',
+      feet: 'Flat on the floor.',
+      feel: 'Upper chest and front shoulders.',
+      tips: ['Press up over your chest, bring them a little closer at the top.', 'Lower slowly until you feel a stretch.', 'Keep shoulder blades pulled back.'],
+      avoid: ['Bench too steep (it turns into a shoulder press).', 'Arching off the bench.']
+    },
+    'Push-up': {
+      a: { x: 50, y: 56, t: 99, hd: 99, f: [18, 72], ft: 0, h: [74, 74] },
+      b: { x: 50, y: 67, t: 94, hd: 94, f: [18, 72], ft: 0, h: [74, 74] },
+      eb: 'u', hi: ['torso'],
+      setup: 'Hands a little wider than shoulders, body in a straight line. Easier: hands on a bench or knees down.',
+      feet: 'On your toes, together or hip-width.',
+      feel: 'Chest, front shoulders and triceps. Core stays tight.',
+      tips: ['Lower your chest to just above the floor.', 'Elbows at about 45°, not flared out.', 'Push the floor away to come up.'],
+      avoid: ['Hips sagging.', 'Only going halfway down.']
+    },
+    'Cable chest fly': {
+      a: { x: 50, y: 41, t: 180, f: [56, 74], f2: [44, 74], h: [82, 14], h2: [18, 14] },
+      b: { x: 50, y: 41, t: 180, f: [56, 74], f2: [44, 74], h: [53, 32], h2: [47, 32] },
+      front: true, kb: 'f', kb2: 'b', eb: 'd', eb2: 'd', props: [['r', 92, -10, 5, 85.5], ['r', 3, -10, 5, 85.5]],
+      cable: [{ from: [92, -6], j: 'ha' }, { from: [8, -6], j: 'ha2' }], load: [{ j: 'ha', k: 'bar' }, { j: 'ha2', k: 'bar' }], hi: ['shoulders'],
+      setup: 'Cables set high, a handle in each hand. Step forward, slight lean. Or use the pec deck machine.',
+      feet: 'One foot forward for balance.',
+      feel: 'Chest, squeezing at the middle.',
+      tips: ['Hug a big tree: arms wide, then together in front of you.', 'Keep a slight bend in your elbows the whole time.', 'Squeeze 1 second, open slowly.'],
+      avoid: ['Turning it into a press by bending the elbows a lot.', 'Going so wide your shoulders hurt.']
+    },
+    // ----- core -----
+    'Cable woodchop': {
+      a: { x: 50, y: 43, t: 180, f: [62, 74], f2: [38, 74], h: [30, 6], h2: [33, 9] },
+      b: { x: 50, y: 46, t: 180, f: [62, 74], f2: [38, 74], h: [68, 46], h2: [66, 48] },
+      front: true, kb: 'f', kb2: 'b', eb: 'd', eb2: 'd', props: [['r', 8, -10, 6, 85.5]],
+      cable: [{ from: [14, -6], j: 'ha' }], load: [{ j: 'ha', k: 'bar' }], hi: ['torso'],
+      setup: 'Set a cable high. Stand side-on and hold the handle with both hands up by the machine.',
+      feet: 'Wider than hips, knees soft. Let the back foot pivot.',
+      feel: 'Sides of your waist (obliques).',
+      tips: ['Pull down and across to the opposite hip.', 'Turn from your middle, arms stay fairly straight.', 'Come back up slowly. Do both sides.'],
+      avoid: ['Pulling with only your arms.', 'Twisting your lower back hard. Let the feet pivot.']
+    },
+    'Russian twist': {
+      a: { x: 50, y: 70, t: 180, tl: 0.85, f: [58, 62], f2: [42, 62], h: [35, 54], h2: [38, 56] },
+      b: { x: 50, y: 70, t: 180, tl: 0.85, f: [58, 62], f2: [42, 62], h: [65, 54], h2: [62, 56] },
+      front: true, kb: 'f', kb2: 'b', eb: 'd', eb2: 'd', load: [{ j: 'ha', k: 'db' }], hi: ['torso'],
+      setup: 'Sit with knees bent, lean back a little with a straight back. Hold a weight at your chest.',
+      feet: 'On the floor (harder: lift them up).',
+      feel: 'Sides of your waist.',
+      tips: ['Turn your shoulders side to side, slowly.', 'Eyes follow your hands.', 'Count each side as 1 rep.'],
+      avoid: ['Rounding your back.', 'Swinging only your arms.']
+    },
+    'Bicycle crunch': {
+      a: { x: 54, y: 72, t: -115, hd: -120, th: 140, sh: 70, ft: 150, th2: 105, sh2: 100, ft2: 150, hs: [-7, -4], hs2: [-7, -4] },
+      b: { x: 54, y: 72, t: -115, hd: -120, th: 105, sh: 100, ft: 150, th2: 140, sh2: 70, ft2: 150, hs: [-7, -4], hs2: [-7, -4] },
+      eb: 'u', eb2: 'u', hi: ['torso'],
+      setup: 'Lie on your back, hands lightly behind your head, legs up.',
+      feet: 'Off the floor. One knee in, the other leg straight out.',
+      feel: 'Sides of your waist and stomach.',
+      tips: ['Bring one elbow toward the opposite knee.', 'Switch sides slowly, like pedaling.', 'Keep your lower back on the floor.'],
+      avoid: ['Pulling on your neck.', 'Going fast and sloppy.']
+    }
+  };
+  for (var mk in MORE) GUIDE[mk] = MORE[mk];
+  GUIDE['Hammer curl'] = like('Bicep curl', {
+    setup: 'Stand tall, dumbbells at your sides, palms facing each other.',
+    feel: 'Outside of your upper arm and forearm.',
+    tips: ['Keep palms facing in the whole time.', 'Elbows stay pinned at your sides.', 'Lower slowly.'],
+    avoid: ['Swinging your body.', 'Elbows drifting forward.'] });
+  GUIDE['Reverse curl'] = like('Bicep curl', {
+    setup: 'Stand tall with a bar or dumbbells, palms facing down.',
+    feel: 'Top of your forearms.',
+    tips: ['Curl up with palms down, wrists straight.', 'Elbows stay at your sides.', 'Use lighter weight than normal curls.'],
+    avoid: ['Wrists bending back.', 'Swinging.'] });
+  GUIDE['Cable curl'] = like('Bicep curl', {
+    props: [['r', 80, -10, 5, 85.5]], cable: [{ from: [80, 72], j: 'ha' }], load: [{ j: 'ha', k: 'bar' }],
+    setup: 'Face a low cable with a straight bar or rope. Step back a little.',
+    tips: ['Elbows pinned at your sides.', 'Squeeze at the top, lower slowly.', 'The cable keeps tension the whole way.'] });
+
   window.LIFTLOG_GUIDES = {
     names: Object.keys(GUIDE),
     has: function (name) { return !!GUIDE[name]; },

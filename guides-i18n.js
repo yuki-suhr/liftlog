@@ -284,4 +284,263 @@
         ['Balancear las piernas.', 'Empujar con las manos.']]
     }
   };
+  var G2 = {
+    'Bench press': {
+      ko: ['눈이 바 아래에 오게 벤치에 누워요. 어깨보다 조금 넓게 잡아요. 보조자나 안전바를 꼭 사용해요.', '바닥에 평평하게, 골반보다 조금 넓게.', '가슴, 그리고 어깨 앞쪽과 삼두.',
+        ['견갑골을 모아서 아래로 고정해요.', '바를 가슴 가운데로 내리고, 팔꿈치는 45° 정도.', '위로, 살짝 뒤쪽으로 밀어요.'],
+        ['바를 가슴에 튕기기.', '팔꿈치를 옆으로 쫙 벌리기.']],
+      es: ['Túmbate en el banco con los ojos bajo la barra. Agarre un poco más ancho que los hombros. Usa a alguien que te asista o barras de seguridad.', 'Apoyados en el suelo, un poco más anchos que la cadera.', 'Pecho, además de hombros delanteros y tríceps.',
+        ['Junta las escápulas y mantenlas abajo.', 'Baja la barra a mitad del pecho, codos a unos 45°.', 'Empuja hacia arriba y un poco hacia atrás.'],
+        ['Rebotar la barra en el pecho.', 'Abrir los codos del todo hacia los lados.']]
+    },
+    'Incline dumbbell press': {
+      ko: ['벤치를 30° 정도로. 덤벨은 가슴 옆에.', '바닥에 평평하게.', '윗가슴과 어깨 앞쪽.',
+        ['가슴 위로 밀어 올리고, 위에서 살짝 모아요.', '늘어나는 느낌이 들 때까지 천천히 내려요.', '견갑골은 뒤로 모아 둬요.'],
+        ['벤치를 너무 세우기(숄더 프레스가 돼요).', '벤치에서 등을 띄우기.']],
+      es: ['Banco a unos 30°. Mancuernas a los lados del pecho.', 'Apoyados en el suelo.', 'Parte alta del pecho y hombros delanteros.',
+        ['Empuja sobre el pecho y acércalas un poco arriba.', 'Baja despacio hasta sentir el estiramiento.', 'Escápulas hacia atrás.'],
+        ['Banco demasiado inclinado (se convierte en press de hombros).', 'Arquearte despegándote del banco.']]
+    },
+    'Push-up': {
+      ko: ['손은 어깨보다 조금 넓게, 몸은 일직선. 쉽게 하려면 벤치에 손을 짚거나 무릎을 대요.', '발끝으로, 모으거나 골반 너비로.', '가슴, 어깨 앞쪽, 삼두. 코어는 단단하게.',
+        ['가슴이 바닥 바로 위까지 내려가요.', '팔꿈치는 45° 정도, 옆으로 벌리지 않게.', '바닥을 밀어내듯 올라와요.'],
+        ['골반이 처지기.', '반만 내려가기.']],
+      es: ['Manos un poco más anchas que los hombros, cuerpo recto. Más fácil: manos en un banco o rodillas apoyadas.', 'De puntillas, juntos o al ancho de la cadera.', 'Pecho, hombros delanteros y tríceps. El core firme.',
+        ['Baja el pecho hasta casi tocar el suelo.', 'Codos a unos 45°, no abiertos.', 'Empuja el suelo para subir.'],
+        ['Dejar caer la cadera.', 'Bajar solo hasta la mitad.']]
+    },
+    'Cable chest fly': {
+      ko: ['케이블을 높게, 양손에 손잡이. 한 걸음 앞으로 나와 살짝 숙여요. 펙덱 머신도 좋아요.', '균형을 위해 한 발을 앞으로.', '가슴, 가운데로 모으며 조여요.',
+        ['큰 나무를 안듯 팔을 넓게 벌렸다가 앞으로 모아요.', '팔꿈치는 계속 살짝 굽힌 채로.', '1초 조이고 천천히 벌려요.'],
+        ['팔꿈치를 많이 굽혀 프레스처럼 하기.', '어깨가 아플 만큼 넓게 벌리기.']],
+      es: ['Poleas altas, un agarre en cada mano. Da un paso adelante e inclínate un poco. O usa la máquina de contractora (pec deck).', 'Un pie delante para tener equilibrio.', 'El pecho, apretando en el centro.',
+        ['Abraza un árbol grande: brazos abiertos y luego juntos delante.', 'Codos un poco flexionados todo el tiempo.', 'Aprieta 1 segundo y abre despacio.'],
+        ['Convertirlo en un press doblando mucho los codos.', 'Abrir tanto que duelan los hombros.']]
+    },
+    'Shrug': {
+      ko: ['양손에 덤벨을 들고 몸 옆에 둔 채 바르게 서요.', '골반 너비, 무릎은 부드럽게.', '어깨 위쪽에서 목 쪽으로(승모근).',
+        ['어깨를 귀 쪽으로 곧게 들어 올려요.', '위에서 1–2초 꽉 조여요.', '끝까지 천천히 내려요.'],
+        ['어깨를 빙글빙글 돌리기.', '팔꿈치를 굽혀서 돕기.']],
+      es: ['De pie, con una mancuerna en cada mano a los lados.', 'Al ancho de la cadera, rodillas suaves.', 'La parte alta de los hombros, hacia el cuello (trapecios).',
+        ['Sube los hombros en línea recta hacia las orejas.', 'Aprieta 1–2 segundos arriba.', 'Baja despacio del todo.'],
+        ['Girar los hombros en círculos.', 'Doblar los codos para ayudarte.']]
+    },
+    'Chest-supported row': {
+      ko: ['30–45° 인클라인 벤치에 가슴을 대고 엎드려요. 양손 덤벨은 아래로 늘어뜨려요.', '발끝이나 발바닥을 뒤쪽 바닥에.', '등 가운데, 견갑골 사이.',
+        ['팔꿈치를 위로, 뒤로 당겨요.', '위에서 견갑골을 모아 꽉 조여요.', '가슴이 패드에 붙어 있어서 허리는 쉴 수 있어요.'],
+        ['가슴을 패드에서 떼기.', '어깨를 귀 쪽으로 으쓱하기.']],
+      es: ['Túmbate boca abajo en un banco inclinado (30–45°), con una mancuerna en cada mano colgando.', 'Puntas o pies apoyados en el suelo detrás.', 'El centro de la espalda, entre las escápulas.',
+        ['Lleva los codos hacia arriba y atrás.', 'Junta las escápulas arriba.', 'El pecho queda en el banco, así la zona lumbar descansa.'],
+        ['Despegar el pecho del banco.', 'Subir los hombros hacia las orejas.']]
+    },
+    'Band pull-apart': {
+      ko: ['가벼운 밴드를 어깨 높이에서 팔을 쭉 펴고 잡아요.', '골반 너비.', '어깨 뒤쪽과 윗등.',
+        ['밴드가 가슴에 닿을 때까지 양옆으로 벌려요.', '견갑골을 모아 조여요.', '돌아올 땐 천천히. 15–20회도 좋아요.'],
+        ['어깨를 으쓱하기.', '허리를 꺾기.']],
+      es: ['Sujeta una banda ligera delante, a la altura de los hombros, brazos rectos.', 'Al ancho de la cadera.', 'La parte de atrás de los hombros y la espalda alta.',
+        ['Separa la banda hasta que toque el pecho.', 'Junta las escápulas.', 'Vuelve despacio. 15–20 reps van bien.'],
+        ['Subir los hombros.', 'Arquear la zona lumbar.']]
+    },
+    'Straight-arm pulldown': {
+      ko: ['높은 케이블에 바나 로프를 달고 마주 서요. 한 걸음 물러나 살짝 숙여요.', '골반 너비, 무릎은 부드럽게.', '겨드랑이 아래 등 옆쪽(광배근).',
+        ['팔은 거의 편 채로 유지해요.', '바를 허벅지까지 쓸어내려요.', '팔이 천천히 올라가며 늘어나게 해요.'],
+        ['팔꿈치를 굽혀 푸시다운처럼 하기.', '몸을 흔들기.']],
+      es: ['De cara a una polea alta con barra o cuerda. Da un paso atrás e inclínate un poco.', 'Al ancho de la cadera, rodillas suaves.', 'Los laterales de la espalda (dorsales), bajo las axilas.',
+        ['Mantén los brazos casi rectos todo el tiempo.', 'Lleva la barra en arco hasta los muslos.', 'Deja que los brazos suban despacio para estirar.'],
+        ['Doblar los codos como en un pushdown.', 'Balancear el cuerpo.']]
+    },
+    'Superman': {
+      ko: ['엎드려서 팔을 머리 위로 쭉 뻗어요.', '다리는 곧게, 발끝은 뒤로.', '허리와 엉덩이.',
+        ['팔, 가슴, 다리를 함께 몇 cm 들어요.', '2–3초 버티고 천천히 내려요.', '바닥을 보면서 목을 길게.'],
+        ['고개를 과하게 들기.', '휙 하고 빠르게 들기.']],
+      es: ['Boca abajo, brazos estirados por delante de la cabeza.', 'Piernas rectas, puntas hacia atrás.', 'Zona lumbar y glúteos.',
+        ['Sube brazos, pecho y piernas unos centímetros a la vez.', 'Aguanta 2–3 segundos y baja despacio.', 'Mira al suelo para alargar el cuello.'],
+        ['Levantar mucho la cabeza.', 'Subir de golpe.']]
+    },
+    'Leg extension': {
+      ko: ['의자 깊숙이 앉아요. 패드는 발목 앞쪽, 무릎은 기계 회전축과 맞춰요.', '발끝은 위로.', '허벅지 앞(대퇴사두근).',
+        ['다리를 끝까지 펴고 1초 조여요.', '2–3초 동안 천천히 내려요.', '손잡이를 잡아 엉덩이가 뜨지 않게.'],
+        ['무게를 빠르게 차올리기.', '엉덩이가 의자에서 뜨기.']],
+      es: ['Siéntate bien atrás. El rodillo en la parte delantera de los tobillos, las rodillas alineadas con el eje de la máquina.', 'Puntas hacia arriba.', 'La parte delantera del muslo (cuádriceps).',
+        ['Estira las piernas del todo y aprieta 1 segundo.', 'Baja despacio, 2–3 segundos.', 'Agarra las asas para no levantar la cadera.'],
+        ['Subir el peso de una patada.', 'Levantar la cadera del asiento.']]
+    },
+    'Lunge': {
+      ko: ['바르게 서요. 양손에 덤벨(선택).', '골반 너비. 양 무릎이 90° 정도 굽혀지게 크게 디뎌요.', '앞다리의 허벅지 앞과 엉덩이.',
+        ['뒷무릎을 바닥 쪽으로 곧게 내려요.', '앞무릎은 발끝 방향으로.', '앞발 뒤꿈치로 밀고 올라와요.'],
+        ['앞꿈치가 들리기.', '상체를 크게 숙이기.']],
+      es: ['De pie, mancuernas a los lados (opcional).', 'Al ancho de la cadera. Da un paso largo para que las dos rodillas lleguen a unos 90°.', 'Muslo delantero y glúteo de la pierna de delante.',
+        ['Baja la rodilla de atrás recta hacia el suelo.', 'La rodilla de delante sigue a los dedos.', 'Empuja con el talón de delante para subir.'],
+        ['Levantar el talón de delante.', 'Inclinarte mucho hacia delante.']]
+    },
+    'Good morning': {
+      ko: ['스쿼트처럼 바를 윗등에 얹어요(또는 원판을 가슴에). 가볍게 시작해요.', '골반 너비, 무릎은 부드럽게.', '허벅지 뒤(햄스트링)가 늘어나고, 일어설 때 엉덩이.',
+        ['엉덩이를 뒤로 빼며 등을 편 채 숙여요.', '강하게 늘어나는 느낌이 들 때까지.', '엉덩이를 조이며 일어나요.'],
+        ['등 굽히기.', '동작이 익숙해지기 전에 무겁게 하기.']],
+      es: ['Barra en la espalda alta como en la sentadilla (o un disco al pecho). Empieza con poco peso.', 'Al ancho de la cadera, rodillas suaves.', 'Estiramiento detrás del muslo (isquios) y luego glúteos.',
+        ['Lleva la cadera atrás e inclínate con la espalda recta.', 'Baja hasta sentir un buen estiramiento.', 'Aprieta los glúteos para subir.'],
+        ['Redondear la espalda.', 'Poner mucho peso antes de dominar el movimiento.']]
+    },
+    'Single-leg Romanian deadlift': {
+      ko: ['한 다리로 서고 반대 손에 덤벨을 들어요. 필요하면 무언가를 잡아 균형을 잡아요.', '디딘 발은 평평하게, 무릎은 살짝 굽혀요.', '디딘 다리의 허벅지 뒤와 엉덩이.',
+        ['뒷다리를 들면서 골반부터 앞으로 숙여요.', '골반은 바닥과 평행하게.', '엉덩이를 조이며 일어나요.'],
+        ['등 굽히기.', '골반이 천장 쪽으로 열리기.']],
+      es: ['De pie sobre una pierna, mancuerna en la mano contraria. Agárrate a algo si lo necesitas.', 'Pie de apoyo plano, rodilla un poco flexionada.', 'Parte de atrás del muslo y glúteo de la pierna de apoyo.',
+        ['Inclínate desde la cadera mientras la otra pierna sube atrás.', 'Cadera paralela al suelo.', 'Sube apretando el glúteo.'],
+        ['Redondear la espalda.', 'Abrir la cadera hacia el techo.']]
+    },
+    'Seated calf raise': {
+      ko: ['패드를 무릎 바로 위 허벅지에 대고 앉아요. 발 앞쪽을 발판에.', '골반 너비, 뒤꿈치는 떠 있게.', '종아리 아래쪽, 발목 근처.',
+        ['뒤꿈치를 내려 충분히 늘려요.', '최대한 높이 올리고 멈춰요.', '12–20회도 좋아요.'],
+        ['반동 주기.', '짧게 반만 하기.']],
+      es: ['Siéntate con el rodillo sobre los muslos, justo encima de las rodillas. La parte delantera del pie en el escalón.', 'Al ancho de la cadera, talones en el aire.', 'Parte baja del gemelo, cerca del tobillo.',
+        ['Baja los talones para estirar bien.', 'Sube lo más alto que puedas y pausa.', '12–20 reps van bien.'],
+        ['Rebotar.', 'Hacer medias repeticiones.']]
+    },
+    'Single-leg calf raise': {
+      ko: ['한 발 앞쪽을 계단 끝에, 다른 발은 뒤로. 벽이나 난간을 잡아요.', '뒤꿈치는 떠 있게, 발끝은 앞으로.', '디딘 다리 종아리.',
+        ['뒤꿈치를 끝까지 내려 늘려요.', '최대한 높이 올라가서 멈춰요.', '양쪽 다 쉬워지면 덤벨을 들어요.'],
+        ['무릎을 굽혀 돕기.', '손으로 몸을 끌어올리기.']],
+      es: ['La parte delantera de un pie en el borde de un escalón, el otro pie atrás. Agárrate a una pared o barandilla.', 'Talón en el aire, punta hacia delante.', 'Gemelo de la pierna de apoyo.',
+        ['Baja el talón para estirar del todo.', 'Sube lo más alto posible y pausa.', 'Coge una mancuerna cuando sea fácil.'],
+        ['Doblar la rodilla para ayudarte.', 'Tirar de ti con la mano.']]
+    },
+    'Hip adduction machine': {
+      ko: ['패드를 무릎 안쪽에 대고 앉아요. 편한 만큼만 벌리고 시작해요.', '발판 위에.', '허벅지 안쪽.',
+        ['무릎을 모아 조이고 1초 멈춰요.', '천천히 다시 벌려요.', '바르게 앉아 몸을 고정해요.'],
+        ['너무 넓게 시작해 사타구니에 무리 주기.', '무게가 쾅 떨어지게 두기.']],
+      es: ['Siéntate con los rodillos por dentro de las rodillas. Empieza solo tan abierto como te resulte cómodo.', 'En los reposapiés.', 'Parte interna del muslo.',
+        ['Junta las rodillas y pausa 1 segundo.', 'Vuelve a abrir despacio.', 'Siéntate recto y quieto.'],
+        ['Empezar demasiado abierto y forzar la ingle.', 'Dejar que el peso golpee.']]
+    },
+    'Sumo squat': {
+      ko: ['덤벨이나 케틀벨 하나를 양손으로 다리 사이에 들어요.', '어깨보다 넓게, 발끝은 바깥으로.', '허벅지 안쪽과 엉덩이.',
+        ['무릎을 발끝 방향 바깥으로 밀어요.', '가슴을 펴고 곧게 앉아요.', '엉덩이를 조이며 일어나요.'],
+        ['무릎이 안으로 모이기.', '상체가 앞으로 숙여지기.']],
+      es: ['Sujeta una mancuerna o pesa rusa entre las piernas con las dos manos.', 'Más ancho que los hombros, puntas hacia fuera.', 'Parte interna del muslo y glúteos.',
+        ['Empuja las rodillas hacia fuera, sobre los dedos.', 'Baja recto, pecho arriba.', 'Aprieta los glúteos para subir.'],
+        ['Rodillas hacia dentro.', 'Inclinarte hacia delante.']]
+    },
+    'Copenhagen plank': {
+      ko: ['팔꿈치로 사이드 플랭크를 하고 위쪽 다리를 벤치에 올려요. 쉽게 하려면 발 대신 무릎을 올려요.', '위쪽 발(또는 무릎)은 벤치에, 아래쪽 다리는 벤치 아래로.', '위쪽 다리의 허벅지 안쪽과 옆구리.',
+        ['몸이 일직선이 될 때까지 골반을 들어요.', '아래쪽 다리를 벤치 쪽으로 들어 올려요.', '한쪽 10–20초부터. 초를 횟수로 기록해요.'],
+        ['골반이 처지기.', '사타구니가 아플 때 하기.']],
+      es: ['Plancha lateral sobre el codo con la pierna de arriba apoyada en un banco. Más fácil: apoya la rodilla, no el pie.', 'Pie (o rodilla) de arriba en el banco. La pierna de abajo cuelga debajo.', 'Parte interna del muslo de arriba y el costado.',
+        ['Sube la cadera hasta que el cuerpo quede recto.', 'Sube la pierna de abajo hacia el banco.', 'Empieza con 10–20 segundos por lado. Anota los segundos como reps.'],
+        ['Dejar caer la cadera.', 'Hacerlo si te duele la ingle.']]
+    },
+    'Hammer curl': {
+      ko: ['바르게 서서 덤벨을 옆에, 손바닥은 서로 마주 보게.', '골반 너비.', '위팔 바깥쪽과 전완.',
+        ['계속 손바닥이 안쪽을 보게 해요.', '팔꿈치는 옆구리에 고정.', '천천히 내려요.'],
+        ['몸을 흔들기.', '팔꿈치가 앞으로 나가기.']],
+      es: ['De pie, mancuernas a los lados, palmas enfrentadas.', 'Al ancho de la cadera.', 'Parte externa del brazo y antebrazo.',
+        ['Palmas hacia dentro todo el tiempo.', 'Codos quietos a los lados.', 'Baja despacio.'],
+        ['Balancear el cuerpo.', 'Codos que se van hacia delante.']]
+    },
+    'Reverse curl': {
+      ko: ['바나 덤벨을 손바닥이 아래를 보게 잡고 바르게 서요.', '골반 너비.', '전완 윗부분.',
+        ['손바닥은 아래로, 손목은 곧게 하고 들어 올려요.', '팔꿈치는 옆구리에.', '일반 컬보다 가벼운 무게로.'],
+        ['손목이 뒤로 꺾이기.', '몸을 흔들기.']],
+      es: ['De pie con barra o mancuernas, palmas hacia abajo.', 'Al ancho de la cadera.', 'Parte de arriba de los antebrazos.',
+        ['Sube con las palmas abajo y las muñecas rectas.', 'Codos a los lados.', 'Menos peso que en el curl normal.'],
+        ['Doblar las muñecas hacia atrás.', 'Balancearte.']]
+    },
+    'Cable curl': {
+      ko: ['낮은 케이블에 일자 바나 로프를 달고 마주 서요. 살짝 뒤로 물러나요.', '골반 너비.', '위팔 앞쪽.',
+        ['팔꿈치는 옆구리에 고정.', '위에서 조이고 천천히 내려요.', '케이블이라 처음부터 끝까지 긴장이 유지돼요.'],
+        ['몸을 흔들기.', '팔꿈치가 앞으로 나가기.']],
+      es: ['De cara a una polea baja con barra recta o cuerda. Da un pequeño paso atrás.', 'Al ancho de la cadera.', 'Parte delantera del brazo.',
+        ['Codos quietos a los lados.', 'Aprieta arriba y baja despacio.', 'La polea mantiene la tensión todo el recorrido.'],
+        ['Balancear el cuerpo.', 'Codos que se van hacia delante.']]
+    },
+    'Incline dumbbell curl': {
+      ko: ['45–60°로 세운 벤치에 기대 앉아요. 팔은 몸 뒤로 곧게 늘어뜨려요.', '바닥에 평평하게.', '위팔 앞쪽, 아래에서 크게 늘어나요.',
+        ['팔꿈치는 아래를 향하게.', '들어 올려 조이고, 끝까지 내려요.', '일반 컬보다 가벼운 무게로.'],
+        ['어깨가 벤치에서 뜨기.', '반동 주기.']],
+      es: ['Siéntate recostado en un banco a 45–60°. Los brazos cuelgan rectos por detrás del cuerpo.', 'Apoyados en el suelo.', 'Parte delantera del brazo, con gran estiramiento abajo.',
+        ['Codos apuntando hacia abajo.', 'Sube, aprieta y baja del todo.', 'Menos peso que en el curl normal.'],
+        ['Despegar los hombros del banco.', 'Balancearte.']]
+    },
+    'Skull crusher': {
+      ko: ['벤치에 누워 EZ바나 덤벨을 어깨 위로 쭉 들어요.', '바닥에 평평하게.', '위팔 뒤쪽.',
+        ['팔꿈치만 굽혀 이마 쪽으로 내려요.', '위팔은 살짝 뒤로 기울인 채 고정.', '끝까지 펴고 조여요.'],
+        ['팔꿈치가 벌어지기.', '너무 무겁게 하기. 팔꿈치가 편해야 해요.']],
+      es: ['Túmbate en un banco con una barra Z o mancuernas estiradas sobre los hombros.', 'Apoyados en el suelo.', 'Parte trasera del brazo.',
+        ['Dobla solo los codos, bajando hacia la frente.', 'Los brazos un poco inclinados hacia atrás y quietos.', 'Estira del todo y aprieta.'],
+        ['Abrir los codos.', 'Usar demasiado peso. Los codos deben sentirse bien.']]
+    },
+    'Bench dip': {
+      ko: ['뒤쪽 벤치 끝에 손을 짚고 손가락은 앞으로. 다리는 앞으로 뻗어요.', '뒤꿈치는 바닥에. 무릎을 굽히면 쉬워져요.', '위팔 뒤쪽.',
+        ['팔꿈치가 90° 정도 될 때까지 내려요.', '등은 벤치 가까이.', '팔이 펴질 때까지 밀어 올려요.'],
+        ['어깨가 아프면 90°보다 깊게 내려가기.', '팔꿈치가 옆으로 크게 벌어지기.']],
+      es: ['Manos en el borde de un banco detrás de ti, dedos hacia delante. Piernas estiradas delante.', 'Talones en el suelo. Dobla las rodillas para hacerlo más fácil.', 'Parte trasera de los brazos.',
+        ['Baja hasta que los codos estén a unos 90°.', 'Espalda cerca del banco.', 'Empuja hasta estirar los brazos.'],
+        ['Bajar más de 90° si te duelen los hombros.', 'Abrir mucho los codos.']]
+    },
+    "Farmer's carry": {
+      ko: ['양손에 무거운 덤벨이나 케틀벨을 들어요.', '평소처럼 일정한 걸음으로 걸어요.', '악력과 전완, 그리고 어깨와 코어.',
+        ['어깨는 뒤로 내리고 바르게 서요.', '손잡이를 꽉 쥐어요.', '20–40초나 정한 거리만큼 걸어요. 초를 횟수로 기록해요.'],
+        ['한쪽으로 기울기.', '어깨가 앞으로 말리기.']],
+      es: ['Coge una mancuerna o pesa rusa pesada en cada mano.', 'Camina con pasos normales y firmes.', 'Agarre y antebrazos, además de hombros y core.',
+        ['Erguido, hombros atrás y abajo.', 'Aprieta fuerte las asas.', 'Camina 20–40 segundos o una distancia fija. Anota los segundos como reps.'],
+        ['Inclinarte hacia un lado.', 'Dejar que los hombros se vayan hacia delante.']]
+    },
+    'Dead hang': {
+      ko: ['풀업 바를 어깨 너비로 양손으로 잡아요.', '매달려서 발은 바닥에서 떼요(또는 박스에 발끝만 살짝).', '악력과 전완, 어깨가 늘어나는 느낌.',
+        ['최대한 오래 매달려 있어요.', '어깨를 살짝 아래로 당겨 둬요.', '초를 횟수로 기록해요.'],
+        ['몸 흔들기.', '마지막에 쿵 떨어지기.']],
+      es: ['Agarra una barra de dominadas con las dos manos, al ancho de los hombros.', 'Colgando, pies sin tocar el suelo (o puntas apenas en un cajón).', 'Agarre y antebrazos, y un estiramiento en los hombros.',
+        ['Solo cuélgate todo lo que puedas.', 'Mantén los hombros un poco hacia abajo.', 'Anota los segundos como reps.'],
+        ['Balancearte.', 'Soltarte de golpe al final.']]
+    },
+    'Front raise': {
+      ko: ['가벼운 덤벨을 허벅지 앞에 들고 바르게 서요.', '골반 너비, 무릎은 부드럽게.', '어깨 앞쪽.',
+        ['앞으로 어깨 높이까지 곧게 들어요.', '팔꿈치는 살짝 굽혀요.', '천천히 내려요.'],
+        ['반동으로 휘두르기.', '몸을 뒤로 젖히기.']],
+      es: ['De pie, mancuernas ligeras delante de los muslos.', 'Al ancho de la cadera, rodillas suaves.', 'Parte delantera de los hombros.',
+        ['Sube recto por delante hasta la altura de los hombros.', 'Codos un poco flexionados.', 'Baja despacio.'],
+        ['Subir el peso con impulso.', 'Echarte hacia atrás.']]
+    },
+    'Arnold press': {
+      ko: ['등받이에 기대 앉아요. 덤벨은 턱 앞에, 손바닥은 나를 향하게.', '바닥에 평평하게.', '어깨 앞쪽과 옆쪽.',
+        ['밀어 올리면서 손바닥을 앞으로 돌려요.', '내려올 땐 반대로 돌려요.', '부드럽고 천천히.'],
+        ['허리 꺾기.', '급하게 돌리기.']],
+      es: ['Siéntate con respaldo. Mancuernas delante de la barbilla, palmas hacia ti.', 'Apoyados en el suelo.', 'Parte delantera y lateral de los hombros.',
+        ['Gira las palmas hacia delante mientras empujas.', 'Gira al revés al bajar.', 'Suave y despacio.'],
+        ['Arquear la espalda.', 'Hacer el giro con prisa.']]
+    },
+    'Cable lateral raise': {
+      ko: ['낮은 케이블 옆에 서요. 먼 쪽 손으로 손잡이를 골반 앞에서 잡아요.', '골반 너비. 다른 손으로 기계를 잡아요.', '어깨 옆쪽.',
+        ['옆으로 어깨 높이까지 들어요.', '팔꿈치가 먼저, 살짝 굽혀요.', '천천히 내려요. 케이블이라 끝까지 자극돼요.'],
+        ['어깨 으쓱하기.', '몸을 기울여 휘두르기.']],
+      es: ['De lado a una polea baja. Coge el agarre con la mano más lejana, delante de la cadera.', 'Al ancho de la cadera. Sujétate a la máquina con la otra mano.', 'Lateral del hombro.',
+        ['Sube hacia el lado hasta la altura del hombro.', 'Guía con el codo, un poco flexionado.', 'Baja despacio. La polea trabaja todo el recorrido.'],
+        ['Subir los hombros.', 'Inclinarte para tirar con impulso.']]
+    },
+    'Cable woodchop': {
+      ko: ['케이블을 높게 설정해요. 옆으로 서서 양손으로 기계 쪽 위에서 손잡이를 잡아요.', '골반보다 넓게, 무릎은 부드럽게. 뒷발은 돌아가도 돼요.', '옆구리(복사근).',
+        ['반대쪽 골반 쪽으로 대각선으로 내려 당겨요.', '팔은 거의 편 채로, 몸통으로 돌려요.', '천천히 올라와요. 양쪽 다 해요.'],
+        ['팔로만 당기기.', '허리를 세게 비틀기. 발을 돌려 주세요.']],
+      es: ['Polea alta. De lado, coge el agarre con las dos manos arriba, junto a la máquina.', 'Más ancho que la cadera, rodillas suaves. Deja girar el pie de atrás.', 'Laterales de la cintura (oblicuos).',
+        ['Tira hacia abajo y cruzando hasta la cadera contraria.', 'Gira desde el centro, brazos casi rectos.', 'Sube despacio. Haz los dos lados.'],
+        ['Tirar solo con los brazos.', 'Torcer fuerte la zona lumbar. Deja que giren los pies.']]
+    },
+    'Russian twist': {
+      ko: ['무릎을 굽히고 앉아 등을 편 채 살짝 뒤로 기대요. 무게는 가슴 앞에.', '바닥에(더 어렵게: 발을 들어요).', '옆구리.',
+        ['어깨를 좌우로 천천히 돌려요.', '시선은 손을 따라가요.', '한쪽씩 1회로 세요.'],
+        ['등 굽히기.', '팔만 흔들기.']],
+      es: ['Siéntate con las rodillas dobladas e inclínate un poco atrás con la espalda recta. Peso al pecho.', 'En el suelo (más difícil: levántalos).', 'Laterales de la cintura.',
+        ['Gira los hombros de lado a lado, despacio.', 'La mirada sigue a las manos.', 'Cuenta cada lado como 1 rep.'],
+        ['Redondear la espalda.', 'Mover solo los brazos.']]
+    },
+    'Bicycle crunch': {
+      ko: ['누워서 손을 머리 뒤에 가볍게 대고 다리를 들어요.', '바닥에서 떼요. 한쪽 무릎은 당기고 다른 다리는 쭉.', '옆구리와 배.',
+        ['한쪽 팔꿈치를 반대쪽 무릎 쪽으로.', '자전거 타듯 천천히 바꿔요.', '허리는 바닥에 붙여요.'],
+        ['목을 당기기.', '빠르고 대충 하기.']],
+      es: ['Boca arriba, manos suaves detrás de la cabeza, piernas arriba.', 'Sin tocar el suelo. Una rodilla hacia ti y la otra pierna estirada.', 'Laterales de la cintura y abdomen.',
+        ['Lleva un codo hacia la rodilla contraria.', 'Cambia despacio, como pedaleando.', 'Zona lumbar pegada al suelo.'],
+        ['Tirar del cuello.', 'Ir rápido y sin control.']]
+    }
+  };
+  for (var k2 in G2) window.LIFTLOG_I18N.guide[k2] = G2[k2];
 })();

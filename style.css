@@ -373,3 +373,30 @@ h2 {
 .chev { color: var(--muted); font-size: 22px; }
 .danger-zone { margin-top: 36px; padding-top: 12px; border-top: 1px solid var(--line); }
 .danger-zone .danger { color: #ff4d4f; }
+
+/* Goals: area -> muscle -> aim */
+.chips.areas { gap: 8px; margin: 4px 0 14px; }
+.chips.areas .chip { padding: 8px 14px; font-size: 15px; }
+.chips.areas .chip.on { background: linear-gradient(135deg, var(--blue), var(--purple)); border-color: transparent; color: #fff; }
+.cnt { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--line); color: var(--text); font-size: 12px; line-height: 18px; text-align: center; }
+.chip.on .cnt { background: rgba(255, 255, 255, 0.25); color: #fff; }
+.mus-list { display: grid; gap: 8px; margin-bottom: 18px; }
+.mus { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; color: var(--text); }
+.mus b { display: block; font-size: 16px; font-weight: 600; }
+.mus .sub { font-size: 13px; }
+.mus .tick { font-size: 18px; color: var(--muted); width: 24px; text-align: center; }
+.mus.on { border-color: var(--purple); }
+.mus.on .tick { color: var(--purple); }
+.seg { display: flex; gap: 4px; background: var(--soft); border-radius: 999px; padding: 3px; margin: 4px 0 8px; }
+.seg button { flex: 1; background: none; border: 0; border-radius: 999px; padding: 8px 6px; font-size: 14px; color: var(--muted); }
+.seg button.on { background: linear-gradient(135deg, var(--blue), var(--purple)); color: #fff; font-weight: 600; }
+.aim-plan { font-size: 14px; margin: 0 0 8px; }
+.protein .p-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; }
+.protein .p-row > span:first-child { flex: 1; }
+.p-in { width: 90px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 18px; color: var(--text); text-align: center; }
+.p-out { padding: 6px 0 14px; }
+.p-big { font-size: 28px; font-weight: 700; background: linear-gradient(135deg, var(--blue), var(--purple)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.foods { margin-top: 6px; }
+.food { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.food .sub { font-size: 13px; }
+.mus .grow, .food .grow { flex: 1; min-width: 0; }
