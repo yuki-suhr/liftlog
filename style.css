@@ -198,19 +198,19 @@ h2 {
 
 /* Exercise guides (Goals) */
 .fig { width: 100%; height: auto; display: block; overflow: hidden; }
-.fig .floor { stroke: #26262f; stroke-width: 1.5; }
-.fig .prop { fill: #1d1d26; }
-.fig .prop-l { stroke: #34343f; stroke-width: 2.5; stroke-linecap: round; }
-.fig .prop-l.thick { stroke: #4a4a58; stroke-width: 3; }
-.fig .cable { stroke: #4a4a58; stroke-width: 1; }
-.fig .bone { stroke: #e9e9ef; stroke-width: 3.2; stroke-linecap: round; }
-.fig .bone.far { stroke: #55555f; }
+.fig .floor { stroke: var(--fig-floor, #26262f); stroke-width: 1.5; }
+.fig .prop { fill: var(--fig-prop, #1d1d26); }
+.fig .prop-l { stroke: var(--fig-propl, #34343f); stroke-width: 2.5; stroke-linecap: round; }
+.fig .prop-l.thick { stroke: var(--fig-cable, #4a4a58); stroke-width: 3; }
+.fig .cable { stroke: var(--fig-cable, #4a4a58); stroke-width: 1; }
+.fig .bone { stroke: var(--fig-bone, #e9e9ef); stroke-width: 3.2; stroke-linecap: round; }
+.fig .bone.far { stroke: var(--fig-far, #55555f); }
 .fig .bone.hi { stroke: var(--hi); }
-.fig .head { fill: #e9e9ef; }
+.fig .head { fill: var(--fig-bone, #e9e9ef); }
 .fig .spot { fill: var(--hi); opacity: 0.85; }
 .fig .band { stroke: var(--hi); stroke-width: 1.6; stroke-dasharray: 2 1.5; }
-.fig .load { fill: #8b8b98; }
-.fig .plate { fill: none; stroke: #8b8b98; stroke-width: 2; }
+.fig .load { fill: var(--fig-load, #8b8b98); }
+.fig .plate { fill: none; stroke: var(--fig-load, #8b8b98); stroke-width: 2; }
 .ex-row { align-items: flex-start; }
 .thumb { width: 96px; flex: none; background: var(--soft); border-radius: 10px; padding: 4px 2px 2px; }
 .more { background: none; border: 0; padding: 6px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; }
@@ -400,3 +400,103 @@ h2 {
 .food { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .food .sub { font-size: 13px; }
 .mus .grow, .food .grow { flex: 1; min-width: 0; }
+
+/* ---------- Themes (Settings → Colors) ---------- */
+.th-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 24px; }
+.th-card {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left;
+  border: 2px solid transparent; border-radius: 16px; padding: 14px 12px 12px; min-height: 118px; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 140, .35);
+}
+.th-card.on { border-color: var(--purple); }
+.th-name { font-size: 17px; font-weight: 700; }
+.th-pills { display: flex; gap: 5px; }
+.th-pills i { width: 26px; height: 12px; border-radius: 999px; }
+.th-note { font-size: 12px; line-height: 1.3; }
+.th-tick { position: absolute; top: 8px; right: 10px; font-weight: 700; color: var(--purple); }
+.th-card[data-prev=coquette] { background-image: radial-gradient(#ffd3e3 1.4px, transparent 1.6px) !important; background-size: 14px 14px; }
+.th-card[data-prev=coquette] .th-name { font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive; font-size: 21px; }
+.th-card[data-prev=coquette] .th-name::after { content: ""; display: inline-block; width: 22px; height: 15px; margin-left: 4px; vertical-align: 2px; background: var(--bow) center / contain no-repeat; }
+.th-card[data-prev=galaxy] { background-image: radial-gradient(1px 1px at 18% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 20%, #fff, transparent), radial-gradient(1.4px 1.4px at 85% 70%, #cfd8ff, transparent), radial-gradient(1px 1px at 40% 80%, #fff, transparent), radial-gradient(ellipse at 20% 0%, rgba(155, 107, 255, .45), transparent 60%) !important; }
+.th-card[data-prev=galaxy] .th-name::after { content: " ✦"; color: #cfd8ff; }
+.th-card[data-prev=fairy] { background-image: radial-gradient(ellipse at 50% -10%, rgba(195, 166, 255, .35), transparent 65%), radial-gradient(1.5px 1.5px at 80% 30%, #f5d76e, transparent), radial-gradient(1.5px 1.5px at 25% 75%, #7fd8a8, transparent) !important; }
+.th-card[data-prev=fairy] .th-name { font-family: Baskerville, Georgia, serif; font-style: italic; text-shadow: 0 0 10px rgba(195, 166, 255, .7); }
+.th-card[data-prev=fairy] .th-name::after { content: " ✧"; color: #f5d76e; }
+
+:root { --bow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28'%3E%3Cpath d='M18 13 12 26l4-1 3-10zM22 13l6 13-4-1-3-10z' fill='%23d6458f'/%3E%3Cpath d='M20 12C14 2 3 2 3 9s11 7 17 3zM20 12c6-10 17-10 17-3s-11 7-17 3z' fill='%23f0609e'/%3E%3Ccircle cx='20' cy='12' r='3.6' fill='%23d6458f'/%3E%3C/svg%3E"); }
+
+/* Coquette: light pink, polka dots, bows */
+[data-style=coquette] { --fig-bone: #6b3a50; --fig-far: #dba7bd; --fig-floor: #f3c6d8; --fig-prop: #f8d6e3; --fig-propl: #e9b3c8; --fig-cable: #d49ab2; --fig-load: #b07a92; }
+[data-style=coquette] body { background-image: radial-gradient(#ffdce8 1.5px, transparent 1.7px); background-size: 22px 22px; background-attachment: fixed; }
+[data-style=coquette] .top { background: rgba(255, 245, 248, .9); }
+[data-style=coquette] .top h1 { font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive; font-size: 30px; font-weight: 700; }
+[data-style=coquette] .top h1::after, [data-style=coquette] h3.deco::after {
+  content: ""; display: inline-block; width: 30px; height: 21px; margin-left: 8px; vertical-align: 3px; background: var(--bow) center / contain no-repeat;
+}
+[data-style=coquette] h3.deco::after { width: 20px; height: 14px; margin-left: 6px; vertical-align: 1px; }
+[data-style=coquette] .big { position: relative; border-radius: 22px; overflow: visible; box-shadow: 0 4px 14px rgba(214, 69, 143, .18); }
+[data-style=coquette] .big::before { content: ""; position: absolute; top: -9px; left: 50%; width: 30px; height: 21px; margin-left: -15px; background: var(--bow) center / contain no-repeat; }
+[data-style=coquette] .unit-btn, [data-style=coquette] .chip, [data-style=coquette] .mus, [data-style=coquette] .seg { border-radius: 999px; }
+[data-style=coquette] .mus { border-radius: 18px; }
+
+/* Galaxy: deep space, twinkling stars */
+[data-style=galaxy] body {
+  background: radial-gradient(ellipse at 15% 0%, rgba(155, 107, 255, .32), transparent 55%),
+    radial-gradient(ellipse at 95% 35%, rgba(91, 140, 255, .22), transparent 50%),
+    radial-gradient(ellipse at 40% 100%, rgba(224, 92, 255, .16), transparent 60%), var(--bg);
+  background-attachment: fixed;
+}
+[data-style=galaxy] body::before, [data-style=galaxy] body::after, [data-style=fairy] body::before, [data-style=fairy] body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  animation: twinkle 5s ease-in-out infinite alternate;
+}
+[data-style=galaxy] body::before {
+  background-image: radial-gradient(1px 1px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 120px 80px, #dfe4ff, transparent),
+    radial-gradient(1.5px 1.5px at 60px 150px, #fff, transparent), radial-gradient(1px 1px at 170px 190px, #c9d2ff, transparent),
+    radial-gradient(1px 1px at 90px 230px, #fff, transparent);
+  background-size: 210px 260px;
+}
+[data-style=galaxy] body::after {
+  background-image: radial-gradient(1.6px 1.6px at 40px 60px, #fff, transparent), radial-gradient(1px 1px at 150px 20px, #e9d6ff, transparent),
+    radial-gradient(1.2px 1.2px at 110px 170px, #fff, transparent);
+  background-size: 290px 330px; animation-delay: -2.5s; animation-duration: 7s;
+}
+[data-style=galaxy] .top, [data-style=galaxy] main, [data-style=fairy] .top, [data-style=fairy] main { position: relative; z-index: 1; }
+[data-style=galaxy] .top { position: sticky; z-index: 5; background: rgba(7, 10, 31, .78); }
+[data-style=galaxy] .top h1 { letter-spacing: .04em; background: linear-gradient(90deg, #cfd8ff, var(--purple)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-style=galaxy] .top h1::after { content: " ✦"; color: #cfd8ff; -webkit-text-fill-color: #cfd8ff; font-size: 16px; vertical-align: 3px; }
+[data-style=galaxy] h3.deco::before { content: "✦ "; color: var(--blue); }
+[data-style=galaxy] .big { box-shadow: 0 0 22px -6px var(--purple); }
+
+/* Fairy: enchanted forest, soft glow, sparkles, a little mushroom */
+[data-style=fairy] body {
+  background: radial-gradient(ellipse at 50% -10%, rgba(195, 166, 255, .22), transparent 60%),
+    radial-gradient(ellipse at 0% 100%, rgba(127, 216, 168, .16), transparent 55%), var(--bg);
+  background-attachment: fixed;
+}
+[data-style=fairy] body::before {
+  background-image: radial-gradient(1.6px 1.6px at 30px 40px, #f5d76e, transparent), radial-gradient(1.3px 1.3px at 160px 110px, #7fd8a8, transparent),
+    radial-gradient(1.5px 1.5px at 90px 210px, #c3a6ff, transparent);
+  background-size: 230px 280px;
+}
+[data-style=fairy] body::after {
+  background-image: radial-gradient(1.4px 1.4px at 70px 90px, #fff3c4, transparent), radial-gradient(1.2px 1.2px at 200px 240px, #f7a8d8, transparent);
+  background-size: 270px 310px; animation-delay: -3s; animation-duration: 6s;
+}
+[data-style=fairy] .top { position: sticky; z-index: 5; background: rgba(15, 28, 25, .8); }
+[data-style=fairy] .top h1 { font-family: Baskerville, Georgia, serif; font-style: italic; font-size: 25px; text-shadow: 0 0 14px rgba(195, 166, 255, .65); }
+[data-style=fairy] .top h1::after {
+  content: ""; display: inline-block; width: 22px; height: 22px; margin-left: 8px; vertical-align: -2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12C3 6 8 3 12 3s9 3 9 9z' fill='%23f7a8d8'/%3E%3Ccircle cx='8' cy='8' r='1.4' fill='%23fff'/%3E%3Ccircle cx='13' cy='6' r='1.1' fill='%23fff'/%3E%3Ccircle cx='16.5' cy='9.5' r='1.3' fill='%23fff'/%3E%3Cpath d='M9 12h6l-1 9h-4z' fill='%23f2f7ee'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+[data-style=fairy] h3.deco::before { content: "✧ "; color: var(--teal); }
+[data-style=fairy] .big { border-radius: 18px; box-shadow: 0 0 20px -6px var(--purple); }
+
+@keyframes twinkle { from { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-style] body::before, [data-style] body::after { animation: none; }
+}
+/* Fairy accents are light pastels, so text on them is dark. */
+[data-style=fairy] .chip.on, [data-style=fairy] .chips.areas .chip.on, [data-style=fairy] .seg button.on, [data-style=fairy] .add-ex button, [data-style=fairy] .primary,
+[data-style=fairy] .cal-d.on { color: #14241f; text-shadow: none; }
+[data-style=fairy] .chip.on .cnt { color: #14241f; background: rgba(255, 255, 255, .45); }
