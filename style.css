@@ -464,11 +464,15 @@ h2 {
 [data-style=galaxy] .top, [data-style=galaxy] main, [data-style=fairy] .top, [data-style=fairy] main { position: relative; z-index: 1; }
 [data-style=galaxy] .top { position: sticky; z-index: 5; background: rgba(7, 10, 31, .78); }
 [data-style=galaxy] .top h1 { letter-spacing: .04em; background: linear-gradient(90deg, #cfd8ff, var(--purple)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-[data-style=galaxy] .top h1::after { content: " ✦"; color: #cfd8ff; -webkit-text-fill-color: #cfd8ff; font-size: 16px; vertical-align: 3px; }
+[data-style=galaxy] .top h1::after {
+  content: ""; display: inline-block; width: 22px; height: 22px; margin-left: 8px; vertical-align: -2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 2.5A10 10 0 1 0 21.5 17 8 8 0 1 1 15.5 2.5z' fill='%23f3edc8'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(243, 237, 200, .7));
+}
 [data-style=galaxy] h3.deco::before { content: "✦ "; color: var(--blue); }
 [data-style=galaxy] .big { box-shadow: 0 0 22px -6px var(--purple); }
 
-/* Fairy: enchanted forest, soft glow, sparkles, a little mushroom */
+/* Fairy: enchanted forest, soft glow, sparkles, a wand */
 [data-style=fairy] body {
   background: radial-gradient(ellipse at 50% -10%, rgba(195, 166, 255, .22), transparent 60%),
     radial-gradient(ellipse at 0% 100%, rgba(127, 216, 168, .16), transparent 55%), var(--bg);
@@ -486,8 +490,10 @@ h2 {
 [data-style=fairy] .top { position: sticky; z-index: 5; background: rgba(15, 28, 25, .8); }
 [data-style=fairy] .top h1 { font-family: Baskerville, Georgia, serif; font-style: italic; font-size: 25px; text-shadow: 0 0 14px rgba(195, 166, 255, .65); }
 [data-style=fairy] .top h1::after {
-  content: ""; display: inline-block; width: 22px; height: 22px; margin-left: 8px; vertical-align: -2px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12C3 6 8 3 12 3s9 3 9 9z' fill='%23f7a8d8'/%3E%3Ccircle cx='8' cy='8' r='1.4' fill='%23fff'/%3E%3Ccircle cx='13' cy='6' r='1.1' fill='%23fff'/%3E%3Ccircle cx='16.5' cy='9.5' r='1.3' fill='%23fff'/%3E%3Cpath d='M9 12h6l-1 9h-4z' fill='%23f2f7ee'/%3E%3C/svg%3E") center / contain no-repeat;
+  content: ""; display: inline-block; width: 30px; height: 26px; margin-left: 8px; vertical-align: -3px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 26'%3E%3Cpath d='M3 24 17 10' stroke='%23f2f7ee' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M20 1c.5 3.6 2 5.4 6 6-4 .6-5.5 2.4-6 6-.5-3.6-2-5.4-6-6 4-.6 5.5-2.4 6-6z' fill='%23f5d76e'/%3E%3Cpath d='M27 13c.2 1.6.9 2.4 2.6 2.7-1.7.3-2.4 1.1-2.6 2.7-.2-1.6-.9-2.4-2.6-2.7 1.7-.3 2.4-1.1 2.6-2.7z' fill='%23c3a6ff'/%3E%3Cpath d='M11 2c.2 1.4.8 2.1 2.3 2.3-1.5.2-2.1.9-2.3 2.3-.2-1.4-.8-2.1-2.3-2.3 1.5-.2 2.1-.9 2.3-2.3z' fill='%237fd8a8'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 4px rgba(245, 215, 110, .8));
+  animation: wand 3.2s ease-in-out infinite;
 }
 [data-style=fairy] h3.deco::before { content: "✧ "; color: var(--teal); }
 [data-style=fairy] .big { border-radius: 18px; box-shadow: 0 0 20px -6px var(--purple); }
@@ -500,3 +506,114 @@ h2 {
 [data-style=fairy] .chip.on, [data-style=fairy] .chips.areas .chip.on, [data-style=fairy] .seg button.on, [data-style=fairy] .add-ex button, [data-style=fairy] .primary,
 [data-style=fairy] .cal-d.on { color: #14241f; text-shadow: none; }
 [data-style=fairy] .chip.on .cnt { color: #14241f; background: rgba(255, 255, 255, .45); }
+
+/* ---------- Theme effects layer (#fx) ---------- */
+#fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#fx i, #fx b { position: absolute; display: block; will-change: transform, opacity; }
+#fx svg { display: block; width: 100%; height: auto; }
+[data-style=coquette] .top, [data-style=coquette] main { position: relative; z-index: 1; }
+[data-style=coquette] .top { position: sticky; z-index: 5; }
+
+/* Coquette: tiny heart pattern, floating hearts and bows */
+[data-style=coquette] body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M11 17s-5-3.2-5-6.7C6 8.8 7.2 7.6 8.7 7.6c1 0 1.8.6 2.3 1.4.5-.8 1.3-1.4 2.3-1.4 1.5 0 2.7 1.2 2.7 2.7 0 3.5-5 6.7-5 6.7z' fill='%23ffd3e3'/%3E%3Ccircle cx='33' cy='33' r='1.6' fill='%23ffd3e3'/%3E%3C/svg%3E");
+  background-size: 44px 44px;
+}
+.fx-coquette .fl { bottom: 0; opacity: 0; animation: floatUp 26s linear infinite; }
+.fx-coquette .heart svg { fill: #f78fbb; }
+.fx-coquette .bow svg { fill: #f0609e; }
+.fx-coquette .bow .t { fill: #d6458f; }
+@keyframes floatUp {
+  0% { transform: translate(0, 10vh) rotate(-10deg); opacity: 0; }
+  10% { opacity: var(--o, .5); }
+  50% { transform: translate(18px, -50vh) rotate(10deg); }
+  90% { opacity: var(--o, .5); }
+  100% { transform: translate(-6px, -110vh) rotate(-8deg); opacity: 0; }
+}
+[data-style=coquette] h3.deco::before { content: "♡ "; color: var(--blue); }
+[data-style=coquette] .big::after {
+  content: "♡"; position: absolute; right: 10px; bottom: 6px; font-size: 14px; opacity: .8;
+}
+[data-style=coquette] .top h1::before { content: "♡"; font-family: -apple-system, sans-serif; font-size: 16px; color: #f0609e; margin-right: 6px; vertical-align: 6px; }
+
+/* Galaxy: drifting stars, shooting stars, spiral galaxies, black hole */
+.fx-galaxy .stars { left: 0; top: 0; width: 100%; height: 200%;
+  background-image: radial-gradient(1px 1px at 30px 40px, #fff, transparent), radial-gradient(1.4px 1.4px at 140px 120px, #dfe4ff, transparent),
+    radial-gradient(1px 1px at 80px 200px, #fff, transparent), radial-gradient(1px 1px at 190px 60px, #c9d2ff, transparent);
+  background-size: 230px 250px; animation: drift 90s linear infinite; opacity: .8; }
+.fx-galaxy .s2 { background-size: 330px 370px; animation-duration: 150s; opacity: .55; }
+@keyframes drift { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.fx-galaxy .galaxy { opacity: .75; animation: spin 240s linear infinite; }
+.fx-galaxy .g1 { width: 190px; right: -40px; top: 9%; }
+.fx-galaxy .g2 { width: 130px; left: -30px; top: 62%; opacity: .5; animation-duration: 320s; animation-direction: reverse; }
+.fx-galaxy .g2 svg { transform: scaleY(.55); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.fx-galaxy .shoot { width: 120px; height: 1.5px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff); animation: shoot 9s ease-out infinite; }
+@keyframes shoot {
+  0% { transform: translate(0, 0) rotate(-25deg); opacity: 0; }
+  2% { opacity: 1; }
+  9% { transform: translate(-260px, 120px) rotate(-25deg); opacity: 0; }
+  100% { transform: translate(-260px, 120px) rotate(-25deg); opacity: 0; }
+}
+.blackhole { display: none; }
+[data-style=galaxy] .blackhole { display: block; position: relative; width: 150px; height: 150px; margin: 14px auto 0; }
+[data-style=galaxy] .bh-disk { position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent, rgba(155, 107, 255, .8), rgba(255, 190, 120, .9), rgba(224, 92, 255, .7), transparent 70%, rgba(91, 140, 255, .7), transparent);
+  -webkit-mask: radial-gradient(circle, transparent 28%, #000 31%, #000 52%, transparent 70%); mask: radial-gradient(circle, transparent 28%, #000 31%, #000 52%, transparent 70%);
+  transform: scaleY(.42); animation: bh 6s linear infinite; filter: blur(1px); }
+[data-style=galaxy] .bh-core { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  background: #000; box-shadow: 0 0 0 2px rgba(255, 200, 140, .7), 0 0 18px 4px rgba(155, 107, 255, .6), 0 0 40px 10px rgba(91, 140, 255, .25); }
+@keyframes bh { to { transform: scaleY(.42) rotate(360deg); } }
+
+/* Fairy: fireflies, rising fairy dust, a little fairy with a sparkle trail */
+.fx-fairy .firefly { width: 6px; height: 6px; border-radius: 50%; background: var(--c);
+  box-shadow: 0 0 8px 3px var(--c), 0 0 22px 8px color-mix(in srgb, var(--c) 35%, transparent);
+  animation: wander 12s ease-in-out infinite alternate, flicker 3s ease-in-out infinite alternate; }
+@keyframes wander {
+  0% { transform: translate(0, 0); } 33% { transform: translate(30px, -40px); }
+  66% { transform: translate(-25px, -15px); } 100% { transform: translate(15px, 35px); }
+}
+@keyframes flicker { 0%, 40% { opacity: .15; } 100% { opacity: 1; } }
+.fx-fairy .dust { bottom: 0; opacity: 0; animation: dust 20s linear infinite; filter: drop-shadow(0 0 3px currentColor); }
+.fx-fairy .dust svg { fill: currentColor; }
+@keyframes dust {
+  0% { transform: translate(0, 5vh) rotate(0deg) scale(.6); opacity: 0; }
+  15% { opacity: .9; } 50% { transform: translate(-20px, -50vh) rotate(180deg) scale(1); opacity: .4; }
+  70% { opacity: .9; } 100% { transform: translate(15px, -105vh) rotate(360deg) scale(.6); opacity: 0; }
+}
+.fx-fairy .fairy-fly { left: 0; top: 0; width: 0; height: 0; }
+.fx-fairy .sprite, .fx-fairy .trail { left: 0; top: 0; animation: fly 16s ease-in-out infinite; }
+.fx-fairy .sprite { width: 22px; height: 18px; }
+.fx-fairy .body { position: absolute; left: 8px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: #fff6d6;
+  box-shadow: 0 0 6px 3px #f5d76e, 0 0 18px 8px rgba(245, 215, 110, .35); }
+.fx-fairy .wing { position: absolute; top: 0; width: 10px; height: 13px; border-radius: 60% 60% 50% 50%;
+  background: linear-gradient(160deg, rgba(195, 166, 255, .8), rgba(127, 216, 168, .35)); border: 1px solid rgba(255, 255, 255, .5); }
+.fx-fairy .w1 { left: 1px; transform-origin: 100% 80%; animation: flapL .18s ease-in-out infinite alternate; }
+.fx-fairy .w2 { right: 1px; transform-origin: 0 80%; animation: flapR .18s ease-in-out infinite alternate; }
+@keyframes flapL { from { transform: rotate(-30deg) scaleX(1); } to { transform: rotate(-10deg) scaleX(.45); } }
+@keyframes flapR { from { transform: rotate(30deg) scaleX(1); } to { transform: rotate(10deg) scaleX(.45); } }
+.fx-fairy .trail { width: 9px; color: #f5d76e; filter: drop-shadow(0 0 3px #f5d76e); }
+.fx-fairy .trail svg { fill: currentColor; }
+.fx-fairy .t1 { animation-delay: .12s; margin: 6px 0 0 6px; opacity: .9; }
+.fx-fairy .t2 { animation-delay: .24s; width: 7px; margin: 8px 0 0 8px; opacity: .65; color: #c3a6ff; }
+.fx-fairy .t3 { animation-delay: .36s; width: 5px; margin: 9px 0 0 9px; opacity: .4; color: #7fd8a8; }
+.fx-fairy .sprite { animation-delay: 0s; }
+@keyframes fly {
+  0% { transform: translate(-40px, 70vh); }
+  15% { transform: translate(25vw, 55vh); }
+  30% { transform: translate(55vw, 68vh); }
+  45% { transform: translate(85vw, 40vh); }
+  60% { transform: translate(60vw, 18vh); }
+  75% { transform: translate(25vw, 30vh); }
+  88% { transform: translate(5vw, 12vh); }
+  100% { transform: translate(-40px, 70vh); }
+}
+@keyframes wand { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-12deg) translateY(-1px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #fx * , [data-style] .top h1::after, .bh-disk { animation: none !important; }
+  .fx-coquette .fl, .fx-fairy .dust { opacity: .4; top: auto; }
+  .fx-fairy .fairy-fly, .fx-galaxy .shoot { display: none; }
+}
+[data-style=coquette] .top h1 { font-size: min(30px, 7.4vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
