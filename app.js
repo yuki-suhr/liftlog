@@ -880,7 +880,7 @@
       list.appendChild(el('h2', { class: 'grp', text: label(t) }));
       mine.forEach(function (r) {
         var first = r.h[0].top, last = r.h[r.h.length - 1].top, diff = last - first;
-        list.appendChild(el('button', { class: 'row prog', on: { click: function () {
+        list.appendChild(swipeRow(el('button', { class: 'row prog', on: { click: function () {
           location.hash = '#progress/' + encodeURIComponent(r.name);
         } } }, [
           el('div', { class: 'prog-head' }, [
@@ -893,7 +893,12 @@
             diff ? el('span', { class: 'delta ' + (diff > 0 ? 'up' : 'down'), text: (diff > 0 ? '+' : '') + fmt(diff) }) : null
           ]),
           mini(r.h, COLOR[t], db.unit)
-        ]));
+        ]), function () {
+          // Swipe left: delete this exercise from every workout (with Undo).
+          var n = db.workouts.filter(function (w) { return hasEx(w, r.name); }).length;
+          if (!confirm(tr('Delete {0} from all {1} workouts? Other exercises stay.', exName(r.name), n))) { var y = window.scrollY; route(); window.scrollTo(0, y); return; }
+          dropExercise(r.name, function () { return true; }, tr('{0} deleted', exName(r.name)));
+        }));
       });
     });
     // Cardio: minutes each day.
@@ -1508,6 +1513,12 @@
     });
     return n;
   }
+  // Every exercise in the import preview that matches.
+  function sameName(match) {
+    var out = [];
+    (imp.list || []).forEach(function (x) { x.exercises.forEach(function (e) { if (match(e)) out.push({ e: e, x: x }); }); });
+    return out;
+  }
   function renderImport() {
     titleEl.textContent = tr('Import from Notes');
     backBtn.hidden = false;
@@ -1604,25 +1615,75 @@
               return el('button', { class: b[2] ? 'pick' : '', text: b[0], on: { click: function () { b[1](); keep(); } } });
             }))]));
         }
+        // Pending "just this one or all of them?" question for this exercise.
+        if (imp.multi && imp.multi.e === e) {
+          var q = imp.multi;
+          ex.appendChild(el('div', { class: 'imp-q ask' }, [el('p', { text: q.text }),
+            el('div', { class: 'imp-q-btns' }, [
+              el('button', { text: tr('Just this one'), on: { click: function () { imp.multi = null; q.one(); keep(); } } }),
+              el('button', { class: 'pick', text: tr('All {0}', q.n), on: { click: function () { imp.multi = null; q.all(); keep(); } } }),
+              q.cancel ? el('button', { text: tr('Cancel'), on: { click: function () { imp.multi = null; keep(); } } }) : null
+            ])]));
+        }
+        // Apply to just this one, or every exercise in the import with the same name.
+        function oneOrAll(text, match, fn, cancel) {
+          var hits = sameName(match);
+          if (hits.length < 2) { fn(e, x); return; }
+          imp.multi = { e: e, n: hits.length, text: text.replace('{n}', hits.length), cancel: cancel,
+            one: function () { fn(e, x); }, all: function () { hits.slice().reverse().forEach(function (h) { fn(h.e, h.x); }); } };
+        }
         (e.flags || []).forEach(function (f) {
           if (f.ok || !f.sets.some(function (st) { return e.sets.indexOf(st) >= 0; })) return;
+          var word = f.word.toLowerCase();
+          function flagsOf(ee) { return (ee.flags || []).filter(function (g) { return !g.ok && g.word.toLowerCase() === word; }); }
+          function byWord(ee) { return flagsOf(ee).length > 0; }
           ask(tr('“{0}” was saved as part of {1}. Does this look right?', f.word, exName(e.name)), [
-            [tr('Looks right'), function () { f.ok = true; }, true],
+            [tr('Looks right'), function () {
+              oneOrAll(tr('Same answer for all {n} “{0}”?', f.word), byWord, function (ee) { flagsOf(ee).forEach(function (g) { g.ok = true; }); });
+            }, true],
             [tr('Make “{0}” its own exercise', exName(f.as)), function () {
-              f.ok = true;
-              e.sets = e.sets.filter(function (st) { return f.sets.indexOf(st) < 0; });
-              x.exercises.splice(ei + 1, 0, { name: f.as, sets: f.sets });
-              if (!e.sets.length) x.exercises.splice(ei, 1);
+              oneOrAll(tr('Same answer for all {n} “{0}”?', f.word), byWord, function (ee, xx) {
+                flagsOf(ee).forEach(function (g) {
+                  g.ok = true;
+                  ee.sets = ee.sets.filter(function (st) { return g.sets.indexOf(st) < 0; });
+                  var at = xx.exercises.indexOf(ee);
+                  xx.exercises.splice(at + 1, 0, { name: g.as, sets: g.sets });
+                  if (!ee.sets.length) xx.exercises.splice(at, 1);
+                });
+              });
             }]
           ]);
         });
+        var nameKey = e.name.trim().toLowerCase();
+        function byName(ee) { return ee.name.trim().toLowerCase() === nameKey; }
         if (!e.okName && e.name.trim().replace(/[^a-z가-힣À-ɏ]/gi, '').length <= 3)
-          ask(tr('“{0}” is a very short name. Is that the exercise?', e.name), [[tr('Looks right'), function () { e.okName = true; }, true]]);
+          ask(tr('“{0}” is a very short name. Is that the exercise?', e.name), [[tr('Looks right'), function () {
+            oneOrAll(tr('Same answer for all {n} “{0}”?', e.name), byName, function (ee) { ee.okName = true; });
+          }, true]]);
         if (!e.okNums && e.sets.some(function (st) { return oddSet(st, e); }))
-          ask(tr('Some numbers look unusual. Check the highlighted ones.'), [[tr('Looks right'), function () { e.okNums = true; }, true]]);
+          ask(tr('Some numbers look unusual. Check the highlighted ones.'), [[tr('Looks right'), function () {
+            oneOrAll(tr('Same answer for all {n} “{0}”?', exName(e.name)), function (ee) {
+              return byName(ee) && !ee.okNums && ee.sets.some(function (st) { return oddSet(st, ee); });
+            }, function (ee) { ee.okNums = true; });
+          }, true]]);
         ex.appendChild(el('div', { class: 'imp-name' }, [
-          field(e, 'name', { 'aria-label': tr('Exercise name'), placeholder: tr('Exercise name') }, function (v) { return canon(v) || v; }),
-          del(tr('Remove exercise'), function () { x.exercises.splice(ei, 1); if (!x.exercises.length && !x.cardio) list.splice(idx, 1); })
+          field(e, 'name', { 'aria-label': tr('Exercise name'), placeholder: tr('Exercise name') }, function (v) {
+            var nu = canon(v) || v, old = nameKey;
+            if (!nu.trim() || nu.trim().toLowerCase() === old) return nu;
+            // Renamed: offer to rename the others with the old name too.
+            e.name = nu;
+            var others = sameName(function (ee) { return ee !== e && ee.name.trim().toLowerCase() === old; });
+            if (others.length) imp.multi = { e: e, n: others.length + 1, text: tr('Rename all {0} “{1}” to “{2}”?', others.length + 1, old, nu),
+              one: function () {}, all: function () { others.forEach(function (h) { h.e.name = nu; }); } };
+            return nu;
+          }),
+          del(tr('Remove exercise'), function () {
+            function drop(ee, xx) {
+              var at = xx.exercises.indexOf(ee); if (at >= 0) xx.exercises.splice(at, 1);
+              if (!xx.exercises.length && !xx.cardio && list.indexOf(xx) >= 0) list.splice(list.indexOf(xx), 1);
+            }
+            oneOrAll(tr('Delete all {n} “{0}” in this import?', e.name), byName, drop, true);
+          })
         ]));
         ex.appendChild(el('div', { class: 'imp-sets' }, e.sets.map(function (st, si) {
           return el('div', { class: 'imp-set' + (!e.okNums && oddSet(st, e) ? ' odd' : '') }, [
