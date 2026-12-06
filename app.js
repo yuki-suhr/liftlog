@@ -3094,14 +3094,83 @@
     return ws.length >= 3 && wt !== null && wt > 0 && (wt > mid * 3 || wt < mid / 3);
   }
   function toCheck(x) {
-    var n = choiceOf(x) === 'ask' ? 1 : 0;
+    var n = (choiceOf(x) === 'ask' ? 1 : 0) + (x.cardio && x.cardio.ai && !x.cardio.aiOk ? 1 : 0);
     x.exercises.forEach(function (e) {
       (e.flags || []).forEach(function (f) { if (!f.ok) n++; });
+      (e.ai || []).forEach(function (a) { if (!a.ok && a.sets.some(function (st) { return e.sets.indexOf(st) >= 0; })) n++; });
       if (!e.okName && e.name.trim().replace(/[^a-z가-힣À-ɏ]/gi, '').length <= 3) n++;
       if (!e.okNums && e.sets.some(function (st) { return oddSet(st, e); })) n++;
     });
     return n;
   }
+  // ---------- optional AI help for unread lines (ai-import.js) ----------
+  // Free and private: the model runs on this device. Off unless you tap it.
+  function aiBox() {
+    var AI = window.LIFTLOG_AI, a = imp.ai || {};
+    if (!AI || !imp.text) return null;
+    var box = el('div', { class: 'ai-box' });
+    function set(v) { imp.ai = v; if (location.hash === '#import') { var y = window.scrollY; renderImport(); window.scrollTo(0, y); } }
+    function btn(text, fn, cls) { return el('button', { class: cls || '', text: text, on: { click: fn } }); }
+    function run(engine) {
+      var stop = false;
+      set({ step: 'load', pct: 0, engine: engine, stop: function () { stop = true; } });
+      AI.load(engine, function (f) { if (imp.ai && imp.ai.step === 'load') { imp.ai.pct = Math.round(f * 100); paint(); } }).then(function (ask) {
+        set({ step: 'run', done: 0, total: 0, stop: function () { stop = true; imp.ai.stopping = true; paint(); } });
+        var o = { today: today(), unit: db.unit, canon: canon, typeOf: knownType, dayFirst: lang === 'es' };
+        return AI.fixSkipped(imp.text, window.LIFTLOG_NOTES.parse, o, ask, function (i, n) {
+          if (imp.ai) { imp.ai.done = i; imp.ai.total = n; paint(); }
+        }, function () { return stop; });
+      }).then(function (r) {
+        if (!imp.list) return;
+        if (stop && !r.fixed.length) { set(null); return; }
+        r.list.forEach(function (x) { x.skip = false; });
+        imp.list = r.list;
+        imp.aiNote = r.fixed.length ? tr('AI read {0} of {1} lines. Check the ones marked ⚠ below.', r.fixed.length, r.tried)
+          : tr('AI could not read these lines either.');
+        set({ step: 'done' });
+      }, function () {
+        set({ step: 'fail' });
+      });
+    }
+    // Update the progress line without rebuilding the page.
+    function paint() {
+      var p = document.querySelector('.ai-box .ai-prog'), x = imp.ai || {};
+      if (!p) return;
+      p.textContent = x.step === 'load' ? (x.pct ? tr('Getting AI ready… {0}%', x.pct) : tr('Getting AI ready…'))
+        : x.stopping ? tr('Stopping…') : x.total ? tr('Reading line {0} of {1}…', x.done, x.total) : tr('Reading…');
+    }
+    if (!a.step) {
+      box.appendChild(btn(tr('Try AI on lines I couldn’t read'), function () {
+        set({ step: 'check' });
+        AI.pick().then(function (eng) {
+          if (!eng) set({ step: 'none' });
+          else if (eng.download === 0) run(eng);
+          else set({ step: 'ask', engine: eng });
+        });
+      }, 'ghost ai-btn'));
+    } else if (a.step === 'check') {
+      box.appendChild(el('p', { class: 'sub', text: tr('Checking this device…') }));
+    } else if (a.step === 'none') {
+      box.appendChild(el('p', { class: 'sub', text: tr('AI can’t run in this browser. It needs Safari on iOS 26 or newer, or Chrome or Edge on a computer.') }));
+    } else if (a.step === 'ask') {
+      var mb = a.engine.download;
+      box.appendChild(el('p', { class: 'sub', text: tr('Free and private: the AI runs on this device, so your notes never leave it.') }));
+      box.appendChild(el('p', { class: 'sub', text: mb > 0 ? tr('One-time download of about {0} MB. Use Wi-Fi.', mb) : tr('Your browser will download its AI once. Use Wi-Fi.') }));
+      box.appendChild(el('div', { class: 'imp-q-btns' }, [
+        btn(tr('Download and try'), function () { run(a.engine); }, 'pick'),
+        btn(tr('Not now'), function () { set(null); })]));
+    } else if (a.step === 'load' || a.step === 'run') {
+      box.appendChild(el('p', { class: 'sub ai-prog' }));
+      box.appendChild(el('div', { class: 'imp-q-btns' }, [btn(tr('Stop'), function () { if (imp.ai && imp.ai.stop) imp.ai.stop(); })]));
+      setTimeout(paint);
+    } else if (a.step === 'fail') {
+      box.appendChild(el('p', { class: 'sub', text: tr('AI didn’t work on this device. Your import is fine, fix these lines by hand.') }));
+    }
+    if ((a.step === 'done' || a.step === 'fail' || a.step === 'none') && AI.downloaded())
+      box.appendChild(btn(tr('Remove AI download'), function () { AI.forget().then(function () { set({ step: 'done' }); }); }, 'link-btn'));
+    return box;
+  }
+
   // Every exercise in the import preview that matches.
   function sameName(match) {
     var out = [];
@@ -3130,7 +3199,7 @@
         var found = window.LIFTLOG_NOTES.parse(imp.text, { today: today(), unit: db.unit, canon: canon, typeOf: knownType, dayFirst: lang === 'es' });
         if (!found.length) { msg.textContent = tr('No workouts found. Start each one with a date, then lines like "Glute bridge 10x70, 10x100".'); return; }
         found.forEach(function (x) { x.skip = false; });
-        imp.list = found; renderImport();
+        imp.list = found; imp.ai = null; imp.aiNote = ''; renderImport();
       } } }));
       return;
     }
@@ -3141,9 +3210,11 @@
     if (isch.length) app.appendChild(schemeBox(isch, keep));
     var checks = list.reduce(function (n, x) { return n + toCheck(x); }, 0) + (isch.length ? 1 : 0);
     if (checks) app.appendChild(el('p', { class: 'status warn', text: checks === 1 ? tr('1 thing to check below (⚠).') : tr('{0} things to check below (⚠).', checks) }));
+    if (imp.aiNote) app.appendChild(el('p', { class: 'status', text: imp.aiNote }));
     if (list.skipped && list.skipped.length) {
       app.appendChild(el('div', { class: 'imp-q' }, [el('p', { text: tr('These lines were not read. Tap Edit text to fix them, or ignore them.') }),
-        el('ul', { class: 'imp-skipped' }, list.skipped.map(function (l) { return el('li', { text: l }); }))]));
+        el('ul', { class: 'imp-skipped' }, list.skipped.map(function (l) { return el('li', { text: l }); })),
+        aiBox()]));
     }
     function del(label, fn) {
       return el('button', { class: 'x del', 'aria-label': label, text: '×', on: { click: function () { fn(); keep(); } } });
@@ -3183,6 +3254,12 @@
       } else if (dup) box.appendChild(el('p', { class: 'status', text: tr('Listed twice. It will be skipped.') }));
       if (x.dateGuessed) box.appendChild(el('p', { class: 'status warn', text: tr('No date found. Check it.') }));
 
+      if (x.cardio && x.cardio.ai && !x.cardio.aiOk) {
+        box.appendChild(el('div', { class: 'imp-q ask' }, [el('p', { text: '⚠ ' + tr('AI read “{0}”. Does this look right?', x.cardio.ai) }),
+          el('div', { class: 'imp-q-btns' }, [
+            el('button', { class: 'pick', text: tr('Looks right'), on: { click: function () { x.cardio.aiOk = true; keep(); } } }),
+            el('button', { text: tr('Remove'), on: { click: function () { delete x.cardio; keep(); } } })])]));
+      }
       // Cardio: just a machine and minutes.
       if (x.cardio) {
         box.appendChild(el('div', { class: 'imp-cardio' }, [
@@ -3240,6 +3317,18 @@
                   if (!ee.sets.length) xx.exercises.splice(at, 1);
                 });
               });
+            }]
+          ]);
+        });
+        // Sets the AI helper read from a line the normal reader couldn't.
+        (e.ai || []).forEach(function (a) {
+          if (a.ok || !a.sets.some(function (st) { return e.sets.indexOf(st) >= 0; })) return;
+          ask(tr('AI read “{0}”. Does this look right?', a.line), [
+            [tr('Looks right'), function () { a.ok = true; }, true],
+            [tr('Remove'), function () {
+              a.ok = true;
+              e.sets = e.sets.filter(function (st) { return a.sets.indexOf(st) < 0; });
+              if (!e.sets.length) x.exercises.splice(x.exercises.indexOf(e), 1);
             }]
           ]);
         });
@@ -3313,7 +3402,7 @@
         imp = { text: '', list: null, done: [n, dups] };
         renderImport();
       } } }));
-    app.appendChild(el('button', { class: 'ghost wide', text: tr('Edit text'), on: { click: function () { imp.list = null; renderImport(); } } }));
+    app.appendChild(el('button', { class: 'ghost wide', text: tr('Edit text'), on: { click: function () { imp.list = null; imp.ai = null; imp.aiNote = ''; renderImport(); } } }));
   }
 
   // ---------- router ----------

@@ -1,6 +1,6 @@
 // Lets the app open even with no internet. Bump VERSION when files change.
-var VERSION = 'liftlog-v56';
-var FILES = ['./', 'index.html', 'style.css', 'app.js', 'guides.js', 'i18n.js', 'guides-i18n.js', 'config.js', 'notes-import.js', 'sync-merge.js', 'fx.js', 'coach.js', 'looks.js', 'cycle.js', 'cycle-import.js', 'cheers.js', 'manifest.json',
+var VERSION = 'liftlog-v57';
+var FILES = ['./', 'index.html', 'style.css', 'app.js', 'guides.js', 'i18n.js', 'guides-i18n.js', 'config.js', 'notes-import.js', 'ai-import.js', 'sync-merge.js', 'fx.js', 'coach.js', 'looks.js', 'cycle.js', 'cycle-import.js', 'cheers.js', 'manifest.json',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -19,6 +19,8 @@ self.addEventListener('fetch', function (e) {
   // Only cache the app itself and the sign-in library, never cloud data.
   var host = new URL(e.request.url).host;
   if (host !== self.location.host && host !== 'cdn.jsdelivr.net') return;
+  // The optional AI helper's big files keep their own cache (see ai-import.js).
+  if (/\/npm\/(?:@huggingface|onnxruntime)/.test(e.request.url)) return;
   // no-cache: always ask the server for the newest copy (not the browser's 10-minute cache).
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(function (res) {
     var copy = res.clone();

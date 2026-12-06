@@ -311,6 +311,10 @@ h2 {
 .imp-q-btns button { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--text); }
 .imp-set.odd input { border-color: var(--warn); }
 .imp-skipped { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+.ai-box { margin-top: 10px; }
+.ai-box .sub { margin: 4px 0 8px; }
+.ai-box .ai-btn { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--blue); }
+.link-btn { background: none; border: 0; padding: 4px 0; color: var(--muted); font-size: 12px; text-decoration: underline; }
 .imp-set input[type=text] { width: 64px; }
 
 /* Tap an exercise name to rename it */

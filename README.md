@@ -29,7 +29,7 @@ So I built my own. And because months of my history already lived in Notes, I ma
 |---|---|
 | **Logging** | Upper, Lower, Core and Cardio days. Sets, reps and weight (lb or kg), with a cardio warm-up. A new workout copies your last one of that type, so your routine is already filled in. |
 | **Injury check** | Shows what you lifted last time and warns if you jump more than 10% heavier. |
-| **Import from Notes** | Paste free-form workout notes. The parser handles many date and set formats (`10x70`, `3x10 @ 70`, `8 (60), 10 (75)`), works out the year from the note's order, and flags anything doubtful for review. |
+| **Import from Notes** | Paste free-form workout notes. The parser handles many date and set formats (`10x70`, `3x10 @ 70`, `8 (60), 10 (75)`), works out the year from the note's order, and flags anything doubtful for review. Optional **on-device AI** rewrites the lines it still can't read. |
 | **Progress** | A line graph per exercise, best lift over time, plus cardio minutes. Rename or merge exercises everywhere. |
 | **Calendar** | Month and year views with colored workout days, monthly/yearly totals and a weekly streak. |
 | **Goals + Coach** | Describe what you want in plain words ("rounder glutes", "lean arms") and get a plan. A free Coach answers common questions (sets and reps, rest, progress). |
@@ -68,6 +68,7 @@ Most lifting apps ignore how a menstrual cycle can change energy and recovery. L
 | Cloud | [Supabase](https://supabase.com) (Postgres + Auth) with row-level security |
 | Graphics | SVG and Canvas 2D (graphs, animations, theme effects) |
 | Hosting | GitHub Pages |
+| On-device AI (optional) | Chrome's built-in [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (Gemini Nano), or [Transformers.js](https://huggingface.co/docs/transformers.js) + WebGPU running [Qwen2.5-0.5B-Instruct](https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct) in the browser |
 | Tests | [Vitest](https://vitest.dev) unit tests, run by GitHub Actions on every push |
 
 ## How it works
@@ -76,6 +77,7 @@ Most lifting apps ignore how a menstrual cycle can change energy and recovery. L
 - **Offline-first.** `sw.js` uses a network-first strategy: it fetches the newest copy when online and falls back to the cached copy at the gym. Bumping `VERSION` clears old caches.
 - **Sync without losing data.** Every workout has an id and a last-edited time. Deletes are kept as timestamped "tombstones". `merge()` in `sync-merge.js` combines the phone and cloud copies, keeps the newest version of each workout, and only drops a workout if it was deleted after its last edit. So two devices can edit offline and still sync cleanly.
 - **Notes parser.** `notes-import.js` is a forgiving text parser: regexes for dates (including Korean and Spanish), several set formats, cardio lines and exercise-name aliases. It guesses the day type from exercise names and infers missing years from the order of entries. Anything uncertain is shown as a question in an editable preview instead of being saved silently.
+- **AI fallback (free, private, opt-in).** `ai-import.js` handles the lines the parser skips, like *"the most recent one is i did 8 reps of 65"*. A small language model **running on the device** (no server, no API key, no cost) rewrites each line into the parser's own format (`12.2 Glute bridge 8 (65)`), then the whole note is parsed again. The model never writes workouts directly, so the regular parser stays the single source of truth. Every number in the answer must appear in the original line, or the answer is thrown away (no made-up weights). Sets that came from the AI are flagged ⚠ in the preview until you confirm them. It uses Chrome's built-in Gemini Nano when available, otherwise downloads Qwen2.5-0.5B once (~480 MB, WebGPU: Safari on iOS 26+, Chrome, Edge). Unsupported browsers just see a message; the normal import never depends on it.
 - **Private by design.** Each user's data is one row in Postgres. Row-level security means a user can only read and write their own row, so the public key in `config.js` is safe to ship.
 - **Sensitive data stays on the phone.** Cycle and *About me* data use their own storage key. They are never sent to cloud sync and never written into backup files, and turning the feature off erases them.
 - **Drawn in code.** Exercise animations in `guides.js` are stick figures posed with simple inverse kinematics and projected into 3D for front, side and back views. No image files.
@@ -101,6 +103,7 @@ Most lifting apps ignore how a menstrual cycle can change energy and recovery. L
 | `index.html`, `style.css` | Page and styles (themes use CSS variables) |
 | `app.js` | Screens, logging, progress, calendar, sync |
 | `notes-import.js` | Notes text parser |
+| `ai-import.js` | Optional on-device AI for lines the parser can't read |
 | `sync-merge.js` | Merges phone and cloud data |
 | `tests/`, `package.json` | Unit tests (not loaded by the app) |
 | `guides.js`, `looks.js`, `coach.js` | Exercise animations, goal plans, Coach answers |
@@ -120,7 +123,7 @@ Cloud sync is optional. To turn it on, create a free Supabase project, run `supa
 
 ## Tests
 
-The two riskiest parts have unit tests: the Notes parser (real note formats, messy text) and the sync merge (no duplicates, no lost sets, deletes). The app itself still has no build step; Node is only needed to run the tests.
+The riskiest parts have unit tests: the Notes parser (real note formats, messy text), the AI fallback's glue (with a fake model: rewrite, re-parse, made-up number guard, failures) and the sync merge (no duplicates, no lost sets, deletes). The app itself still has no build step; Node is only needed to run the tests.
 
 ```sh
 npm install
