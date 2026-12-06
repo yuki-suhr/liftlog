@@ -699,7 +699,7 @@
 
 
   // Long lists show the 5 newest, with "See all" to open the rest.
-  var SHOW = 5, showAll = {};
+  var SHOW = 3, showAll = {};
   function moreBtn(key, total, redraw) {
     if (total <= SHOW) return document.createTextNode('');
     return el('button', { class: 'ghost wide see-all', text: showAll[key] ? tr('Show less') : tr('See all ({0})', total), on: { click: function () {
