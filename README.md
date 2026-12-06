@@ -6,6 +6,10 @@
 
 **Live app:** https://yuki-suhr.github.io/liftlog/ (open it on your phone and tap *Add to Home Screen*)
 
+<p align="center">
+  <img src="docs/demo.gif" width="300" alt="Demo: logging sets with check marks, importing workouts pasted from Notes, and the period cycle page">
+</p>
+
 <p>
   <img src="docs/screenshots/home.jpg" width="200" alt="Home screen with workout types and calendar">
   <img src="docs/screenshots/import.jpg" width="200" alt="Workouts pasted from iPhone Notes, ready to import">
@@ -75,6 +79,20 @@ Most lifting apps ignore how a menstrual cycle can change energy and recovery. L
 - **Private by design.** Each user's data is one row in Postgres. Row-level security means a user can only read and write their own row, so the public key in `config.js` is safe to ship.
 - **Sensitive data stays on the phone.** Cycle and *About me* data use their own storage key. They are never sent to cloud sync and never written into backup files, and turning the feature off erases them.
 - **Drawn in code.** Exercise animations in `guides.js` are stick figures posed with simple inverse kinematics and projected into 3D for front, side and back views. No image files.
+
+## Decisions and tradeoffs
+
+| Decision | Why | Tradeoff |
+|---|---|---|
+| **Plain JavaScript, no framework or build step** | The app is small, and I wanted to understand every line. A push to `main` is a deploy, with nothing to compile. | `app.js` is one large file. A framework would give components and state handling for free. |
+| **Offline-first PWA** | Gyms often have bad signal. The service worker caches the app, so it opens and saves with no connection. | Updates need care: I bump a cache `VERSION`, and the worker fetches network-first so phones don't get stuck on old code. |
+| **`localStorage` first, Supabase optional** | Works with no account. Cloud sync is only for people who want it on two devices. | `localStorage` has a size limit (about 5 MB) and can be cleared by the browser, so there's also a JSON backup file. |
+| **Per-workout timestamps** | Each workout records when it was last edited, and sync keeps the newest copy of each one. Simple to reason about and to test. | Last edit wins per workout. If the same workout is edited on two phones while offline, the older edit is replaced, not combined set by set. |
+| **Tombstones for deletes** | A delete is saved as "workout id + time deleted". Without it, the other device would sync the workout back. A workout edited *after* the delete wins, so nothing is lost by accident. | Tombstones are kept forever. They are tiny, but the list only grows. |
+| **Cycle data stays on the phone** | Period and health data is sensitive. It's never sent to the cloud or written into backups, and turning the feature off erases it. | It doesn't follow you to a new phone. |
+| **Free in-browser OCR, not a paid AI** | Reading a screenshot of period dates uses Tesseract.js on the phone. It's free and the picture is never uploaded. | It only reads clear, printed lists. An AI model would cope with messier images but costs money per use and sends data to a server. |
+| **Rule-based Notes parser** | Regexes for my real note formats are free, instant, and work offline. Anything unsure becomes a question on the review screen. | New writing styles need new rules. |
+| **Tests on the riskiest code** | The Notes parser and the sync merge are where bugs would lose data. They're pure functions in their own files, so Vitest can test them in Node, and GitHub Actions runs them on every push. | The screens themselves have no automated tests yet; I check them by hand. |
 
 ## Project files
 
