@@ -651,3 +651,11 @@ details.fold[open] > summary::after { content: '−'; }
 .per-end { width: 150px; min-height: 38px; padding: 6px 8px; font-size: 14px; }
 [data-style=coquette] .cyc-add2 input, [data-style=coquette] .per-end { color-scheme: light; }
 .per-row { display: flex; align-items: center; gap: 8px; }
+
+/* Symptoms per day */
+.sym { position: absolute; top: 9%; left: 12%; width: 6px; height: 6px; border-radius: 50%; background: #ff9ad5; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .35); pointer-events: none; }
+.cal-legend .sym { position: static; display: inline-block; box-shadow: none; }
+.cal-tip { color: var(--muted); font-size: 12px; text-align: center; margin: 4px 0 0; }
+button.cal-d:not(.on) { color: var(--text); opacity: .85; }
+.day-t { font-size: 18px; font-weight: 600; }
+.day-head .row { margin-top: 8px; }
