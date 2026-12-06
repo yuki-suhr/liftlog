@@ -91,7 +91,10 @@ h2 {
 .sets { width: 100%; border-collapse: collapse; }
 .sets th { color: var(--muted); font-weight: 400; font-size: 13px; text-align: center; padding: 0 4px 2px; }
 .sets td { padding: 3px 4px; }
-.sets td.n { color: var(--muted); width: 24px; text-align: center; font-size: 14px; }
+.sets td.n { color: var(--muted); width: 36px; text-align: center; font-size: 14px; }
+.tick { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--muted); background: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 0; line-height: 1; }
+.tick[aria-pressed="true"] { background: var(--tc, var(--blue)); border-color: var(--tc, var(--blue)); color: #fff; font-size: 16px; }
+.sets tr.todo td:not(.n) { opacity: .35; transition: opacity .15s; }
 .sets td.d { width: 32px; }
 .sets td.r { width: 46px; text-align: center; }
 .again { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--blue); font-size: 13px; font-weight: 600; padding: 6px 9px; }
