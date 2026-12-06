@@ -2163,6 +2163,8 @@
     if (mode !== 'none' && predict(c)) calNode = el('div', {}, [calNode, el('p', { class: 'cyc-warn small', text: tr('Estimates only. Cycles and ovulation vary a lot, so don’t use this for birth control or to plan a pregnancy.') })]);
     var heroSlot = el('div', { class: 'hero-slide' });
     app.appendChild(info ? carousel([heroSlot, calNode], [tr('Cycle'), tr('Calendar')]) : el('div', { class: 'section cyc-cal' }, [calNode]));
+    // Hormone waves + phase bar right under the circle / calendar.
+    if (info) app.appendChild(hormoneStrip(c, info, mode, redraw));
 
     // 1. Today
     var card = el('div', { class: 'section cyc-card' });
@@ -2200,7 +2202,6 @@
     }
     if (rough(e)) chk.appendChild(el('p', { class: 'hint left', text: tr('Rough day. An easy day or rest is a good choice. On a workout, tap “Easy day”.') }));
     app.appendChild(chk);
-    if (info) app.appendChild(hormoneStrip(c, info, mode, redraw));
 
     // 3. Averages. Periods are logged and edited by tapping a calendar day.
     var lenInfo = cycLen(c), pl = perLen(c);
