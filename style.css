@@ -360,6 +360,7 @@ h2 {
 .cal-box .stats { margin: 16px 0 0; text-align: center; }
 .cal-box .stats .sub { color: var(--muted); font-size: 13px; }
 .cheer { text-align: center; margin: 16px 0 0; color: var(--text); }
+.cal-box + h2 { margin-top: 44px; }
 .day-cheer { text-align: center; margin: 14px 0 4px; font-size: 11px; color: var(--muted); letter-spacing: .02em; }
 .footer-quote { text-align: center; color: var(--muted); font-size: 13px; letter-spacing: .04em; margin: 40px 0 8px; font-style: italic; }
 
