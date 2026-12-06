@@ -436,7 +436,27 @@
     q.forEach(function (n) { if (!hasEx(w, n)) w.exercises.push({ name: n, sets: blankSets() }); });
     if (db.queued) db.queued[type] = [];
     db.workouts.push(w); save();
+    fresh = { id: w.id, json: JSON.stringify(w) };
     location.hash = '#w/' + w.id;
+  }
+  // A day you only opened to look at (nothing logged, or nothing changed) is
+  // deleted once you leave it, here and in the cloud.
+  var fresh = null;
+  function isEmpty(w) {
+    if (w.note || w.pain) return false;
+    if (fresh && fresh.id === w.id && JSON.stringify(w) === fresh.json) return true;
+    if (w.cardio && num(w.cardio.minutes)) return false;
+    return !w.exercises.some(function (e) {
+      return logged(e).sets.some(function (st) { return num(st.reps) || num(st.weight); });
+    });
+  }
+  function dropEmpty(openId) {
+    var gone = db.workouts.filter(function (w) { return w.id !== openId && isEmpty(w); });
+    if (!gone.length) return;
+    db.deleted = db.deleted || {};
+    gone.forEach(function (w) { db.workouts.splice(db.workouts.indexOf(w), 1); db.deleted[w.id] = Date.now(); });
+    if (fresh && !byId(fresh.id)) fresh = null;
+    save();
   }
   function hasEx(w, name) {
     var k = name.trim().toLowerCase();
@@ -3432,6 +3452,7 @@
     var h = location.hash;
     var m = h.match(/^#w\/(.+)$/);
     var w = m && byId(m[1]);
+    dropEmpty(w && w.id);
     var p = h.match(/^#progress\/(.+)$/);
     if (w) renderWorkout(w);
     else if (p) renderExercise(decodeURIComponent(p[1]));
