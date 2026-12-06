@@ -2154,7 +2154,8 @@
     // 0. Moon ring + hormone strip at the top
     var calNode = calendarBox({ cycle: true, redraw: redraw, noSwipe: true });
     if (mode !== 'none' && predict(c)) calNode = el('div', {}, [calNode, el('p', { class: 'cyc-warn small', text: tr('Estimates only. Cycles and ovulation vary a lot, so don’t use this for birth control or to plan a pregnancy.') })]);
-    app.appendChild(info ? carousel([cycleHero(c, info, mode), calNode], [tr('Cycle'), tr('Calendar')]) : el('div', { class: 'section cyc-cal' }, [calNode]));
+    var heroSlot = el('div', { class: 'hero-slide' });
+    app.appendChild(info ? carousel([heroSlot, calNode], [tr('Cycle'), tr('Calendar')]) : el('div', { class: 'section cyc-cal' }, [calNode]));
 
     // 1. Today
     var card = el('div', { class: 'section cyc-card' });
@@ -2175,7 +2176,9 @@
           el('ul', { class: 'cyc-tips' }, (P.tips[lang] || P.tips.en).map(function (x) { return el('li', { text: x }); }))]));
       }
     }
-    app.appendChild(card);
+    // Today's cycle day + phase sit right under the ring, in the same slide.
+    if (info) { heroSlot.appendChild(cycleHero(c, info, mode)); card.className = 'cyc-card hero-card'; heroSlot.appendChild(card); }
+    else app.appendChild(card);
 
     // 2. Check-in
     var e = c.log[t] || {};
@@ -2401,7 +2404,9 @@
         if (p.late && d === todayD) { label.textContent = tr('Period'); bigEl.textContent = tr('Running late'); }
         else { label.textContent = tr('Period in'); bigEl.textContent = k <= 0 ? tr('Any day') : k === 1 ? tr('1 day') : tr('{0} days', k); }
       }
-      sub.textContent = tr('Cycle day {0}', d) + (mode === 'none' ? '' : ' · ' + cl(CY.phases[ph].name));
+      sub.innerHTML = '';
+      sub.appendChild(el('span', { text: tr('Cycle day {0}', d) }));
+      if (mode !== 'none') sub.appendChild(el('span', { text: cl(CY.phases[ph].name) }));
       back.hidden = d === todayD;
     }
     // Tap or drag: the nearest day to the finger's angle.
@@ -2437,11 +2442,15 @@
     var dots = el('div', { class: 'car-dots' }, slides.map(function (x, i) {
       return el('button', { class: 'car-dot' + (i === cycSlide ? ' on' : ''), 'aria-label': labels[i], on: { click: function () { track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' }); } } });
     }));
+    // The track takes the height of the slide you're on, so a short slide
+    // leaves no empty gap under it.
+    function fit() { var sl = track.children[cycSlide]; if (sl) track.style.height = sl.firstChild.offsetHeight + 'px'; }
     track.addEventListener('scroll', function () {
       var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-      if (i !== cycSlide) { cycSlide = i; Array.prototype.forEach.call(dots.children, function (b, k) { b.classList.toggle('on', k === i); }); }
+      if (i !== cycSlide) { cycSlide = i; Array.prototype.forEach.call(dots.children, function (b, k) { b.classList.toggle('on', k === i); }); fit(); }
     }, { passive: true });
-    setTimeout(function () { track.scrollLeft = cycSlide * track.clientWidth; }, 0);
+    setTimeout(function () { track.scrollLeft = cycSlide * track.clientWidth; fit(); }, 0);
+    if (window.ResizeObserver) slides.forEach(function (x) { new ResizeObserver(fit).observe(x); });
     return el('div', { class: 'section carousel' }, [track, dots]);
   }
 

@@ -767,3 +767,7 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .fold-note { font-size: 13px; font-weight: 400; color: var(--muted); }
 .cyc-fold { padding-top: 4px; padding-bottom: 4px; }
 .cyc-fold[open] { padding-bottom: 14px; }
+.car-track { align-items: flex-start; transition: height .25s ease; }
+.ring-sub { display: grid; gap: 1px; max-width: 62%; line-height: 1.3; }
+.hero-card { text-align: center; padding: 0 8px 6px; margin-top: 2px; }
+.hero-card .horm-more { text-align: left; }
