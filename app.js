@@ -2156,7 +2156,7 @@
     if (!info) {
       card.appendChild(el('h3', { class: 'deco', text: tr('Today') }));
       card.appendChild(el('p', { class: 'sub', text: tr('Log when your last period started to see your cycle day.') }));
-      card.appendChild(el('button', { class: 'cyc-btn wide', text: tr('Log period'), on: { click: function () { openFold('periods-sec'); } } }));
+      card.appendChild(el('button', { class: 'cyc-btn wide', text: tr('Log period'), on: { click: function () { dayFrom = 'cycle'; location.hash = '#day/' + today(); } } }));
     } else {
       card.appendChild(el('div', { class: 'cd-head', text: tr('Cycle day {0}', info.day) }));
       if (mode !== 'none') {
@@ -2187,60 +2187,14 @@
     app.appendChild(chk);
     if (info) app.appendChild(hormoneStrip(c, info, mode, redraw));
 
-    // 3. Periods: start and end dates; averages are worked out for you.
-    var startIn = el('input', { type: 'date', value: t, max: t, 'aria-label': tr('Started') });
-    var endIn = el('input', { type: 'date', max: t, 'aria-label': tr('Ended') });
-    var starts = c.starts.slice().sort().reverse();
+    // 3. Averages. Periods are logged and edited by tapping a calendar day.
     var lenInfo = cycLen(c), pl = perLen(c);
-    var open = starts[0] && !c.ends[starts[0]] && dayNum(t) - dayNum(starts[0]) < 15 ? starts[0] : null;
-    function setEnd(st, v) {
-      put(function (x) {
-        x.ends = x.ends || {};
-        if (v && v >= st && dayNum(v) - dayNum(st) < 15) x.ends[st] = v; else delete x.ends[st];
-      });
-    }
-    var per = el('div', { class: 'section', id: 'periods-sec' }, [
-      el('h3', { class: 'deco', text: tr('Your periods') }),
-      el('div', { class: 'cyc-avg' }, [
-        el('div', {}, [el('div', { class: 'gl', text: tr('Average period') }),
-          el('div', { class: 'pred-v', text: tr('{0} days', pl.len) }),
-          el('div', { class: 'sub', text: pl.n ? (pl.n === 1 ? tr('From 1 period') : tr('From {0} periods', pl.n)) : tr('Add end dates to work this out') })]),
-        el('div', {}, [el('div', { class: 'gl', text: tr('Average cycle') }),
-          el('div', { class: 'pred-v', text: tr('{0} days', lenInfo.len) }),
-          el('div', { class: 'sub', text: lenInfo.n ? (lenInfo.n === 1 ? tr('From 1 cycle') : tr('From {0} cycles', lenInfo.n)) : tr('Typical, until you log 2 periods') })])
-      ]),
-      open ? el('button', { class: 'cyc-btn wide', text: tr('My period ended today'), on: { click: function () { setEnd(open, t); } } }) : null,
-      el('div', { class: 'cyc-add2' }, [
-        el('label', {}, [el('span', { class: 'gl', text: tr('Started') }), startIn]),
-        el('label', {}, [el('span', { class: 'gl', text: tr('Ended') }), endIn])
-      ]),
-      el('button', { class: 'cyc-btn wide', text: tr('Save period'), on: { click: function () {
-        var a = startIn.value, b = endIn.value; if (!a) return;
-        if (b && (b < a || dayNum(b) - dayNum(a) >= 15)) { endIn.setCustomValidity(tr('End must be within 2 weeks after the start.')); endIn.reportValidity(); return; }
-        put(function (x) { if (x.starts.indexOf(a) < 0) x.starts.push(a); x.ends = x.ends || {}; if (b) x.ends[a] = b; });
-      } } }),
-      el('p', { class: 'hint left', text: tr('Still on your period? Leave “Ended” empty and add it later.') }),
-      starts.length ? el('div', { class: 'list' }, starts.slice(0, showAll.cyc ? starts.length : 4).map(function (st) {
-        var e = c.ends[st];
-        return el('div', { class: 'row static per-row' }, [
-          el('div', { class: 'grow' }, [
-            el('div', { text: dayText(dayNum(st), true) }),
-            el('div', { class: 'sub', text: e ? tr('{0} days', dayNum(e) - dayNum(st) + 1) : st === open ? tr('Ongoing') : tr('No end date') })
-          ]),
-          el('input', { type: 'date', class: 'per-end', value: e || '', min: st, max: t, 'aria-label': tr('Ended'),
-            on: { change: function (ev) { setEnd(st, ev.target.value); } } }),
-          el('button', { class: 'x del', 'aria-label': tr('Delete'), text: '×', on: { click: function () {
-            put(function (x) { x.starts = x.starts.filter(function (y) { return y !== st; }); if (x.ends) delete x.ends[st]; });
-          } } })
-        ]);
-      })) : null,
-      starts.length > 4 ? moreBtn('cyc', starts.length, redraw) : null,
-      pl.n ? null : el('label', { class: 'p-row' }, [el('span', { text: tr('Period usually lasts') }),
-        el('input', { type: 'number', inputmode: 'numeric', min: '1', max: '10', class: 'p-in', value: c.days, on: { change: function (ev) {
-          var v = Math.round(+ev.target.value); if (v >= 1 && v <= 10) put(function (x) { x.days = v; });
-        } } }), el('span', { class: 'sub', text: tr('days') })])
-    ]);
-    app.appendChild(fold('periods', per, starts.length ? tr('{0}-day period · {1}-day cycle', pl.len, lenInfo.len) : null));
+    if (c.starts.length) app.appendChild(el('div', { class: 'section cyc-avg' }, [
+      el('div', {}, [el('div', { class: 'gl', text: tr('Average period') }), el('div', { class: 'pred-v', text: tr('{0} days', pl.len) }),
+        el('div', { class: 'sub', text: pl.n ? (pl.n === 1 ? tr('From 1 period') : tr('From {0} periods', pl.n)) : tr('Add end dates to work this out') })]),
+      el('div', {}, [el('div', { class: 'gl', text: tr('Average cycle') }), el('div', { class: 'pred-v', text: tr('{0} days', lenInfo.len) }),
+        el('div', { class: 'sub', text: lenInfo.n ? (lenInfo.n === 1 ? tr('From 1 cycle') : tr('From {0} cycles', lenInfo.n)) : tr('Typical, until you log 2 periods') })])
+    ]));
 
     // 4. Your patterns: from your own check-ins, not assumed rules.
     app.appendChild(fold('patterns', patternsBox(c, mode)));
@@ -2464,7 +2418,7 @@
     pick(todayD);
     var center = el('div', { class: 'ring-center' }, [
       dateEl, label, bigEl, sub,
-      el('button', { class: 'ring-btn', text: tr('Log period'), on: { click: function () { openFold('periods-sec'); } } }),
+      el('button', { class: 'ring-btn', text: tr('Log period'), on: { click: function () { dayFrom = 'cycle'; location.hash = '#day/' + today(); } } }),
       back,
       el('div', { class: 'ring-moon' }, [moonIcon(today(), 16), ' ' + tr('Tonight: {0}', moonName(today()))])
     ]);
