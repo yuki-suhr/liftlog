@@ -644,8 +644,8 @@
     // Swipe left/right: next/previous month (or year in the year view).
     if (calSlide) { grid.classList.add('slide-' + calSlide); calSlide = null; }
     var sx = null, sy0 = 0;
-    grid.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy0 = e.touches[0].clientY; }, { passive: true });
-    grid.addEventListener('touchend', function (e) {
+    if (!opts.noSwipe) grid.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy0 = e.touches[0].clientY; }, { passive: true });
+    if (!opts.noSwipe) grid.addEventListener('touchend', function (e) {
       if (sx === null) return;
       var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy0; sx = null;
       if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
@@ -1991,10 +1991,9 @@
 
     var t = today(), info = cycInfo(c, t), mode = phaseMode(c);
     // 0. Moon ring + hormone strip at the top
-    if (info) {
-      app.appendChild(cycleHero(c, info, mode));
-      app.appendChild(hormoneStrip(c, info, mode, redraw));
-    }
+    var calNode = calendarBox({ cycle: true, redraw: redraw, noSwipe: true });
+    app.appendChild(info ? carousel([cycleHero(c, info, mode), calNode], [tr('Cycle'), tr('Calendar')]) : el('div', { class: 'section cyc-cal' }, [calNode]));
+    if (info) app.appendChild(hormoneStrip(c, info, mode, redraw));
 
     // 1. Today
     var card = el('div', { class: 'section cyc-card' });
@@ -2017,7 +2016,6 @@
       }
     }
     app.appendChild(card);
-    app.appendChild(el('div', { class: 'section cyc-cal' }, [calendarBox({ cycle: true, redraw: redraw })]));
     var pr = predictBox(c, mode);
     if (pr) app.appendChild(pr);
     app.appendChild(moonBox(c));
@@ -2278,30 +2276,86 @@
     var P = Math.min(perLen(c).len, L - 1);
     return phaseOf(day, L, P);
   }
+  // Interactive: tap or drag around the ring to pick a day; the middle shows
+  // that day's date, cycle day, phase and how far the period is from it.
   function cycleHero(c, info, mode) {
-    var L = info.len, W = 320, cx = 160, cy = 150, R = 128, kids = [];
-    var start = 115, span = 310;
+    var L = info.len, W = 320, cx = 160, cy = 150, R = 128, kids = [], dots = [];
+    var start = 115, span = 310, tN = dayNum(today()), first = tN - info.day + 1, todayD = Math.min(info.day, L);
+    function ang(d) { return (start + (d - 1) / Math.max(1, L - 1) * span) * Math.PI / 180; }
     for (var d = 1; d <= L; d++) {
-      var a = (start + (d - 1) / Math.max(1, L - 1) * span) * Math.PI / 180;
-      var x = cx + R * Math.cos(a), y = cy + R * Math.sin(a), me = d === Math.min(info.day, L);
+      var a = ang(d), x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
       var ph = phaseAt(c, d, L), col = mode === 'none' ? 'var(--purple)' : PH_COLOR[ph];
       var f = ((d - 1) / L + 0.5) % 1;
-      if (me) kids.push(sv('circle', { cx: x, cy: y, r: 15, fill: col, opacity: 0.25, class: 'ring-glow' }));
-      kids = kids.concat(moonShape(x, y, me ? 10 : 6.5, f, col));
-      if (me) kids.push(sv('circle', { cx: x, cy: y, r: 14, fill: 'none', stroke: 'var(--text)', 'stroke-width': 2 }));
+      var glow = sv('circle', { cx: x, cy: y, r: 15, fill: col, opacity: 0, class: 'ring-glow' });
+      var small = sv('g', {}, moonShape(x, y, 6.5, f, col)), big = sv('g', { opacity: 0 }, moonShape(x, y, 10, f, col));
+      var ring = sv('circle', { cx: x, cy: y, r: 14, fill: 'none', stroke: 'var(--text)', 'stroke-width': 2, opacity: 0 });
+      var hit = sv('circle', { cx: x, cy: y, r: 16, fill: 'transparent', class: 'ring-hit', 'data-d': d });
+      kids.push(glow, small, big, ring);
+      if (d === todayD) kids.push(sv('circle', { cx: x + 12, cy: y - 12, r: 3, fill: 'var(--text)' }));
+      kids.push(hit);
+      dots.push({ glow: glow, small: small, big: big, ring: ring });
     }
-    var svg = sv('svg', { viewBox: '0 0 ' + W + ' 290', class: 'ring', 'aria-hidden': 'true' }, kids);
-    var p = predict(c), tN = dayNum(today()), big, label;
-    if (info.phase === 'period' && info.day <= perLen(c).len) { label = tr('Period'); big = tr('Day {0}', info.day); }
-    else if (p && p.late) { label = tr('Period'); big = tr('Running late'); }
-    else if (p) { var n = p.next - tN; label = tr('Period in'); big = n <= 0 ? tr('Any day') : n === 1 ? tr('1 day') : tr('{0} days', n); }
+    var svg = sv('svg', { viewBox: '0 0 ' + W + ' 290', class: 'ring' }, kids);
+    var p = predict(c), Pl = perLen(c).len;
+    var dateEl = el('div', { class: 'ring-date' }), label = el('div', { class: 'ring-label' }), bigEl = el('div', { class: 'ring-big' });
+    var sub = el('div', { class: 'ring-sub' });
+    var back = el('button', { class: 'ring-back', text: tr('Back to today'), hidden: true, on: { click: function () { pick(todayD); } } });
+    var sel = 0;
+    function pick(d) {
+      d = Math.max(1, Math.min(L, d));
+      if (sel) { var o = dots[sel - 1]; o.glow.setAttribute('opacity', 0); o.big.setAttribute('opacity', 0); o.small.setAttribute('opacity', 1); o.ring.setAttribute('opacity', 0); }
+      sel = d; var q = dots[d - 1];
+      q.glow.setAttribute('opacity', 0.3); q.big.setAttribute('opacity', 1); q.small.setAttribute('opacity', 0); q.ring.setAttribute('opacity', 1);
+      var n = first + d - 1, ph = phaseAt(c, d, L);
+      dateEl.textContent = d === todayD ? tr('Today') + ' · ' + dayText(n) : dayText(n, true);
+      if (d <= Pl) { label.textContent = tr('Period'); bigEl.textContent = tr('Day {0}', d); }
+      else if (p) {
+        var k = first + L - n; // days from this day to the next period start
+        if (p.late && d === todayD) { label.textContent = tr('Period'); bigEl.textContent = tr('Running late'); }
+        else { label.textContent = tr('Period in'); bigEl.textContent = k <= 0 ? tr('Any day') : k === 1 ? tr('1 day') : tr('{0} days', k); }
+      }
+      sub.textContent = tr('Cycle day {0}', d) + (mode === 'none' ? '' : ' · ' + cl(CY.phases[ph].name));
+      back.hidden = d === todayD;
+    }
+    // Tap or drag: the nearest day to the finger's angle.
+    function fromEvent(e) {
+      var r = svg.getBoundingClientRect(), sc = W / r.width;
+      var px = (e.clientX - r.left) * sc - cx, py = (e.clientY - r.top) * sc - cy;
+      var deg = Math.atan2(py, px) * 180 / Math.PI; if (deg < start - 25) deg += 360;
+      var d = Math.round((deg - start) / span * (L - 1)) + 1;
+      return Math.max(1, Math.min(L, d));
+    }
+    var dragging = false;
+    svg.addEventListener('pointerdown', function (e) {
+      var tgt = e.target; if (!tgt.classList || !tgt.classList.contains('ring-hit')) return;
+      dragging = true; svg.setPointerCapture(e.pointerId); pick(+tgt.getAttribute('data-d')); e.preventDefault();
+    });
+    svg.addEventListener('pointermove', function (e) { if (dragging) pick(fromEvent(e)); });
+    function end() { dragging = false; }
+    svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+    pick(todayD);
     var center = el('div', { class: 'ring-center' }, [
-      el('div', { class: 'ring-label', text: label || '' }),
-      el('div', { class: 'ring-big', text: big || '' }),
+      dateEl, label, bigEl, sub,
       el('button', { class: 'ring-btn', text: tr('Log period'), on: { click: function () { var e0 = document.getElementById('periods-sec'); if (e0) e0.scrollIntoView({ behavior: 'smooth' }); } } }),
+      back,
       el('div', { class: 'ring-moon' }, [moonIcon(today(), 16), ' ' + tr('Tonight: {0}', moonName(today()))])
     ]);
-    return el('div', { class: 'section ring-box' }, [svg, center]);
+    return el('div', { class: 'ring-box' }, [svg, center]);
+  }
+
+  // Ring and calendar side by side: swipe between them.
+  var cycSlide = 0;
+  function carousel(slides, labels) {
+    var track = el('div', { class: 'car-track' }, slides.map(function (x) { return el('div', { class: 'car-slide' }, [x]); }));
+    var dots = el('div', { class: 'car-dots' }, slides.map(function (x, i) {
+      return el('button', { class: 'car-dot' + (i === cycSlide ? ' on' : ''), 'aria-label': labels[i], on: { click: function () { track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' }); } } });
+    }));
+    track.addEventListener('scroll', function () {
+      var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      if (i !== cycSlide) { cycSlide = i; Array.prototype.forEach.call(dots.children, function (b, k) { b.classList.toggle('on', k === i); }); }
+    }, { passive: true });
+    setTimeout(function () { track.scrollLeft = cycSlide * track.clientWidth; }, 0);
+    return el('div', { class: 'section carousel' }, [track, dots]);
   }
 
   // ---- swipeable day strip with layered hormone waves ----

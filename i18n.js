@@ -218,6 +218,7 @@
       'You are here': '지금 여기', 'Your period & the moon': '생리와 달',
       'Log period': '생리 기록', 'Period in': '생리까지', 'Any day': '곧', '1 day': '1일', 'Tonight: {0}': '오늘 밤: {0}', 'Menstrual': '월경기', 'Follicular': '난포기',
       'Ovulation': '배란기', 'Luteal': '황체기', 'Late': '지연', 'What these hormones do': '이 호르몬들이 하는 일',
+      'Back to today': '오늘로 돌아가기', 'Cycle': '주기',
       // Cycle & training
       'Health': '건강', 'Cycle & training': '생리 주기와 운동', 'On · saved on this phone only': '켜짐 · 이 휴대폰에만 저장', 'Off · optional': '꺼짐 · 선택 사항',
       'Cycle day {0}': '주기 {0}일차', '(guess)': '(예상)', 'Log your period start': '생리 시작일을 기록해요', 'Today: {0}': '오늘: {0}', 'checked in': '체크인 완료',
@@ -459,6 +460,7 @@
       'You are here': 'Estás aquí', 'Your period & the moon': 'Tu regla y la luna',
       'Log period': 'Registrar regla', 'Period in': 'Regla en', 'Any day': 'Pronto', '1 day': '1 día', 'Tonight: {0}': 'Esta noche: {0}', 'Menstrual': 'Menstrual', 'Follicular': 'Folicular',
       'Ovulation': 'Ovulación', 'Luteal': 'Lútea', 'Late': 'Retraso', 'What these hormones do': 'Qué hacen estas hormonas',
+      'Back to today': 'Volver a hoy', 'Cycle': 'Ciclo',
       // Cycle & training
       'Health': 'Salud', 'Cycle & training': 'Ciclo y entreno', 'On · saved on this phone only': 'Activado · solo en este teléfono', 'Off · optional': 'Desactivado · opcional',
       'Cycle day {0}': 'Día {0} del ciclo', '(guess)': '(estimado)', 'Log your period start': 'Registra el inicio de tu regla', 'Today: {0}': 'Hoy: {0}', 'checked in': 'registrado',
