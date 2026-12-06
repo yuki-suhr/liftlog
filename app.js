@@ -510,10 +510,11 @@
   // ---------- calendar + stats ----------
   // Which days you trained (colored by day type), counts, and your streak.
   var calMonth = null; // 'YYYY-MM' being shown
+  var calSlide = null; // 'next' / 'prev': slide-in after a swipe
   function isoOf(d) { var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); }
-  function weekStart(iso) { // Monday of that week
+  function weekStart(iso) { // Sunday of that week
     var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
-    d.setDate(d.getDate() - (d.getDay() + 6) % 7); return isoOf(d);
+    d.setDate(d.getDate() - d.getDay()); return isoOf(d);
   }
   function stats() {
     var byDay = {}, years = {}, weeks = {};
@@ -545,7 +546,7 @@
     var st = stats(), t = today(), per = periodDays(), pre = predictedDays(), anyPer = false, anyPred = false, anyFert = false;
     calMonth = calMonth || t.slice(0, 7);
     var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7);
-    function shift(n) { var d = new Date(y, m - 1 + n, 1), sy = window.scrollY; calMonth = isoOf(d).slice(0, 7); renderHome(); window.scrollTo(0, sy); }
+    function shift(n) { var d = new Date(y, m - 1 + n, 1), sy = window.scrollY; calMonth = isoOf(d).slice(0, 7); calSlide = n > 0 ? 'next' : 'prev'; renderHome(); window.scrollTo(0, sy); }
     function redraw() { var sy = window.scrollY; renderHome(); window.scrollTo(0, sy); }
     var title = new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
     var head, grid;
@@ -563,7 +564,7 @@
       grid = el('div', { class: 'cal-year' });
       for (var mm = 1; mm <= 12; mm++) {
         var mk = cy + '-' + (mm < 10 ? '0' : '') + mm, mini = el('div', { class: 'cal-mini' }), cnt = 0;
-        var f0 = (new Date(cy, mm - 1, 1).getDay() + 6) % 7, nd = new Date(cy, mm, 0).getDate();
+        var f0 = new Date(cy, mm - 1, 1).getDay(), nd = new Date(cy, mm, 0).getDate();
         for (var k = 0; k < f0; k++) mini.appendChild(el('i', { class: 'pad' }));
         for (var dd = 1; dd <= nd; dd++) {
           var di = mk + '-' + (dd < 10 ? '0' : '') + dd, bgd = dayBg(st.byDay[di]);
@@ -586,10 +587,10 @@
         el('button', { class: 'x', 'aria-label': tr('Next month'), text: '›', on: { click: function () { shift(1); } } })
       ]);
       grid = el('div', { class: 'cal' });
-    for (var i = 0; i < 7; i++) { // Mon..Sun labels
-      grid.appendChild(el('div', { class: 'cal-wd', text: new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'narrow' }) }));
+    for (var i = 0; i < 7; i++) { // Sun..Sat labels
+      grid.appendChild(el('div', { class: 'cal-wd', text: new Date(2023, 11, 31 + i).toLocaleDateString(locale(), { weekday: 'narrow' }) }));
     }
-    var first = (new Date(y, m - 1, 1).getDay() + 6) % 7, days = new Date(y, m, 0).getDate(), inMonth = 0;
+    var first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate(), inMonth = 0;
     for (i = 0; i < first; i++) grid.appendChild(el('div'));
     for (var d = 1; d <= days; d++) {
       var iso = y + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d, ws = st.byDay[iso];
@@ -609,6 +610,17 @@
           pd === 'fert' || pd === 'ov' ? el('span', { class: 'fert' + (pd === 'ov' ? ' ov' : ''), 'aria-hidden': 'true' }) : null]));
     }
     }
+    // Swipe left/right: next/previous month (or year in the year view).
+    if (calSlide) { grid.classList.add('slide-' + calSlide); calSlide = null; }
+    var sx = null, sy0 = 0;
+    grid.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy0 = e.touches[0].clientY; }, { passive: true });
+    grid.addEventListener('touchend', function (e) {
+      if (sx === null) return;
+      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy0; sx = null;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (calYear) { calYear += dx < 0 ? 1 : -1; calSlide = dx < 0 ? 'next' : 'prev'; redraw(); }
+      else shift(dx < 0 ? 1 : -1);
+    });
     var yrs = Object.keys(st.years).sort().reverse();
     var box = el('div', { class: 'cal-box' }, [
       el('h2', { text: tr('Calendar') }),
@@ -1680,7 +1692,7 @@
     var out = {};
     if (!cycOn()) return out;
     var c = cyc(), p = predict(c), tN = dayNum(today());
-    if (!p || p.late) return out; // late: wait for this period before guessing more
+    if (!p || p.late || c.starts.length < 2) return out; // need 2+ periods; late: wait before guessing more
     var fert = phaseMode(c) !== 'none';
     for (var k = 1; k <= 3; k++) {
       var start = p.last + k * p.len, i;
