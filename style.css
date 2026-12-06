@@ -737,3 +737,32 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .ring-back { background: none; border: 0; color: var(--blue); font-size: 13px; padding: 2px 6px; }
 .ring-big { font-size: 42px; }
 .cal + .cyc-warn { margin: 10px 4px 0; font-size: 12px; }
+.per-edit .seg { margin: 4px 0 12px; }
+.per-day { margin-top: 2px; }
+.per-btns { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+.per-btns .ghost { flex: 1; }
+.per-edit .danger.wide { width: 100%; margin-top: 4px; }
+.sym-tips .gl { margin-top: 8px; }
+.day-types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.tag-btn { min-height: 44px; border-radius: 12px; font-weight: 600; background: var(--soft); border: 1px solid currentColor; }
+.tag-btn.upper { color: var(--blue); } .tag-btn.lower { color: var(--purple); } .tag-btn.core { color: var(--pink); } .tag-btn.cardio { color: var(--teal); }
+.day-wk .row { margin-top: 8px; }
+.menu-btn { display: inline-flex; flex-direction: column; justify-content: center; gap: 4px; width: 36px; height: 36px; background: none; border: 0; padding: 6px 8px 6px 0; }
+.menu-btn[hidden] { display: none; }
+.menu-btn span { display: block; height: 2px; width: 20px; border-radius: 2px; background: var(--text); }
+.drawer-wrap { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.5); animation: dfade .2s ease; }
+.drawer { position: absolute; top: 0; bottom: 0; left: 0; width: min(78vw, 300px); background: var(--bg); border-right: 1px solid var(--line, rgba(255,255,255,.08));
+  padding: calc(env(safe-area-inset-top) + 18px) 14px 20px; display: flex; flex-direction: column; gap: 6px; animation: dslide .22s ease; box-shadow: 8px 0 30px rgba(0,0,0,.4); }
+.drawer-brand { font-size: 22px; font-weight: 700; padding: 0 8px 14px; }
+.drawer-item { text-align: left; background: none; border: 0; border-left: 3px solid transparent; border-radius: 10px; padding: 12px; color: var(--text); font-size: 17px; }
+.drawer-item .sub { font-size: 13px; margin-top: 2px; }
+.drawer-item.on { background: var(--soft); }
+.drawer-item.wk.on { border-left-color: var(--blue); }
+.drawer-item.per { border-left-color: transparent; }
+.drawer-item.per.on { border-left-color: #e0445a; }
+@keyframes dslide { from { transform: translateX(-100%); } }
+@keyframes dfade { from { opacity: 0; } }
+.cyc-fold > summary .grow { display: flex; flex-direction: column; gap: 2px; }
+.fold-note { font-size: 13px; font-weight: 400; color: var(--muted); }
+.cyc-fold { padding-top: 4px; padding-bottom: 4px; }
+.cyc-fold[open] { padding-bottom: 14px; }
