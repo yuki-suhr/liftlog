@@ -886,6 +886,10 @@
       if (!confirm(tr('Delete this workout?'))) return;
       removeWorkout(w);
     } } }));
+    // A small cheer once something is logged. Same line all day.
+    var ch = el('p', { class: 'day-cheer', text: window.LIFTLOG_CHEERS ? window.LIFTLOG_CHEERS.pick(w.date, lang) : '' });
+    ch.hidden = !filled(w);
+    app.appendChild(ch);
   }
 
   // Optional cardio warm-up, e.g. Stairmaster for 10 minutes.
@@ -1038,6 +1042,7 @@
         if (isDone(s)) s.done = false; else delete s.done;
         tick.setAttribute('aria-pressed', String(isDone(s))); tick.textContent = isDone(s) ? '✓' : String(j + 1);
         row.classList.toggle('todo', !isDone(s)); save();
+        var ch = document.querySelector('.day-cheer'); if (ch) ch.hidden = !filled(w);
       } } });
       var row = el('tr', { class: isDone(s) ? '' : 'todo' }, [
         el('td', { class: 'n' }, [tick]),
