@@ -1646,11 +1646,17 @@
     var c = null;
     try { c = JSON.parse(localStorage.getItem(CKEY)); } catch (e) { /* ignore */ }
     c = c || {};
-    c.starts = c.starts || []; c.log = c.log || {}; c.cond = c.cond || []; c.days = c.days || 5;
+    c.starts = c.starts || []; c.ends = c.ends || {}; c.log = c.log || {}; c.cond = c.cond || []; c.days = c.days || 5;
     return c;
   }
   function cycSave(c) { localStorage.setItem(CKEY, JSON.stringify(c)); }
   function cycOn() { return !!cyc().on && cycAllowed(); }
+  // Period length: average of the periods you gave an end date, else your setting.
+  function perLen(c) {
+    var ls = c.starts.filter(function (s) { return c.ends[s]; }).map(function (s) { return dayNum(c.ends[s]) - dayNum(s) + 1; })
+      .filter(function (n) { return n >= 1 && n <= 15; }).slice(-6);
+    return { len: ls.length ? Math.round(ls.reduce(function (a, b) { return a + b; }, 0) / ls.length) : c.days, n: ls.length };
+  }
   // Days to mark with a red drop: each period (start + usual length, stopping
   // at the next start) plus any day you logged flow.
   function periodDays() {
@@ -1659,7 +1665,8 @@
     var c = cyc(), s = c.starts.slice().sort();
     s.forEach(function (st, i) {
       var n0 = dayNum(st), stop = s[i + 1] ? dayNum(s[i + 1]) : Infinity;
-      for (var k = 0; k < c.days && n0 + k < stop; k++) out[isoOf(new Date((n0 + k) * 864e5 + 12 * 36e5)).slice(0, 10)] = 1;
+      var L = c.ends[st] ? dayNum(c.ends[st]) - n0 + 1 : perLen(c).len;
+      for (var k = 0; k < L && n0 + k < stop; k++) out[isoOf(new Date((n0 + k) * 864e5 + 12 * 36e5)).slice(0, 10)] = 1;
     });
     Object.keys(c.log).forEach(function (d) { var f = c.log[d].f; if (f && f !== 'none') out[d] = 1; });
     return out;
@@ -1698,7 +1705,7 @@
       var start = p.last + k * p.len, i;
       if (k === 1 && fert) for (i = p.fLo; i <= p.fHi; i++) if (i > tN) out[isoN(i)] = i === p.ov && !p.irr ? 'ov' : 'fert';
       if (k > 1 && fert) for (i = start - 19; i <= start - 13; i++) if (i > tN) out[isoN(i)] = i === start - 14 ? 'ov' : 'fert';
-      for (i = start; i < start + c.days; i++) if (i > tN) out[isoN(i)] = 'pred';
+      for (i = start; i < start + perLen(c).len; i++) if (i > tN) out[isoN(i)] = 'pred';
     }
     return out;
   }
@@ -1717,7 +1724,8 @@
     if (!s) return null;
     var d = dayNum(iso) - dayNum(s) + 1, L = cycLen(c).len;
     if (d > 90) return null;
-    return { day: d, len: L, phase: phaseOf(d, L, c.days), next: L - d + 1 };
+    var P = c.ends[s] ? dayNum(c.ends[s]) - dayNum(s) + 1 : perLen(c).len;
+    return { day: d, len: L, phase: phaseOf(d, L, P), next: L - d + 1 };
   }
   // Conditions can turn phase guesses off ('none') or mark them as rough guesses.
   function phaseMode(c) {
@@ -1916,27 +1924,55 @@
     if (rough(e)) chk.appendChild(el('p', { class: 'hint left', text: tr('Rough day. An easy day or rest is a good choice. On a workout, tap “Easy day”.') }));
     app.appendChild(chk);
 
-    // 3. Period starts
-    var dateIn = el('input', { type: 'date', value: t, max: t, 'aria-label': tr('Date') });
+    // 3. Periods: start and end dates; averages are worked out for you.
+    var startIn = el('input', { type: 'date', value: t, max: t, 'aria-label': tr('Started') });
+    var endIn = el('input', { type: 'date', max: t, 'aria-label': tr('Ended') });
     var starts = c.starts.slice().sort().reverse();
-    var lenInfo = cycLen(c);
+    var lenInfo = cycLen(c), pl = perLen(c);
+    var open = starts[0] && !c.ends[starts[0]] && dayNum(t) - dayNum(starts[0]) < 15 ? starts[0] : null;
+    function setEnd(st, v) {
+      put(function (x) {
+        x.ends = x.ends || {};
+        if (v && v >= st && dayNum(v) - dayNum(st) < 15) x.ends[st] = v; else delete x.ends[st];
+      });
+    }
     var per = el('div', { class: 'section' }, [
-      el('h3', { class: 'deco', text: tr('Period starts') }),
-      el('div', { class: 'cyc-add' }, [dateIn, el('button', { class: 'cyc-btn', text: tr('Period started'), on: { click: function () {
-        var v = dateIn.value; if (!v) return;
-        put(function (x) { if (x.starts.indexOf(v) < 0) x.starts.push(v); });
-      } } })]),
-      starts.length ? el('div', { class: 'list' }, starts.slice(0, showAll.cyc ? starts.length : 4).map(function (s) {
-        return el('div', { class: 'row static' }, [
-          el('span', { class: 'grow', text: niceDate(s) }),
+      el('h3', { class: 'deco', text: tr('Your periods') }),
+      el('div', { class: 'cyc-avg' }, [
+        el('div', {}, [el('div', { class: 'gl', text: tr('Average period') }),
+          el('div', { class: 'pred-v', text: tr('{0} days', pl.len) }),
+          el('div', { class: 'sub', text: pl.n ? (pl.n === 1 ? tr('From 1 period') : tr('From {0} periods', pl.n)) : tr('Add end dates to work this out') })]),
+        el('div', {}, [el('div', { class: 'gl', text: tr('Average cycle') }),
+          el('div', { class: 'pred-v', text: tr('{0} days', lenInfo.len) }),
+          el('div', { class: 'sub', text: lenInfo.n ? (lenInfo.n === 1 ? tr('From 1 cycle') : tr('From {0} cycles', lenInfo.n)) : tr('Typical, until you log 2 periods') })])
+      ]),
+      open ? el('button', { class: 'cyc-btn wide', text: tr('My period ended today'), on: { click: function () { setEnd(open, t); } } }) : null,
+      el('div', { class: 'cyc-add2' }, [
+        el('label', {}, [el('span', { class: 'gl', text: tr('Started') }), startIn]),
+        el('label', {}, [el('span', { class: 'gl', text: tr('Ended') }), endIn])
+      ]),
+      el('button', { class: 'cyc-btn wide', text: tr('Save period'), on: { click: function () {
+        var a = startIn.value, b = endIn.value; if (!a) return;
+        if (b && (b < a || dayNum(b) - dayNum(a) >= 15)) { endIn.setCustomValidity(tr('End must be within 2 weeks after the start.')); endIn.reportValidity(); return; }
+        put(function (x) { if (x.starts.indexOf(a) < 0) x.starts.push(a); x.ends = x.ends || {}; if (b) x.ends[a] = b; });
+      } } }),
+      el('p', { class: 'hint left', text: tr('Still on your period? Leave “Ended” empty and add it later.') }),
+      starts.length ? el('div', { class: 'list' }, starts.slice(0, showAll.cyc ? starts.length : 4).map(function (st) {
+        var e = c.ends[st];
+        return el('div', { class: 'row static per-row' }, [
+          el('div', { class: 'grow' }, [
+            el('div', { text: dayText(dayNum(st), true) }),
+            el('div', { class: 'sub', text: e ? tr('{0} days', dayNum(e) - dayNum(st) + 1) : st === open ? tr('Ongoing') : tr('No end date') })
+          ]),
+          el('input', { type: 'date', class: 'per-end', value: e || '', min: st, max: t, 'aria-label': tr('Ended'),
+            on: { change: function (ev) { setEnd(st, ev.target.value); } } }),
           el('button', { class: 'x del', 'aria-label': tr('Delete'), text: '×', on: { click: function () {
-            put(function (x) { x.starts = x.starts.filter(function (y) { return y !== s; }); });
+            put(function (x) { x.starts = x.starts.filter(function (y) { return y !== st; }); if (x.ends) delete x.ends[st]; });
           } } })
         ]);
       })) : null,
       starts.length > 4 ? moreBtn('cyc', starts.length, redraw) : null,
-      el('p', { class: 'sub', text: lenInfo.n ? tr('Your cycle: about {0} days (from your log).', lenInfo.len) : tr('Your cycle: using 28 days until you log 2 periods.') }),
-      el('label', { class: 'p-row' }, [el('span', { text: tr('Period usually lasts') }),
+      pl.n ? null : el('label', { class: 'p-row' }, [el('span', { text: tr('Period usually lasts') }),
         el('input', { type: 'number', inputmode: 'numeric', min: '1', max: '10', class: 'p-in', value: c.days, on: { change: function (ev) {
           var v = Math.round(+ev.target.value); if (v >= 1 && v <= 10) put(function (x) { x.days = v; });
         } } }), el('span', { class: 'sub', text: tr('days') })])
@@ -2050,8 +2086,6 @@
     if (pimp.msg) box.appendChild(el('p', { class: 'hint left', text: pimp.msg }));
     box.appendChild(el('p', { class: 'hint left', text: tr('Screenshots are read on this phone. The picture isn’t uploaded anywhere.') }));
     if (pimp.list && pimp.list.length) {
-      var lens = pimp.list.filter(function (x) { return x.on && x.len; }).map(function (x) { return x.len; });
-      var avgLen = lens.length ? Math.round(lens.reduce(function (a, b) { return a + b; }, 0) / lens.length) : 0;
       box.appendChild(el('div', { class: 'gl', text: tr('Check the dates') }));
       box.appendChild(el('div', { class: 'list' }, pimp.list.map(function (x, i) {
         return el('div', { class: 'row static pimp-row' + (x.on ? '' : ' off') }, [
@@ -2061,15 +2095,15 @@
           el('button', { class: 'x del', 'aria-label': tr('Delete'), text: '×', on: { click: function () { pimp.list.splice(i, 1); redraw(); } } })
         ]);
       })));
-      if (avgLen) box.appendChild(el('label', { class: 'pimp-len' }, [
-        el('input', { type: 'checkbox', checked: pimp.setLen ? 'checked' : undefined, on: { change: function (e) { pimp.setLen = e.target.checked; } } }),
-        ' ' + tr('Set usual period length to {0} days', avgLen)]));
       var add = pimp.list.filter(function (x) { return x.on && !x.had; });
       box.appendChild(el('button', { class: 'cyc-btn wide', disabled: add.length ? undefined : 'disabled',
         text: add.length === 1 ? tr('Add 1 period') : tr('Add {0} periods', add.length), on: { click: function () {
           var x = cyc();
-          add.forEach(function (a) { if (x.starts.indexOf(a.date) < 0) x.starts.push(a.date); });
-          if (avgLen && pimp.setLen) x.days = Math.max(1, Math.min(10, avgLen));
+          x.ends = x.ends || {};
+          add.forEach(function (a) {
+            if (x.starts.indexOf(a.date) < 0) x.starts.push(a.date);
+            if (a.len && !x.ends[a.date]) x.ends[a.date] = isoN(dayNum(a.date) + a.len - 1);
+          });
           cycSave(x);
           pimp = { text: '', list: null, msg: tr('Added {0}. Predictions are updated.', add.length), busy: false, setLen: true };
           redraw();

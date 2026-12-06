@@ -641,3 +641,13 @@ details.fold[open] > summary::after { content: '−'; }
 @keyframes calNext { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes calPrev { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .slide-next, .slide-prev { animation: none; } }
+
+/* Periods: start + end, averages */
+.cyc-avg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
+.cyc-avg > div { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.cyc-add2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 0; }
+.cyc-add2 label { display: grid; gap: 4px; }
+.cyc-add2 input, .per-end { color-scheme: dark; background: var(--soft); border: 1px solid transparent; border-radius: 10px; padding: 10px; min-height: 44px; color: var(--text); width: 100%; min-width: 0; }
+.per-end { width: 150px; min-height: 38px; padding: 6px 8px; font-size: 14px; }
+[data-style=coquette] .cyc-add2 input, [data-style=coquette] .per-end { color-scheme: light; }
+.per-row { display: flex; align-items: center; gap: 8px; }
