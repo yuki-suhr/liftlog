@@ -7,6 +7,7 @@
     // Each phase: name, how you may feel, why, ideas.
     phases: {
       period: {
+        sci: { en: 'Menstrual phase', ko: '월경기', es: 'Fase menstrual' },
         name: { en: 'Period', ko: '생리 중', es: 'Regla' },
         feel: {
           en: 'Cramps, tiredness, low energy or a sore lower back are common, mostly on the first 1–2 days. Some people feel fine.',
@@ -31,6 +32,7 @@
         }
       },
       follicular: {
+        sci: { en: 'Follicular phase', ko: '난포기', es: 'Fase folicular' },
         name: { en: 'After your period', ko: '생리 후', es: 'Después de la regla' },
         feel: {
           en: 'Energy and mood often pick up.',
@@ -52,6 +54,7 @@
         }
       },
       ovulation: {
+        sci: { en: 'Ovulatory phase', ko: '배란기', es: 'Fase ovulatoria' },
         name: { en: 'Around ovulation', ko: '배란기 무렵', es: 'Cerca de la ovulación' },
         feel: {
           en: 'Many feel energetic. Some get a mild twinge on one side of the belly.',
@@ -70,6 +73,7 @@
         }
       },
       luteal: {
+        sci: { en: 'Luteal phase', ko: '황체기', es: 'Fase lútea' },
         name: { en: 'Second half of your cycle', ko: '주기 후반', es: 'Segunda mitad del ciclo' },
         feel: {
           en: 'You may feel warmer, thirstier or hungrier. Cardio can feel a bit harder.',
@@ -88,6 +92,7 @@
         }
       },
       pre: {
+        sci: { en: 'Late luteal phase', ko: '황체기 후반', es: 'Fase lútea tardía' },
         name: { en: 'Before your period', ko: '생리 전', es: 'Antes de la regla' },
         feel: {
           en: 'Bloating, tiredness, mood dips, sore breasts or poor sleep are common (PMS).',
@@ -112,6 +117,7 @@
         }
       },
       late: {
+        sci: { en: 'Late luteal phase', ko: '황체기 후반', es: 'Fase lútea tardía' },
         name: { en: 'Period may be due', ko: '생리 예정일 무렵', es: 'La regla podría llegar' },
         feel: {
           en: 'Your cycle is running longer than your usual. That is common now and then.',
@@ -133,6 +139,45 @@
         }
       }
     },
+
+    // Moon and periods: what studies found.
+    moon: {
+      en: ['Most likely not. The biggest look, 7.5 million cycles in the Clue app (2019, not peer-reviewed), found period start days spread evenly across the moon’s cycle.',
+        'A 2021 study that followed 22 women for years found about a quarter of cycles lined up with the full or new moon for a while. No one stayed in sync for life, and syncing was rarer with more artificial light at night.',
+        'The moon’s cycle (29.5 days) is close to a typical menstrual cycle, so starts can line up by chance and then drift apart.'],
+      ko: ['대부분은 아니에요. 가장 큰 분석인 Clue 앱의 750만 주기 데이터(2019, 동료 심사 없음)에서는 생리 시작일이 달의 주기 전체에 고르게 퍼져 있었어요.',
+        '22명의 여성을 수년간 추적한 2021년 연구에서는 주기의 약 4분의 1이 한동안 보름달이나 초승달과 맞았어요. 평생 계속 맞는 사람은 없었고, 밤에 인공조명이 많을수록 덜 맞았어요.',
+        '달의 주기(29.5일)가 보통 생리 주기와 비슷해서, 우연히 맞았다가 다시 어긋날 수 있어요.'],
+      es: ['Probablemente no. El análisis más grande, 7,5 millones de ciclos en la app Clue (2019, sin revisión por pares), vio que los inicios de regla se reparten por igual en todo el ciclo lunar.',
+        'Un estudio de 2021 que siguió a 22 mujeres durante años vio que cerca de una cuarta parte de los ciclos coincidían con la luna llena o nueva durante un tiempo. Nadie estuvo sincronizada toda la vida, y pasaba menos con más luz artificial de noche.',
+        'El ciclo lunar (29,5 días) se parece a un ciclo menstrual típico, así que los inicios pueden coincidir por azar y luego separarse.']
+    },
+    moonSources: [
+      ['Helfrich-Förster et al. (2021), Science Advances: women temporarily synchronize their menstrual cycles with the moon',
+        'https://pmc.ncbi.nlm.nih.gov/articles/PMC7840133/'],
+      ['Live Science: does the moon affect menstrual cycles? (includes the Clue 7.5 million cycle analysis)',
+        'https://www.livescience.com/does-the-moon-affect-menstrual-cycles']
+    ],
+
+    // Typical hormone patterns (textbook shapes, not measured).
+    hormones: [
+      { id: 'e2', color: '#ff7ab6', name: { en: 'Estrogen', ko: '에스트로겐', es: 'Estrógeno' },
+        what: { en: 'Rises after your period and peaks just before ovulation. Often linked with feeling more energetic.',
+          ko: '생리 후 올라가서 배란 직전에 가장 높아요. 기운이 나는 느낌과 자주 연결돼요.',
+          es: 'Sube después de la regla y llega al máximo justo antes de ovular. Suele asociarse a más energía.' } },
+      { id: 'p4', color: '#a98bff', name: { en: 'Progesterone', ko: '프로게스테론', es: 'Progesterona' },
+        what: { en: 'Rises after ovulation. Can make you warmer, hungrier or sleepier.',
+          ko: '배란 후 올라가요. 몸이 따뜻해지거나, 배고프거나 졸릴 수 있어요.',
+          es: 'Sube después de ovular. Puede darte más calor, hambre o sueño.' } },
+      { id: 'lh', color: '#f5c542', name: { en: 'LH', ko: 'LH (황체형성호르몬)', es: 'LH (hormona luteinizante)' },
+        what: { en: 'A short surge that triggers ovulation about a day later.',
+          ko: '짧게 확 올라가서 약 하루 뒤 배란을 일으켜요.',
+          es: 'Un pico corto que provoca la ovulación aproximadamente un día después.' } },
+      { id: 'fsh', color: '#4fd1c5', name: { en: 'FSH', ko: 'FSH (난포자극호르몬)', es: 'FSH (hormona foliculoestimulante)' },
+        what: { en: 'Helps eggs grow early in the cycle, with a small bump at ovulation.',
+          ko: '주기 초반에 난자가 자라도록 돕고, 배란 때 살짝 올라가요.',
+          es: 'Ayuda a crecer a los óvulos al inicio del ciclo, con un pequeño pico en la ovulación.' } }
+    ],
 
     // Honest note at the top of the info section.
     limited: {
