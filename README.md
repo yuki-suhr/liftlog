@@ -27,6 +27,7 @@ So I built my own. And because months of my history already lived in Notes, I ma
 | **Progress** | A line graph per exercise, best lift over time, plus cardio minutes. Rename or merge exercises everywhere. |
 | **Calendar** | Month and year views with colored workout days, monthly/yearly totals and a weekly streak. |
 | **Goals + Coach** | Describe what you want in plain words ("rounder glutes", "lean arms") and get a plan. A free Coach answers common questions (sets and reps, rest, progress). |
+| **Cycle & training** (optional) | Turn on in *About me*. Log period days and daily check-ins (energy, cramps, flow), see red drops on the calendar, learn your own patterns, and get plain-language phase info with research sources. An **Easy day** button lowers weight and drops a set, and easy days don't set the bar for next time. Off by default. |
 | **Exercise guides** | Code-drawn animations of each move, viewable from the front, side and back, with form tips. |
 | **Themes** | 4 looks (Classic, Coquette, Galaxy, Fairy), with canvas-drawn effects. |
 | **Languages** | English, Korean and Spanish. |
@@ -38,6 +39,17 @@ So I built my own. And because months of my history already lived in Notes, I ma
   <img src="docs/screenshots/calendar.jpg" width="200" alt="Year calendar view">
   <img src="docs/screenshots/theme-coquette.jpg" width="200" alt="Coquette theme">
   <img src="docs/screenshots/theme-fairy.jpg" width="200" alt="Fairy theme">
+</p>
+
+### Cycle & training
+
+Most lifting apps ignore how a menstrual cycle can change energy and recovery. LiftLog has an optional, opt-in section for it, built to stay private.
+
+<p>
+  <img src="docs/screenshots/about-me.jpg" width="200" alt="About me screen with opt-in period tracking">
+  <img src="docs/screenshots/cycle.jpg" width="200" alt="Cycle day, how you may feel, and daily check-in">
+  <img src="docs/screenshots/period-calendar.jpg" width="200" alt="Calendar with red drops on period days">
+  <img src="docs/screenshots/easy-day.jpg" width="200" alt="Easy day banner in a workout">
 </p>
 
 ## Tech stack
@@ -58,6 +70,7 @@ So I built my own. And because months of my history already lived in Notes, I ma
 - **Sync without losing data.** Every workout has an id and a last-edited time. Deletes are kept as timestamped "tombstones". `merge()` in `app.js` combines the phone and cloud copies, keeps the newest version of each workout, and only drops a workout if it was deleted after its last edit. So two devices can edit offline and still sync cleanly.
 - **Notes parser.** `notes-import.js` is a forgiving text parser: regexes for dates (including Korean and Spanish), several set formats, cardio lines and exercise-name aliases. It guesses the day type from exercise names and infers missing years from the order of entries. Anything uncertain is shown as a question in an editable preview instead of being saved silently.
 - **Private by design.** Each user's data is one row in Postgres. Row-level security means a user can only read and write their own row, so the public key in `config.js` is safe to ship.
+- **Sensitive data stays on the phone.** Cycle and *About me* data use their own storage key. They are never sent to cloud sync and never written into backup files, and turning the feature off erases them.
 - **Drawn in code.** Exercise animations in `guides.js` are stick figures posed with simple inverse kinematics and projected into 3D for front, side and back views. No image files.
 
 ## Project files
@@ -68,6 +81,7 @@ So I built my own. And because months of my history already lived in Notes, I ma
 | `app.js` | Screens, logging, progress, calendar, sync |
 | `notes-import.js` | Notes text parser |
 | `guides.js`, `looks.js`, `coach.js` | Exercise animations, goal plans, Coach answers |
+| `cycle.js` | Cycle phase info, tips and research sources |
 | `fx.js` | Canvas effects for themes |
 | `i18n.js`, `guides-i18n.js` | Korean and Spanish text |
 | `sw.js`, `manifest.json`, `icons/` | Offline support and home-screen install |
@@ -80,3 +94,7 @@ So I built my own. And because months of my history already lived in Notes, I ma
 3. Add it to your home screen: **iPhone (Safari):** Share → *Add to Home Screen*. **Android (Chrome):** ⋮ → *Install app*.
 
 Cloud sync is optional. To turn it on, create a free Supabase project, run `supabase/setup.sql`, put the project URL and publishable key in `config.js`, and set Supabase's Site URL to your Pages link. Leave `config.js` empty to keep everything on the phone only.
+
+## License
+
+[MIT](LICENSE)
