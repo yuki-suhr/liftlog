@@ -1,7 +1,7 @@
 {
   "name": "LiftLog",
   "short_name": "LiftLog",
-  "description": "Simple gym tracker: sets, reps and weight.",
+  "description": "Free, offline gym tracker: log sets, reps and weight, see progress, import from Notes.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
