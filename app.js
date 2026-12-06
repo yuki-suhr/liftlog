@@ -352,6 +352,32 @@
   var backBtn = document.getElementById('backBtn');
   var unitBtn = document.getElementById('unitBtn');
 
+  // Left menu: LiftLog (workouts) and Period (when period tracking is on).
+  var menuBtn = document.getElementById('menuBtn'), drawer = null;
+  function closeMenu() { if (drawer) { drawer.remove(); drawer = null; menuBtn.setAttribute('aria-expanded', 'false'); } }
+  function openMenu() {
+    closeMenu();
+    function item(text, sub, hash, on, cls) {
+      return el('button', { class: 'drawer-item' + (on ? ' on' : '') + (cls ? ' ' + cls : ''), on: { click: function () {
+        closeMenu(); if (hash === '#cycle') cycleFrom = 'home'; if (location.hash !== hash) location.hash = hash; else route();
+      } } }, [el('div', { text: text }), sub ? el('div', { class: 'sub', text: sub }) : null]);
+    }
+    var h = location.hash;
+    drawer = el('div', { class: 'drawer-wrap', on: { click: function (ev) { if (ev.target === drawer) closeMenu(); } } }, [
+      el('nav', { class: 'drawer', 'aria-label': tr('Menu') }, [
+        el('div', { class: 'drawer-brand', text: 'LiftLog' }),
+        item(tr('Workouts'), tr('Log, history & calendar'), '', !h || h === '#', 'wk'),
+        cycOn() ? item(tr('Period'), tr('Cycle, calendar & how you feel'), '#cycle', h === '#cycle', 'per') : null,
+        item(tr('Progress'), null, '#progress', h === '#progress'),
+        item(tr('Goals'), null, '#goals', h === '#goals'),
+        item(tr('Account & settings'), null, '#settings', h === '#settings')
+      ])]);
+    document.body.appendChild(drawer);
+    menuBtn.setAttribute('aria-expanded', 'true');
+  }
+  menuBtn.addEventListener('click', function () { if (drawer) closeMenu(); else openMenu(); });
+  window.addEventListener('hashchange', closeMenu);
+
   setLang();
   unitBtn.textContent = db.unit;
   unitBtn.addEventListener('click', function () {
@@ -419,6 +445,7 @@
   function renderHome() {
     titleEl.textContent = 'LiftLog';
     backBtn.hidden = true;
+    menuBtn.hidden = false;
     app.innerHTML = '';
     app.appendChild(el('div', { class: 'start' }, TYPES.map(function (t) {
       return el('button', { class: 'big ' + t, text: label(t), on: { click: function () { startWorkout(t); } } });
@@ -432,6 +459,7 @@
     ]));
 
     if (cycOn()) app.appendChild(cycleHome());
+    if (db.workouts.length || cycOn()) app.appendChild(calendarBox());
     app.appendChild(el('h2', { text: tr('History') }));
     var ws = sorted();
     var sch = schemeSets(ws);
@@ -464,7 +492,6 @@
     app.appendChild(list);
     app.appendChild(moreBtn('home', ws.length, renderHome));
 
-    if (db.workouts.length || cycOn()) app.appendChild(calendarBox());
     // Round account button: opens Account & Settings (backups, import, colors...).
     var signedIn = cloudOn() && user;
     app.appendChild(el('button', { class: 'acct-btn', 'aria-label': tr('Account & settings'), on: { click: function () { location.hash = '#settings'; } } }, [
@@ -564,7 +591,7 @@
     opts = opts || {};
     var again = opts.redraw || renderHome;
     var st = stats(), t = today(), per = periodDays(), pre = predictedDays(), anyPer = false, anyPred = false, anyFert = false, anySym = false, anyMoon = false;
-    var cOn = cycOn(), logs = cOn ? cyc().log : {};
+    var cOn = cycOn(), logs = cOn ? cyc().log : {}, near = cOn && !opts.cycle ? nearPeriod() : {};
     calMonth = calMonth || t.slice(0, 7);
     var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7);
     function shift(n) { var d = new Date(y, m - 1 + n, 1), sy = window.scrollY; calMonth = isoOf(d).slice(0, 7); calSlide = n > 0 ? 'next' : 'prev'; again(); window.scrollTo(0, sy); }
@@ -628,9 +655,10 @@
       var sym = hasLog(logs[iso]), mk = opts.cycle ? moonMark(iso) : '';
       if (mk) anyMoon = true;
       if (sym) anySym = true;
-      // Period tracking on: every past day opens the day page, where you pick
-      // a workout or your period / how you felt (same on Home and Period).
-      var toDay = cOn && iso <= t;
+      // Period section: every past day opens the day page. Home: only days
+      // near a period (once one is logged) or with a check-in; other days
+      // open the workout like before.
+      var toDay = cOn && iso <= t && (opts.cycle || near[iso] || sym || !ws);
       var tap = toDay ? (function (d0) { return function () { dayFrom = opts.cycle ? 'cycle' : 'home'; location.hash = '#day/' + d0; }; })(iso)
         : ws ? (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) : null;
       grid.appendChild(el(tap ? 'button' : 'div', { class: 'cal-d' + (ws ? ' on' : '') + (iso === t ? ' today' : ''),
@@ -1953,6 +1981,17 @@
     return out;
   }
 
+  // Days on a period or within 3 days of a period start (logged or
+  // predicted). Empty until a period is logged.
+  function nearPeriod() {
+    var out = {}, c = cyc();
+    if (!c.starts.length) return out;
+    var pd = periodDays(); Object.keys(pd).forEach(function (k) { out[k] = 1; });
+    var p = predict(c), pts = c.starts.map(dayNum);
+    if (p) pts.push(p.next);
+    pts.forEach(function (n) { for (var k = -3; k <= 3; k++) out[isoDay(n + k)] = 1; });
+    return out;
+  }
   // The period (its start date) that covers day d, or null.
   function periodOf(c, d) {
     var s = c.starts.slice().sort(), n = dayNum(d), P = perLen(c).len;
@@ -2070,10 +2109,25 @@
     app.appendChild(el('p', { class: 'cyc-private', text: tr('Saved on this phone only. Never sent to cloud saving and never put in backup files.') }));
   }
 
+  // Period page: tidy folded sections. Turns a .section whose first child is
+  // its h3 title into a closed <details>; remembers which ones you opened.
+  var foldOpen = {};
+  function fold(key, node, note) {
+    if (!node) return null;
+    var h = node.firstChild, title = h && h.tagName === 'H3' ? h.textContent : key;
+    if (h && h.tagName === 'H3') node.removeChild(h);
+    var d = el('details', { class: 'section fold cyc-fold', id: node.id || undefined, open: foldOpen[key] ? '' : undefined },
+      [el('summary', {}, [el('span', { class: 'grow' }, [el('span', { text: title }), note ? el('span', { class: 'fold-note', text: note }) : null])])]);
+    while (node.firstChild) d.appendChild(node.firstChild);
+    d.addEventListener('toggle', function () { foldOpen[key] = d.open; });
+    return d;
+  }
+  function openFold(id) { var e0 = document.getElementById(id); if (e0) { if (e0.tagName === 'DETAILS') e0.open = true; e0.scrollIntoView({ behavior: 'smooth' }); } }
   var cycleFrom = 'settings', cycOffAsk = false;
   function renderCycle() {
     titleEl.textContent = tr('Period & cycle');
-    backBtn.hidden = false;
+    // Opened from the menu or Home it is a main section: menu, no back arrow.
+    backBtn.hidden = cycleFrom === 'home'; menuBtn.hidden = cycleFrom !== 'home';
     app.innerHTML = '';
     var c = cyc();
     function redraw() { var y = window.scrollY; renderCycle(); window.scrollTo(0, y); }
@@ -2096,14 +2150,13 @@
     var calNode = calendarBox({ cycle: true, redraw: redraw, noSwipe: true });
     if (mode !== 'none' && predict(c)) calNode = el('div', {}, [calNode, el('p', { class: 'cyc-warn small', text: tr('Estimates only. Cycles and ovulation vary a lot, so don’t use this for birth control or to plan a pregnancy.') })]);
     app.appendChild(info ? carousel([cycleHero(c, info, mode), calNode], [tr('Cycle'), tr('Calendar')]) : el('div', { class: 'section cyc-cal' }, [calNode]));
-    if (info) app.appendChild(hormoneStrip(c, info, mode, redraw));
 
     // 1. Today
     var card = el('div', { class: 'section cyc-card' });
     if (!info) {
       card.appendChild(el('h3', { class: 'deco', text: tr('Today') }));
       card.appendChild(el('p', { class: 'sub', text: tr('Log when your last period started to see your cycle day.') }));
-      card.appendChild(el('button', { class: 'cyc-btn wide', text: tr('Log period'), on: { click: function () { var e0 = document.getElementById('periods-sec'); if (e0) e0.scrollIntoView({ behavior: 'smooth' }); } } }));
+      card.appendChild(el('button', { class: 'cyc-btn wide', text: tr('Log period'), on: { click: function () { openFold('periods-sec'); } } }));
     } else {
       card.appendChild(el('div', { class: 'cd-head', text: tr('Cycle day {0}', info.day) }));
       if (mode !== 'none') {
@@ -2112,14 +2165,12 @@
         card.appendChild(el('h3', { class: 'deco', text: cl(P.name) + (mode === 'guess' ? ' ' + tr('(guess)') : '') }));
         card.appendChild(el('div', { class: 'sci', text: cl(P.sci) }));
         if (mode === 'guess') card.appendChild(el('p', { class: 'hint left', text: tr('Your cycles may vary, so this may not match your body.') }));
-        card.appendChild(el('div', { class: 'gl', text: tr('Why') }));
-        card.appendChild(el('p', { text: cl(P.why) }));
-        card.appendChild(el('div', { class: 'gl', text: tr('Ideas') }));
-        card.appendChild(el('ul', { class: 'cyc-tips' }, (P.tips[lang] || P.tips.en).map(function (x) { return el('li', { text: x }); })));
+        card.appendChild(el('details', { class: 'horm-more' }, [el('summary', { text: tr('Why & training ideas') }),
+          el('p', { text: cl(P.why) }),
+          el('ul', { class: 'cyc-tips' }, (P.tips[lang] || P.tips.en).map(function (x) { return el('li', { text: x }); }))]));
       }
     }
     app.appendChild(card);
-    app.appendChild(moonBox(c));
 
     // 2. Check-in
     var e = c.log[t] || {};
@@ -2134,6 +2185,7 @@
     }
     if (rough(e)) chk.appendChild(el('p', { class: 'hint left', text: tr('Rough day. An easy day or rest is a good choice. On a workout, tap “Easy day”.') }));
     app.appendChild(chk);
+    if (info) app.appendChild(hormoneStrip(c, info, mode, redraw));
 
     // 3. Periods: start and end dates; averages are worked out for you.
     var startIn = el('input', { type: 'date', value: t, max: t, 'aria-label': tr('Started') });
@@ -2188,12 +2240,11 @@
           var v = Math.round(+ev.target.value); if (v >= 1 && v <= 10) put(function (x) { x.days = v; });
         } } }), el('span', { class: 'sub', text: tr('days') })])
     ]);
-    app.appendChild(per);
-
-    app.appendChild(importBox(redraw));
+    app.appendChild(fold('periods', per, starts.length ? tr('{0}-day period · {1}-day cycle', pl.len, lenInfo.len) : null));
 
     // 4. Your patterns: from your own check-ins, not assumed rules.
-    app.appendChild(patternsBox(c, mode));
+    app.appendChild(fold('patterns', patternsBox(c, mode)));
+    app.appendChild(fold('moon', moonBox(c)));
 
     // 5. Conditions
     var conds = el('div', { class: 'section' }, [
@@ -2211,9 +2262,9 @@
       conds.appendChild(el('div', { class: 'gl', text: cl(k.name) }));
       conds.appendChild(el('ul', { class: 'cyc-tips' }, (k.note[lang] || k.note.en).map(function (x) { return el('li', { text: x }); })));
     });
-    app.appendChild(conds);
-
-    app.appendChild(learnBox(c));
+    app.appendChild(fold('conds', conds));
+    learnParts().forEach(function (x) { app.appendChild(fold(x[0], x[1])); });
+    app.appendChild(fold('import', importBox(redraw)));
 
     // Turn off: erases everything (two taps).
     app.appendChild(el('div', { class: 'section' }, [
@@ -2336,7 +2387,7 @@
     box.appendChild(el('details', { class: 'horm-more' }, [el('summary', { text: tr('Do most periods start near a full or new moon?') }),
       st.length >= 2 ? el('p', { class: 'sub', text: tr('By chance alone, about 1 in 4 would land near each one.') }) : null,
       el('ul', { class: 'cyc-tips' }, (CY.moon[lang] || CY.moon.en).map(function (x) { return el('li', { text: x }); })),
-      el('ol', { class: 'cyc-src' }, CY.moonSources.map(function (q) { return el('li', {}, [el('a', { href: q[1], target: '_blank', rel: 'noopener', text: q[0] })]); }))]));
+      ]));
     return box;
   }
 
@@ -2413,7 +2464,7 @@
     pick(todayD);
     var center = el('div', { class: 'ring-center' }, [
       dateEl, label, bigEl, sub,
-      el('button', { class: 'ring-btn', text: tr('Log period'), on: { click: function () { var e0 = document.getElementById('periods-sec'); if (e0) e0.scrollIntoView({ behavior: 'smooth' }); } } }),
+      el('button', { class: 'ring-btn', text: tr('Log period'), on: { click: function () { openFold('periods-sec'); } } }),
       back,
       el('div', { class: 'ring-moon' }, [moonIcon(today(), 16), ' ' + tr('Tonight: {0}', moonName(today()))])
     ]);
@@ -2670,6 +2721,24 @@
     return box;
   }
 
+  // The research box in three parts, for the folded Period page.
+  function learnParts() {
+    return [
+      ['learn', el('div', { class: 'section learn' }, [el('h3', { text: tr('What research says') }),
+        el('p', { class: 'cyc-limited', text: cl(CY.limited) }),
+        el('ul', { class: 'cyc-tips' }, (CY.research[lang] || CY.research.en).map(function (x) { return el('li', { text: x }); })),
+        el('div', { class: 'gl', text: tr('Myths vs facts') }),
+        el('div', { class: 'myths' }, CY.myths.map(function (m) {
+          return el('div', { class: 'myth' }, [el('div', {}, [el('b', { class: 'myth-tag', text: tr('Myth') }), ' ' + cl(m.m)]),
+            el('div', { class: 'sub' }, [el('b', { class: 'fact-tag', text: tr('Fact') }), ' ' + cl(m.f)])]);
+        }))])],
+      ['doctor', el('div', { class: 'section' }, [el('h3', { text: tr('When to see a doctor') }),
+        el('ul', { class: 'cyc-tips' }, (CY.doctor[lang] || CY.doctor.en).map(function (x) { return el('li', { text: x }); })),
+        el('p', { class: 'hint left', text: tr('General information, not medical advice. If something feels wrong, talk to a doctor.') })])],
+      ['sources', el('div', { class: 'section' }, [el('h3', { text: tr('Sources') }),
+        el('ol', { class: 'cyc-src' }, CY.sources.concat(CY.moonSources).map(function (q) { return el('li', {}, [el('a', { href: q[1], target: '_blank', rel: 'noopener', text: q[0] })]); }))])]
+    ];
+  }
   function learnBox(c) {
     var box = el('div', { class: 'section learn' }, [
       el('h3', { class: 'deco', text: tr('What research says') }),
@@ -3303,6 +3372,7 @@
   // ---------- router ----------
   function route() {
     applyColors();
+    menuBtn.hidden = true;
     var h = location.hash;
     var m = h.match(/^#w\/(.+)$/);
     var w = m && byId(m[1]);
