@@ -31,6 +31,9 @@
     if (s.style) out.style = s.style;
     if (s.lang) out.lang = s.lang;
     out.settingsUpdated = s.settingsUpdated || 0;
+    // Period & About me: one bundle, the newest copy wins (local on a tie).
+    var ha = a.health, hb = b.health;
+    if (ha || hb) out.health = !hb || (ha && (ha.updated || 0) >= (hb.updated || 0)) ? ha : hb;
     return out;
   }
 

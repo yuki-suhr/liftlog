@@ -538,7 +538,7 @@
     if (cycAllowed()) {
       app.appendChild(el('h2', { class: 'grp', text: tr('Health') }));
       app.appendChild(el('div', { class: 'list' }, [
-        item(tr('Period & cycle'), cycOn() ? tr('On · saved on this phone only') : tr('Off · optional'), function () { cycleFrom = 'settings'; location.hash = '#cycle'; })
+        item(tr('Period & cycle'), cycOn() ? tr('On') : tr('Off · optional'), function () { cycleFrom = 'settings'; location.hash = '#cycle'; })
       ]));
     }
     app.appendChild(el('h2', { class: 'grp', text: tr('Look') }));
@@ -1718,12 +1718,26 @@
   function foodName(n) { var m = lang !== 'en' && I18N.foods[n]; return m ? m[LIDX[lang]] : n; }
 
   // ---------- cycle & training (optional, off by default) ----------
-  // Saved on this phone only (its own key), so it is never sent to cloud
-  // saving and never goes into backup files. Turning it off erases it.
-  // About me (age, gender): also on this phone only.
-  var AKEY = 'liftlog.about';
+  // Kept in their own keys, so they never go into backup files. When you're
+  // signed in they sync to your account as one "health" bundle (newest wins).
+  // Turning period tracking off erases it here and, on the next sync, there.
+  var AKEY = 'liftlog.about', HKEY = 'liftlog.healthUpdated';
+  function healthTouch() { localStorage.setItem(HKEY, String(Date.now())); queueSync(); }
+  function healthLocal() {
+    function raw(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+    return { cycle: raw(CKEY), about: raw(AKEY), updated: +localStorage.getItem(HKEY) || 0 };
+  }
+  function healthApply(h) {
+    if (!h || (h.updated || 0) <= (+localStorage.getItem(HKEY) || 0)) return false;
+    if (h.cycle) localStorage.setItem(CKEY, JSON.stringify(h.cycle)); else localStorage.removeItem(CKEY);
+    if (h.about) localStorage.setItem(AKEY, JSON.stringify(h.about)); else localStorage.removeItem(AKEY);
+    localStorage.setItem(HKEY, String(h.updated));
+    return true;
+  }
   function about() { try { return JSON.parse(localStorage.getItem(AKEY)) || {}; } catch (e) { return {}; } }
-  function aboutSave(a) { localStorage.setItem(AKEY, JSON.stringify(a)); }
+  // Data saved before syncing existed gets a time, so it can win over an empty account.
+  if (!localStorage.getItem(HKEY) && (localStorage.getItem('liftlog.cycle') || localStorage.getItem(AKEY))) localStorage.setItem(HKEY, String(Date.now()));
+  function aboutSave(a) { localStorage.setItem(AKEY, JSON.stringify(a)); healthTouch(); }
   function cycAllowed() { return about().sex !== 'male'; }
   var CKEY = 'liftlog.cycle';
   var CY = window.LIFTLOG_CYCLE;
@@ -1734,7 +1748,7 @@
     c.starts = c.starts || []; c.ends = c.ends || {}; c.log = c.log || {}; c.cond = c.cond || []; c.days = c.days || 5;
     return c;
   }
-  function cycSave(c) { localStorage.setItem(CKEY, JSON.stringify(c)); }
+  function cycSave(c) { localStorage.setItem(CKEY, JSON.stringify(c)); healthTouch(); }
   function cycOn() { return !!cyc().on && cycAllowed(); }
   // Period length: average of the periods you gave an end date, else your setting.
   function perLen(c) {
@@ -1930,7 +1944,7 @@
         c.on ? el('button', { class: 'ghost wide', text: tr('Open Period & cycle ›'), on: { click: function () { cycleFrom = 'about'; location.hash = '#cycle'; } } }) : null
       ]));
     }
-    app.appendChild(el('p', { class: 'cyc-private', text: tr('Saved on this phone only. Never sent to cloud saving and never put in backup files.') }));
+    app.appendChild(el('p', { class: 'cyc-private', text: tr('Saved on this phone, and to your account when you’re signed in. Never put in backup files.') }));
   }
 
   var MOODS = [['happy', 'Happy'], ['calm', 'Calm'], ['low', 'Down'], ['irritable', 'Irritable'], ['anxious', 'Anxious']];
@@ -2118,7 +2132,7 @@
     app.appendChild(wk);
     app.appendChild(periodEditor(c, d, redraw));
     app.appendChild(el('div', { class: 'section' }, [el('h3', { class: 'deco', text: tr('How did you feel?') })].concat(checkin(d, true, redraw))));
-    app.appendChild(el('p', { class: 'cyc-private', text: tr('Saved on this phone only. Never sent to cloud saving and never put in backup files.') }));
+    app.appendChild(el('p', { class: 'cyc-private', text: tr('Saved on this phone, and to your account when you’re signed in. Never put in backup files.') }));
   }
 
   // Period page: tidy folded sections. Turns a .section whose first child is
@@ -2144,7 +2158,7 @@
     var c = cyc();
     function redraw() { var y = window.scrollY; renderCycle(); window.scrollTo(0, y); }
     function put(fn) { var x = cyc(); fn(x); cycSave(x); redraw(); }
-    var privacy = el('p', { class: 'cyc-private', text: tr('Private: saved on this phone only. Never sent to cloud saving and never put in backup files.') });
+    var privacy = el('p', { class: 'cyc-private', text: tr('Private: saved on this phone, and to your account when you’re signed in so it’s on your other devices. Only you can see it. Never put in backup files.') });
 
     if (!c.on) {
       app.appendChild(el('div', { class: 'section cyc-intro' }, [
@@ -2241,7 +2255,7 @@
       privacy,
       el('button', { class: 'danger' + (cycOffAsk ? ' ask' : ''), text: cycOffAsk ? tr('Tap again to erase all cycle data') : tr('Turn off and erase'), on: { click: function () {
         if (!cycOffAsk) { cycOffAsk = true; redraw(); setTimeout(function () { if (cycOffAsk) { cycOffAsk = false; if (location.hash === '#cycle') redraw(); } }, 4000); return; }
-        cycOffAsk = false; localStorage.removeItem(CKEY); redraw();
+        cycOffAsk = false; localStorage.removeItem(CKEY); healthTouch(); redraw();
       } } })
     ]));
   }
@@ -2789,12 +2803,18 @@
       if (r.error) throw r.error;
       var remote = r.data && r.data.data;
       stamp();
-      db = merge(db, remote && Array.isArray(remote.workouts) ? remote : { workouts: [] });
+      // Period & About me ride along as db.health in the cloud copy only,
+      // never in the phone's main data (so never in backup files).
+      var local = Object.assign({}, db, { health: healthLocal() });
+      var full = merge(local, remote && Array.isArray(remote.workouts) ? remote : { workouts: [] });
+      var gotHealth = healthApply(full.health);
+      db = Object.assign({}, full); delete db.health;
       resetSnap(); store();
       var after = JSON.stringify(db);
-      if (after !== before) refresh();
-      if (remote && JSON.stringify(remote) === after) return null;
-      return sb.from('liftlog').upsert({ user_id: uidNow, data: db, updated_at: new Date().toISOString() })
+      if (after !== before || gotHealth) refresh();
+      var payload = JSON.stringify(full);
+      if (remote && JSON.stringify(remote) === payload) return null;
+      return sb.from('liftlog').upsert({ user_id: uidNow, data: full, updated_at: new Date().toISOString() })
         .then(function (u) { if (u.error) throw u.error; });
     }).then(function () {
       sync$.at = Date.now();

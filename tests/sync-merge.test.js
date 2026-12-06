@@ -72,4 +72,25 @@ describe('cloud sync merge', () => {
     expect(ids(out)).toEqual(['a']);
     expect(out.unit).toBe('lb');
   });
+
+  it('syncs period & About me as one bundle, newest copy wins', () => {
+    const phone = { workouts: [], health: { cycle: { on: true, starts: ['2026-11-16'] }, about: { sex: 'female' }, updated: 200 } };
+    const cloud = { workouts: [], health: { cycle: { on: true, starts: [] }, updated: 100 } };
+    expect(merge(phone, cloud).health.cycle.starts).toEqual(['2026-11-16']);
+    expect(merge(cloud, phone).health.cycle.starts).toEqual(['2026-11-16']);
+  });
+
+  it('keeps health from whichever side has it, and leaves it out when neither does', () => {
+    const h = { cycle: { on: true }, updated: 5 };
+    expect(merge({ workouts: [] }, { workouts: [], health: h }).health).toEqual(h);
+    expect(merge({ workouts: [], health: h }, { workouts: [] }).health).toEqual(h);
+    expect('health' in merge({ workouts: [] }, { workouts: [] })).toBe(false);
+  });
+
+  it('passes on turning period tracking off (cycle erased) when that is newest', () => {
+    const off = { workouts: [], health: { cycle: null, updated: 300 } };
+    const old = { workouts: [], health: { cycle: { on: true, starts: ['2026-11-16'] }, updated: 200 } };
+    expect(merge(old, off).health.cycle).toBeNull();
+  });
 });
+
