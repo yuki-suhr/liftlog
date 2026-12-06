@@ -334,7 +334,11 @@
     var dayFirst = !!opts.dayFirst;
     var lines = String(text || '').replace(/\r/g, '').split('\n');
     var yearOf = yearsByOrder(lines, today, dayFirst);
-    var workouts = [], w = null, ex = null, section = null, sectionCardio = null, skipped = [];
+    var workouts = [], w = null, ex = null, section = null, sectionCardio = null, skipped = [], skippedAt = [];
+    // opts.marked: { lineNumber: 'original text' } for lines rewritten by the AI helper,
+    // so the preview can ask the user to check them.
+    var marked = opts.marked || {}, li = 0;
+    function skip(line) { skipped.push(line); skippedAt.push({ line: line, at: li }); }
 
     function newWorkout(date, type) {
       w = { date: date, dateGuessed: !date, type: type, typeFromHeading: !!type, cardio: null, exercises: [] };
@@ -342,7 +346,8 @@
     }
     function ensure() { if (!w) newWorkout(null, null); }
 
-    lines.forEach(function (raw, li) {
+    lines.forEach(function (raw, lineNo) {
+      li = lineNo;
       forceYear = yearOf[li] || null;
       var line = raw.replace(/^\s*(?:[-•*–·◦▪▫○●☐☑✓✔✅□■>]+|\d{1,2}[.)](?!\d))\s*/, '').replace(/ /g, ' ').trim();
       if (!line) return;
@@ -355,7 +360,7 @@
         // Only treat as a date line if nothing else that looks like sets is on it.
         if (!/\d/.test(rest) || (isHeading(rest) && /[a-z\uac00-\ud7a3\u00c0-\u024f]/i.test(rest))) {
           var t = rest ? typeWord(rest) : null;
-          if (rest && !t && /[a-z가-힣À-ɏ]{3,}/i.test(rest)) skipped.push(line);
+          if (rest && !t && /[a-z가-힣À-ɏ]{3,}/i.test(rest)) skip(line);
           if (w && !w.exercises.length && !w.cardio && w.dateGuessed) { w.date = d.date; w.dateGuessed = false; if (t) { w.type = t; w.typeFromHeading = true; } }
           else newWorkout(d.date, t);
           return;
@@ -386,6 +391,7 @@
         if (!mm && !dated) { section = null; sectionCardio = c; ex = null; return; } // heading like "STAIRMASTER"
         ensure();
         setCardio(w, c, mm);
+        if (marked[li] != null && w.cardio) w.cardio.ai = marked[li];
         ex = null;
         return;
       }
@@ -413,18 +419,19 @@
       // Under an exercise heading, a word like "machine" before the sets is just a note.
       if (dated && sets.length && section && (!/[a-z\uac00-\ud7a3\u00c0-\u024f]/i.test(name) || EQUIP.test(name))) name = section;
       // Long text is a comment, e.g. "the most recent one is i did 8 reps of 65".
-      if (name.split(/\s+/).length > 5) { skipped.push(line); return; }
+      if (name.split(/\s+/).length > 5) { skip(line); return; }
       if (name === name.toUpperCase() && name !== name.toLowerCase()) name = name.toLowerCase();
 
       if (name && /[a-z가-힣À-ɏ]/i.test(name) && !/^(set|sets|reps?|x|at|then|and)\b/i.test(name)) {
         // Long text with no numbers is probably a comment ("felt good today").
-        if (!sets.length && name.split(/\s+/).length > 6) { skipped.push(line); return; }
+        if (!sets.length && name.split(/\s+/).length > 6) { skip(line); return; }
         ensure();
         var key = canon(ALIAS[name.toLowerCase()] || name);
         key = key.charAt(0).toUpperCase() + key.slice(1);
         var same = w.exercises.filter(function (e) { return e.name.toLowerCase() === key.toLowerCase(); })[0];
         if (same) { ex = same; ex.sets = ex.sets.concat(sets); }
         else { ex = { name: key, sets: sets }; w.exercises.push(ex); }
+        if (marked[li] != null && sets.length) (ex.ai = ex.ai || []).push({ line: marked[li], sets: sets });
         if (note) {
           var as = canon(ALIAS[note.toLowerCase()] || note);
           (ex.flags = ex.flags || []).push({ kind: 'note', word: rawName, as: as.charAt(0).toUpperCase() + as.slice(1), sets: sets });
@@ -432,7 +439,8 @@
         if (!dated) { section = key; sectionCardio = null; }
       } else if (sets.length && ex) {
         ex.sets = ex.sets.concat(sets); // sets on their own line under the name
-      } else if (/[a-z가-힣À-ɏ\d]/i.test(line)) skipped.push(line);
+        if (marked[li] != null) (ex.ai = ex.ai || []).push({ line: marked[li], sets: sets });
+      } else if (/[a-z가-힣À-ɏ\d]/i.test(line)) skip(line);
     });
 
     forceYear = null;
@@ -460,6 +468,7 @@
       out.push(x);
     });
     out.skipped = skipped; // lines that were not read, so they can be checked
+    out.skippedAt = skippedAt; // same, with the line number in the pasted text
     return out;
   }
 
