@@ -270,6 +270,7 @@
   function num(v) { var n = parseFloat(v); return isNaN(n) ? null : n; }
   // Reps can be split, e.g. "8-8-8" = 8 full + 8 half + 8 hold. On the number
   // keypad, tap "." to get "-".
+  function cleanWeight(v) { return String(v).replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'); }
   function cleanReps(v) { return String(v).replace(/[.,·\s]/g, '-').replace(/[^\d-]/g, '').replace(/-{2,}/g, '-').replace(/^-/, ''); }
 
   // Sets you tapped ✓ on. Old and imported sets have no flag, so they count.
@@ -469,7 +470,9 @@
     var dup = duplicates(ws);
     ws.forEach(function (w, wi) {
       if (wi >= SHOW && !showAll.home) return;
-      var parts = w.exercises.map(function (e) { return exName(e.name) + (e.variation ? ' (' + tr(e.variation) + ')' : ''); });
+      var parts = w.exercises.filter(function (e) {
+        return logged(e).sets.some(function (st) { return num(st.reps) || num(st.weight); });
+      }).map(function (e) { return exName(e.name) + (e.variation ? ' (' + tr(e.variation) + ')' : ''); });
       if (w.cardio && w.cardio.minutes) parts.unshift((w.cardio.name ? exName(w.cardio.name) : tr('Cardio')) + ' ' + tr('{0} min', w.cardio.minutes));
       var names = parts.join(' · ') || tr('Nothing logged yet');
       var row = el('button', { class: 'row', on: { click: function () { location.hash = '#w/' + w.id; } } }, [
@@ -1059,10 +1062,11 @@
       }
       function field(key, lbl) {
         var reps = key === 'reps';
-        return el('input', { type: reps ? 'text' : 'number', inputmode: 'decimal', min: reps ? undefined : '0',
-          step: reps ? undefined : 'any', value: s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
+        // Text, not number: a number box changes when you scroll over it.
+        return el('input', { type: 'text', inputmode: 'decimal', value: s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
           autocomplete: 'off', on: { input: function (e) {
-            if (reps) { var v = cleanReps(e.target.value); if (v !== e.target.value) e.target.value = v; }
+            var v = reps ? cleanReps(e.target.value) : cleanWeight(e.target.value);
+            if (v !== e.target.value) e.target.value = v;
             s[key] = e.target.value; save();
             if (key === 'weight') { warn.textContent = warnText(s); wRow.hidden = !warn.textContent; }
           }, change: askScheme } });
@@ -1078,7 +1082,7 @@
         el('td', { class: 'n' }, [tick]),
         el('td', {}, [field('reps', 'Reps')]),
         el('td', {}, [field('weight', 'Weight')]),
-        el('td', { class: 'r' }, [el('button', { class: 'again', 'aria-label': tr('Did set {0} again', j + 1), text: '×2', on: { click: function () {
+        el('td', { class: 'r' }, [el('button', { class: 'again', 'aria-label': tr('Copy set {0}', j + 1), title: tr('Copy set {0}', j + 1), on: { click: function () {
           ex.sets.splice(j + 1, 0, todo(s)); save(); renderWorkout(w);
         } } })]),
         el('td', { class: 'd' }, [el('button', { class: 'x del', 'aria-label': tr('Remove set'), text: '×', on: { click: function () {
@@ -1214,7 +1218,9 @@
 
   // Small line graph for the Progress list: date across, heaviest weight up.
   // Faint dots = the other sets that day. Start and latest values labelled.
+  function fewDays() { return el('p', { class: 'sub few-days', text: tr('Log 2+ sessions to see your trend.') }); }
   function mini(h, color, unit) {
+    if (h.length < 2) return fewDays();
     var NS = 'http://www.w3.org/2000/svg';
     function s(tag, a) { var n = document.createElementNS(NS, tag); for (var k in a) n.setAttribute(k, a[k]); return n; }
     var W = 340, H = 92, L = 8, R = 8, T = 18, B = 18;
@@ -1339,6 +1345,7 @@
 
   // Simple line chart (SVG). Tap a dot to see that day.
   function chart(h, type) {
+    if (h.length < 2) return fewDays();
     var NS = 'http://www.w3.org/2000/svg';
     function s(tag, a) { var n = document.createElementNS(NS, tag); for (var k in a) n.setAttribute(k, a[k]); return n; }
     var W = 340, H = 180, L = 36, R = 12, T = 14, B = 26;
