@@ -314,5 +314,65 @@
       ['NewYork-Presbyterian: period pain, what’s normal and when to see a doctor',
         'https://www.nyp.org/healthmatters/menstrual-pain-whats-normal-and-when-to-see-a-doctor']
     ]
+    ,
+    // Short, well-supported ideas per logged symptom (en/ko/es).
+    symTips: {
+      cramps: {
+        en: ['Heat on your lower belly or back (a heating pad works about as well as pain pills for many people).', 'Light movement or stretching often eases cramps.', 'Ibuprofen or naproxen works best taken at the first sign of pain. Follow the label.'],
+        ko: ['아랫배나 허리에 찜질하기 (많은 사람에게 진통제만큼 효과가 있어요).', '가벼운 움직임이나 스트레칭이 생리통을 덜어줄 때가 많아요.', '이부프로펜이나 나프록센은 통증이 시작될 때 먹는 게 가장 좋아요. 설명서를 따르세요.'],
+        es: ['Calor en el vientre o la espalda baja (a muchas les funciona casi como un analgésico).', 'Moverte un poco o estirar suele aliviar los cólicos.', 'El ibuprofeno o naproxeno funciona mejor al primer dolor. Sigue la etiqueta.']
+      },
+      bloating: {
+        en: ['Cut back on salty and very processed food for a few days.', 'Drink water and keep moving; a short walk helps gas pass.'],
+        ko: ['며칠 동안 짠 음식과 가공식품을 줄여보세요.', '물을 마시고 몸을 움직이세요. 짧은 산책이 가스 배출에 도움이 돼요.'],
+        es: ['Reduce la sal y la comida muy procesada unos días.', 'Toma agua y muévete; una caminata corta ayuda con los gases.']
+      },
+      headache: {
+        en: ['Drink water, eat regular meals and keep your sleep steady.', 'Rest in a dark, quiet room; a cold pack on your forehead may help.', 'Ibuprofen or acetaminophen can help. Follow the label.'],
+        ko: ['물을 마시고, 식사를 거르지 말고, 수면 시간을 일정하게 지켜요.', '어둡고 조용한 곳에서 쉬어요. 이마에 냉찜질도 도움이 될 수 있어요.', '이부프로펜이나 아세트아미노펜이 도움이 될 수 있어요. 설명서를 따르세요.'],
+        es: ['Toma agua, come a tus horas y duerme a horario estable.', 'Descansa en un lugar oscuro y tranquilo; frío en la frente puede ayudar.', 'El ibuprofeno o el paracetamol pueden ayudar. Sigue la etiqueta.']
+      },
+      fatigue: {
+        en: ['An easy day is fine: lighter weights, fewer sets, or a walk.', 'Heavy periods can lower iron. Iron-rich foods help (meat, beans, spinach with vitamin C).'],
+        ko: ['가볍게 하는 날도 괜찮아요: 무게나 세트를 줄이거나 산책하기.', '생리량이 많으면 철분이 부족해질 수 있어요. 철분이 많은 음식이 도움이 돼요 (고기, 콩, 비타민 C와 함께 시금치).'],
+        es: ['Un día suave está bien: menos peso, menos series o una caminata.', 'Las reglas abundantes pueden bajar el hierro. Ayudan los alimentos con hierro (carne, legumbres, espinaca con vitamina C).']
+      },
+      cravings: {
+        en: ['Eat regular meals with protein and fiber to keep hunger steady.', 'A small treat is fine; your body may really need a bit more energy before your period.'],
+        ko: ['단백질과 섬유질이 있는 식사를 규칙적으로 하면 허기가 덜해요.', '간식 조금은 괜찮아요. 생리 전에는 몸이 에너지를 조금 더 필요로 할 수 있어요.'],
+        es: ['Comidas regulares con proteína y fibra mantienen el hambre estable.', 'Un antojo pequeño está bien; antes de la regla tu cuerpo puede necesitar algo más de energía.']
+      },
+      acne: {
+        en: ['Wash gently twice a day and after sweaty workouts; don’t scrub or pick.', 'Over-the-counter benzoyl peroxide or adapalene can help.'],
+        ko: ['하루 두 번, 그리고 땀 흘린 운동 후에 부드럽게 세안하세요. 문지르거나 짜지 마세요.', '일반의약품 벤조일퍼옥사이드나 아다팔렌이 도움이 될 수 있어요.'],
+        es: ['Lávate con suavidad dos veces al día y después de entrenar; no frotes ni aprietes.', 'El peróxido de benzoilo o el adapaleno sin receta pueden ayudar.']
+      },
+      back: {
+        en: ['Heat on your lower back and gentle stretches (cat-cow, child’s pose).', 'Go lighter on deadlifts and heavy squats if it hurts.'],
+        ko: ['허리에 찜질하고 가벼운 스트레칭 (고양이-소 자세, 아기 자세).', '아프면 데드리프트와 무거운 스쿼트는 가볍게 하세요.'],
+        es: ['Calor en la espalda baja y estiramientos suaves (gato-vaca, postura del niño).', 'Baja el peso en peso muerto y sentadilla pesada si duele.']
+      },
+      breasts: {
+        en: ['Wear a supportive sports bra, also during sleep if it helps.', 'Less caffeine may help some people.'],
+        ko: ['잘 받쳐주는 스포츠 브라를 입으세요. 도움이 되면 잘 때도요.', '카페인을 줄이면 나아지는 사람도 있어요.'],
+        es: ['Usa un sujetador deportivo firme, también para dormir si ayuda.', 'Menos cafeína puede ayudar a algunas personas.']
+      },
+      nausea: {
+        en: ['Small, plain meals and sips of water.', 'Ginger (tea or candy) has some evidence for nausea.'],
+        ko: ['양이 적고 담백한 식사, 물을 조금씩 자주.', '생강 (차나 사탕)이 메스꺼움에 효과가 있다는 근거가 있어요.'],
+        es: ['Comidas pequeñas y sencillas, y sorbos de agua.', 'El jengibre (té o caramelo) tiene algo de evidencia para las náuseas.']
+      },
+      sleep: {
+        en: ['Keep a cool, dark room and the same bedtime.', 'Skip caffeine after lunch; a warm shower before bed can help.'],
+        ko: ['방을 시원하고 어둡게, 잠드는 시간을 일정하게.', '점심 이후 카페인은 피하고, 자기 전 따뜻한 샤워가 도움이 될 수 있어요.'],
+        es: ['Cuarto fresco y oscuro, y la misma hora para dormir.', 'Evita la cafeína después del almuerzo; una ducha tibia antes de dormir ayuda.']
+      }
+    },
+    symDoctor: {
+      en: 'See a doctor if pain stops you from normal life, pain pills don’t help, you soak a pad or tampon every 1–2 hours, or something feels new or very different.',
+      ko: '통증 때문에 일상생활이 힘들거나, 진통제가 듣지 않거나, 1–2시간마다 패드나 탐폰이 흠뻑 젖거나, 새롭거나 많이 다른 증상이 있으면 병원에 가보세요.',
+      es: 'Ve al médico si el dolor te impide hacer tu vida, los analgésicos no ayudan, empapas una toalla o tampón cada 1–2 horas, o algo se siente nuevo o muy distinto.'
+    }
+
   };
 })();

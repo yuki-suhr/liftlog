@@ -737,3 +737,13 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .ring-back { background: none; border: 0; color: var(--blue); font-size: 13px; padding: 2px 6px; }
 .ring-big { font-size: 42px; }
 .cal + .cyc-warn { margin: 10px 4px 0; font-size: 12px; }
+.per-edit .seg { margin: 4px 0 12px; }
+.per-day { margin-top: 2px; }
+.per-btns { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+.per-btns .ghost { flex: 1; }
+.per-edit .danger.wide { width: 100%; margin-top: 4px; }
+.sym-tips .gl { margin-top: 8px; }
+.day-types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.tag-btn { min-height: 44px; border-radius: 12px; font-weight: 600; background: var(--soft); border: 1px solid currentColor; }
+.tag-btn.upper { color: var(--blue); } .tag-btn.lower { color: var(--purple); } .tag-btn.core { color: var(--pink); } .tag-btn.cardio { color: var(--teal); }
+.day-wk .row { margin-top: 8px; }
