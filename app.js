@@ -352,6 +352,32 @@
   var backBtn = document.getElementById('backBtn');
   var unitBtn = document.getElementById('unitBtn');
 
+  // Left menu: LiftLog (workouts) and Period (when period tracking is on).
+  var menuBtn = document.getElementById('menuBtn'), drawer = null;
+  function closeMenu() { if (drawer) { drawer.remove(); drawer = null; menuBtn.setAttribute('aria-expanded', 'false'); } }
+  function openMenu() {
+    closeMenu();
+    function item(text, sub, hash, on, cls) {
+      return el('button', { class: 'drawer-item' + (on ? ' on' : '') + (cls ? ' ' + cls : ''), on: { click: function () {
+        closeMenu(); if (hash === '#cycle') cycleFrom = 'home'; if (location.hash !== hash) location.hash = hash; else route();
+      } } }, [el('div', { text: text }), sub ? el('div', { class: 'sub', text: sub }) : null]);
+    }
+    var h = location.hash;
+    drawer = el('div', { class: 'drawer-wrap', on: { click: function (ev) { if (ev.target === drawer) closeMenu(); } } }, [
+      el('nav', { class: 'drawer', 'aria-label': tr('Menu') }, [
+        el('div', { class: 'drawer-brand', text: 'LiftLog' }),
+        item(tr('Workouts'), tr('Log, history & calendar'), '', !h || h === '#', 'wk'),
+        cycOn() ? item(tr('Period'), tr('Cycle, calendar & how you feel'), '#cycle', h === '#cycle', 'per') : null,
+        item(tr('Progress'), null, '#progress', h === '#progress'),
+        item(tr('Goals'), null, '#goals', h === '#goals'),
+        item(tr('Account & settings'), null, '#settings', h === '#settings')
+      ])]);
+    document.body.appendChild(drawer);
+    menuBtn.setAttribute('aria-expanded', 'true');
+  }
+  menuBtn.addEventListener('click', function () { if (drawer) closeMenu(); else openMenu(); });
+  window.addEventListener('hashchange', closeMenu);
+
   setLang();
   unitBtn.textContent = db.unit;
   unitBtn.addEventListener('click', function () {
@@ -381,8 +407,8 @@
   };
   function blankSets() { return [todo({ reps: '', weight: '' }), todo({ reps: '', weight: '' }), todo({ reps: '', weight: '' })]; }
 
-  function startWorkout(type) {
-    var w = { id: uid(), date: today(), type: type, created: Date.now(), exercises: [] };
+  function startWorkout(type, date) {
+    var w = { id: uid(), date: date || today(), type: type, created: Date.now(), exercises: [] };
     var same = sorted().filter(function (x) { return x.type === type && (x.exercises.length || (type === 'cardio' && x.cardio)); });
     // Copy your last normal day, not an easy day.
     var prev = same.filter(function (x) { return !x.easy; })[0] || same[0];
@@ -419,6 +445,7 @@
   function renderHome() {
     titleEl.textContent = 'LiftLog';
     backBtn.hidden = true;
+    menuBtn.hidden = false;
     app.innerHTML = '';
     app.appendChild(el('div', { class: 'start' }, TYPES.map(function (t) {
       return el('button', { class: 'big ' + t, text: label(t), on: { click: function () { startWorkout(t); } } });
@@ -432,6 +459,7 @@
     ]));
 
     if (cycOn()) app.appendChild(cycleHome());
+    if (db.workouts.length || cycOn()) app.appendChild(calendarBox());
     app.appendChild(el('h2', { text: tr('History') }));
     var ws = sorted();
     var sch = schemeSets(ws);
@@ -464,7 +492,6 @@
     app.appendChild(list);
     app.appendChild(moreBtn('home', ws.length, renderHome));
 
-    if (db.workouts.length || cycOn()) app.appendChild(calendarBox());
     // Round account button: opens Account & Settings (backups, import, colors...).
     var signedIn = cloudOn() && user;
     app.appendChild(el('button', { class: 'acct-btn', 'aria-label': tr('Account & settings'), on: { click: function () { location.hash = '#settings'; } } }, [
@@ -564,7 +591,7 @@
     opts = opts || {};
     var again = opts.redraw || renderHome;
     var st = stats(), t = today(), per = periodDays(), pre = predictedDays(), anyPer = false, anyPred = false, anyFert = false, anySym = false, anyMoon = false;
-    var cOn = cycOn(), logs = cOn ? cyc().log : {};
+    var cOn = cycOn(), logs = cOn ? cyc().log : {}, near = cOn && !opts.cycle ? nearPeriod() : {};
     calMonth = calMonth || t.slice(0, 7);
     var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7);
     function shift(n) { var d = new Date(y, m - 1 + n, 1), sy = window.scrollY; calMonth = isoOf(d).slice(0, 7); calSlide = n > 0 ? 'next' : 'prev'; again(); window.scrollTo(0, sy); }
@@ -628,7 +655,10 @@
       var sym = hasLog(logs[iso]), mk = opts.cycle ? moonMark(iso) : '';
       if (mk) anyMoon = true;
       if (sym) anySym = true;
-      var toDay = cOn && iso <= t && (opts.cycle || per[iso] || sym || !ws);
+      // Period section: every past day opens the day page. Home: only days
+      // near a period (once one is logged) or with a check-in; other days
+      // open the workout like before.
+      var toDay = cOn && iso <= t && (opts.cycle || near[iso] || sym || !ws);
       var tap = toDay ? (function (d0) { return function () { dayFrom = opts.cycle ? 'cycle' : 'home'; location.hash = '#day/' + d0; }; })(iso)
         : ws ? (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) : null;
       grid.appendChild(el(tap ? 'button' : 'div', { class: 'cal-d' + (ws ? ' on' : '') + (iso === t ? ' today' : ''),
@@ -1939,11 +1969,120 @@
         edit(function (x) { var l = x.s || []; x.s = on ? l.filter(function (k) { return k !== m[0]; }) : l.concat(m[0]); });
       } } });
     })));
+    if (sy.length) {
+      var tips = el('details', { class: 'horm-more sym-tips', open: sy.length <= 2 ? '' : undefined }, [el('summary', { text: tr('What may help') })]);
+      SYMPTOMS.forEach(function (m) {
+        var tp = CY.symTips[m[0]]; if (sy.indexOf(m[0]) < 0 || !tp) return;
+        tips.appendChild(el('div', { class: 'gl', text: tr(m[1]) }));
+        tips.appendChild(el('ul', { class: 'cyc-tips' }, (tp[lang] || tp.en).map(function (x) { return el('li', { text: x }); })));
+      });
+      tips.appendChild(el('p', { class: 'cyc-warn', text: cl(CY.symDoctor) }));
+      out.push(tips);
+    }
     out.push(el('div', { class: 'gl', text: tr('Note') }));
     out.push(el('textarea', { class: 'look-in', rows: '2', placeholder: tr('Anything else?'), on: { change: function (ev) {
       var v = ev.target.value.trim(); edit(function (x) { if (v) x.n = v; else delete x.n; });
     } } }, [e.n || '']));
     return out;
+  }
+
+  // Days on a period or within 3 days of a period start (logged or
+  // predicted). Empty until a period is logged.
+  function nearPeriod() {
+    var out = {}, c = cyc();
+    if (!c.starts.length) return out;
+    var pd = periodDays(); Object.keys(pd).forEach(function (k) { out[k] = 1; });
+    var p = predict(c), pts = c.starts.map(dayNum);
+    if (p) pts.push(p.next);
+    pts.forEach(function (n) { for (var k = -3; k <= 3; k++) out[isoDay(n + k)] = 1; });
+    return out;
+  }
+  // The period (its start date) that covers day d, or null.
+  function periodOf(c, d) {
+    var s = c.starts.slice().sort(), n = dayNum(d), P = perLen(c).len;
+    for (var i = s.length - 1; i >= 0; i--) {
+      var n0 = dayNum(s[i]); if (n0 > n) continue;
+      var stop = s[i + 1] ? dayNum(s[i + 1]) : Infinity;
+      var L = c.ends[s[i]] ? dayNum(c.ends[s[i]]) - n0 + 1 : P;
+      return n < n0 + L && n < stop ? s[i] : null;
+    }
+    return null;
+  }
+  function isoDay(n) { return isoOf(new Date(n * 864e5 + 12 * 36e5)).slice(0, 10); }
+  // Day page: see and edit the period this day belongs to.
+  var perDelAsk = null;
+  function periodEditor(c, d, redraw) {
+    c.ends = c.ends || {};
+    var t = today(), st = periodOf(c, d), box = el('div', { class: 'section per-edit' }, [el('h3', { class: 'deco', text: tr('Did you have your period?') })]);
+    function put(fn) { var x = cyc(); x.ends = x.ends || {}; fn(x); cycSave(x); redraw(); }
+    function clearFlow(x, day) { var o = x.log[day]; if (o && o.f && o.f !== 'none') { delete o.f; if (!Object.keys(o).length) delete x.log[day]; } }
+    function notPeriod() {
+      var n0 = dayNum(st), nEnd = c.ends[st] ? dayNum(c.ends[st]) : null, end = c.ends[st];
+      put(function (x) {
+        clearFlow(x, d);
+        var last = nEnd || n0 + perLen(c).len - 1;
+        if (d === st) { // move the start to the next day, or drop a 1-day period
+          x.starts = x.starts.filter(function (y) { return y !== st; }); delete x.ends[st];
+          if (last > n0) { var nx = isoDay(n0 + 1); x.starts.push(nx); if (end) x.ends[nx] = end; }
+        } else x.ends[st] = isoDay(dayNum(d) - 1); // period ended the day before
+      });
+    }
+    function yes() {
+      // Right after a period ends → stretch it; otherwise a new period starts here.
+      var prevS = periodOf(c, isoDay(dayNum(d) - 1));
+      put(function (x) { if (prevS) x.ends[prevS] = d; else if (x.starts.indexOf(d) < 0) x.starts.push(d); });
+    }
+    box.appendChild(el('div', { class: 'seg' }, [
+      el('button', { class: st ? 'on' : '', 'aria-pressed': st ? 'true' : 'false', text: tr('Yes'), on: { click: function () { if (!st) yes(); } } }),
+      el('button', { class: st ? '' : 'on', 'aria-pressed': st ? 'false' : 'true', text: tr('No'), on: { click: function () { if (st) notPeriod(); } } })]));
+    if (!st) {
+      // Not on a period: maybe a recent period lasted until here.
+      var prev = c.starts.filter(function (x) { return x < d && dayNum(d) - dayNum(x) < 15; }).sort().pop();
+      if (prev) box.appendChild(el('button', { class: 'ghost wide', text: tr('My period from {0} lasted until this day', dayText(dayNum(prev))), on: { click: function () {
+        put(function (x) { x.ends[prev] = d; });
+      } } }));
+      return box;
+    }
+    var end = c.ends[st], n0 = dayNum(st), nEnd = end ? dayNum(end) : null;
+    box.appendChild(el('div', { class: 'pred-v per-day', text: tr('Day {0} of your period', dayNum(d) - n0 + 1) }));
+    box.appendChild(el('div', { class: 'sub', text: end ? tr('{0} to {1}', dayText(n0), dayText(nEnd)) + ' · ' + tr('{0} days', nEnd - n0 + 1) : tr('No end date') }));
+    var err = el('p', { class: 'cyc-warn', hidden: true });
+    function bad(msg) { err.textContent = msg; err.hidden = false; }
+    var sIn = el('input', { type: 'date', value: st, max: t, 'aria-label': tr('Started'), on: { change: function (ev) {
+      var v = ev.target.value; if (!v || v === st) return;
+      if (end && (v > end || dayNum(end) - dayNum(v) >= 15)) return bad(tr('End must be within 2 weeks after the start.'));
+      if (c.starts.indexOf(v) >= 0) return bad(tr('A period already starts that day.'));
+      put(function (x) { x.starts = x.starts.map(function (y) { return y === st ? v : y; }); if (end) { x.ends[v] = end; delete x.ends[st]; } });
+    } } });
+    var eIn = el('input', { type: 'date', value: end || '', min: st, max: t, 'aria-label': tr('Ended'), on: { change: function (ev) {
+      var v = ev.target.value;
+      if (v && (v < st || dayNum(v) - n0 >= 15)) return bad(tr('End must be within 2 weeks after the start.'));
+      put(function (x) { if (v) x.ends[st] = v; else delete x.ends[st]; });
+    } } });
+    box.appendChild(el('div', { class: 'cyc-add2' }, [
+      el('label', {}, [el('span', { class: 'gl', text: tr('Started') }), sIn]),
+      el('label', {}, [el('span', { class: 'gl', text: tr('Ended') }), eIn])]));
+    box.appendChild(err);
+    var btns = el('div', { class: 'per-btns' });
+    if (d !== st) btns.appendChild(el('button', { class: 'ghost', text: tr('Started this day'), on: { click: function () {
+      if (c.starts.indexOf(d) >= 0) return;
+      put(function (x) { x.starts = x.starts.map(function (y) { return y === st ? d : y; }); if (end) { x.ends[d] = end; delete x.ends[st]; } });
+    } } }));
+    if (d !== end) btns.appendChild(el('button', { class: 'ghost', text: tr('Ended this day'), on: { click: function () {
+      put(function (x) { x.ends[st] = d; });
+    } } }));
+    box.appendChild(btns);
+    var ask = perDelAsk === st;
+    box.appendChild(el('button', { class: 'danger wide' + (ask ? ' ask' : ''), text: ask ? tr('Tap again to delete this period') : tr('Delete this period'), on: { click: function () {
+      if (!ask) { perDelAsk = st; redraw(); setTimeout(function () { if (perDelAsk === st) { perDelAsk = null; if (/^#day\//.test(location.hash)) redraw(); } }, 4000); return; }
+      perDelAsk = null;
+      put(function (x) {
+        x.starts = x.starts.filter(function (y) { return y !== st; }); delete x.ends[st];
+        for (var k = n0; k <= (nEnd || n0 + perLen(c).len - 1); k++) clearFlow(x, isoDay(k));
+      });
+    } } }));
+    box.appendChild(el('p', { class: 'hint left', text: tr('Flow for this day is under “How did you feel?” below.') }));
+    return box;
   }
 
   var dayFrom = 'home';
@@ -1953,30 +2092,47 @@
     app.innerHTML = '';
     function redraw() { var y = window.scrollY; renderDay(d); window.scrollTo(0, y); }
     var c = cyc(), info = cycInfo(c, d), mode = phaseMode(c);
-    var isStart = c.starts.indexOf(d) >= 0, onPeriod = !!periodDays()[d];
     var head = el('div', { class: 'section day-head' }, [
       el('div', { class: 'cyc-day' }, [el('span', { class: 'cyc-dot ' + (info ? info.phase : '') }),
         el('span', { class: 'day-t', text: info ? (mode === 'none' ? tr('Cycle day {0}', info.day) : tr('Cycle day {0}', info.day) + ' · ' + cl(CY.phases[info.phase].name)) : tr('No cycle info yet') })])
     ]);
+    app.appendChild(head);
+    // Workout: open what you logged, or log one for this day.
     var ws = db.workouts.filter(function (w) { return w.date === d; });
+    var wk = el('div', { class: 'section day-wk' }, [el('h3', { class: 'deco', text: tr('Workout') })]);
     ws.forEach(function (w) {
-      head.appendChild(el('button', { class: 'row', on: { click: function () { location.hash = '#w/' + w.id; } } }, [
+      wk.appendChild(el('button', { class: 'row', on: { click: function () { location.hash = '#w/' + w.id; } } }, [
         el('span', { class: 'grow', text: tr('Open workout') }), el('span', { class: 'tag ' + w.type, text: short(w.type) })]));
     });
-    if (!isStart && !onPeriod) {
-      head.appendChild(el('button', { class: 'ghost wide', text: tr('My period started this day'), on: { click: function () {
-        var x = cyc(); if (x.starts.indexOf(d) < 0) x.starts.push(d); cycSave(x); redraw();
-      } } }));
-    }
-    app.appendChild(head);
+    wk.appendChild(el('div', { class: 'gl', text: ws.length ? tr('Log another workout') : tr('Log a workout') }));
+    wk.appendChild(el('div', { class: 'day-types' }, TYPES.map(function (ty) {
+      return el('button', { class: 'tag-btn ' + ty, text: label(ty), on: { click: function () { startWorkout(ty, d); } } });
+    })));
+    app.appendChild(wk);
+    app.appendChild(periodEditor(c, d, redraw));
     app.appendChild(el('div', { class: 'section' }, [el('h3', { class: 'deco', text: tr('How did you feel?') })].concat(checkin(d, true, redraw))));
     app.appendChild(el('p', { class: 'cyc-private', text: tr('Saved on this phone only. Never sent to cloud saving and never put in backup files.') }));
   }
 
+  // Period page: tidy folded sections. Turns a .section whose first child is
+  // its h3 title into a closed <details>; remembers which ones you opened.
+  var foldOpen = {};
+  function fold(key, node, note) {
+    if (!node) return null;
+    var h = node.firstChild, title = h && h.tagName === 'H3' ? h.textContent : key;
+    if (h && h.tagName === 'H3') node.removeChild(h);
+    var d = el('details', { class: 'section fold cyc-fold', id: node.id || undefined, open: foldOpen[key] ? '' : undefined },
+      [el('summary', {}, [el('span', { class: 'grow' }, [el('span', { text: title }), note ? el('span', { class: 'fold-note', text: note }) : null])])]);
+    while (node.firstChild) d.appendChild(node.firstChild);
+    d.addEventListener('toggle', function () { foldOpen[key] = d.open; });
+    return d;
+  }
+  function openFold(id) { var e0 = document.getElementById(id); if (e0) { if (e0.tagName === 'DETAILS') e0.open = true; e0.scrollIntoView({ behavior: 'smooth' }); } }
   var cycleFrom = 'settings', cycOffAsk = false;
   function renderCycle() {
     titleEl.textContent = tr('Period & cycle');
-    backBtn.hidden = false;
+    // Opened from the menu or Home it is a main section: menu, no back arrow.
+    backBtn.hidden = cycleFrom === 'home'; menuBtn.hidden = cycleFrom !== 'home';
     app.innerHTML = '';
     var c = cyc();
     function redraw() { var y = window.scrollY; renderCycle(); window.scrollTo(0, y); }
@@ -1999,14 +2155,13 @@
     var calNode = calendarBox({ cycle: true, redraw: redraw, noSwipe: true });
     if (mode !== 'none' && predict(c)) calNode = el('div', {}, [calNode, el('p', { class: 'cyc-warn small', text: tr('Estimates only. Cycles and ovulation vary a lot, so don’t use this for birth control or to plan a pregnancy.') })]);
     app.appendChild(info ? carousel([cycleHero(c, info, mode), calNode], [tr('Cycle'), tr('Calendar')]) : el('div', { class: 'section cyc-cal' }, [calNode]));
-    if (info) app.appendChild(hormoneStrip(c, info, mode, redraw));
 
     // 1. Today
     var card = el('div', { class: 'section cyc-card' });
     if (!info) {
       card.appendChild(el('h3', { class: 'deco', text: tr('Today') }));
       card.appendChild(el('p', { class: 'sub', text: tr('Log when your last period started to see your cycle day.') }));
-      card.appendChild(el('button', { class: 'cyc-btn wide', text: tr('Log period'), on: { click: function () { var e0 = document.getElementById('periods-sec'); if (e0) e0.scrollIntoView({ behavior: 'smooth' }); } } }));
+      card.appendChild(el('button', { class: 'cyc-btn wide', text: tr('Log period'), on: { click: function () { dayFrom = 'cycle'; location.hash = '#day/' + today(); } } }));
     } else {
       card.appendChild(el('div', { class: 'cd-head', text: tr('Cycle day {0}', info.day) }));
       if (mode !== 'none') {
@@ -2015,14 +2170,12 @@
         card.appendChild(el('h3', { class: 'deco', text: cl(P.name) + (mode === 'guess' ? ' ' + tr('(guess)') : '') }));
         card.appendChild(el('div', { class: 'sci', text: cl(P.sci) }));
         if (mode === 'guess') card.appendChild(el('p', { class: 'hint left', text: tr('Your cycles may vary, so this may not match your body.') }));
-        card.appendChild(el('div', { class: 'gl', text: tr('Why') }));
-        card.appendChild(el('p', { text: cl(P.why) }));
-        card.appendChild(el('div', { class: 'gl', text: tr('Ideas') }));
-        card.appendChild(el('ul', { class: 'cyc-tips' }, (P.tips[lang] || P.tips.en).map(function (x) { return el('li', { text: x }); })));
+        card.appendChild(el('details', { class: 'horm-more' }, [el('summary', { text: tr('Why & training ideas') }),
+          el('p', { text: cl(P.why) }),
+          el('ul', { class: 'cyc-tips' }, (P.tips[lang] || P.tips.en).map(function (x) { return el('li', { text: x }); }))]));
       }
     }
     app.appendChild(card);
-    app.appendChild(moonBox(c));
 
     // 2. Check-in
     var e = c.log[t] || {};
@@ -2037,66 +2190,20 @@
     }
     if (rough(e)) chk.appendChild(el('p', { class: 'hint left', text: tr('Rough day. An easy day or rest is a good choice. On a workout, tap “Easy day”.') }));
     app.appendChild(chk);
+    if (info) app.appendChild(hormoneStrip(c, info, mode, redraw));
 
-    // 3. Periods: start and end dates; averages are worked out for you.
-    var startIn = el('input', { type: 'date', value: t, max: t, 'aria-label': tr('Started') });
-    var endIn = el('input', { type: 'date', max: t, 'aria-label': tr('Ended') });
-    var starts = c.starts.slice().sort().reverse();
+    // 3. Averages. Periods are logged and edited by tapping a calendar day.
     var lenInfo = cycLen(c), pl = perLen(c);
-    var open = starts[0] && !c.ends[starts[0]] && dayNum(t) - dayNum(starts[0]) < 15 ? starts[0] : null;
-    function setEnd(st, v) {
-      put(function (x) {
-        x.ends = x.ends || {};
-        if (v && v >= st && dayNum(v) - dayNum(st) < 15) x.ends[st] = v; else delete x.ends[st];
-      });
-    }
-    var per = el('div', { class: 'section', id: 'periods-sec' }, [
-      el('h3', { class: 'deco', text: tr('Your periods') }),
-      el('div', { class: 'cyc-avg' }, [
-        el('div', {}, [el('div', { class: 'gl', text: tr('Average period') }),
-          el('div', { class: 'pred-v', text: tr('{0} days', pl.len) }),
-          el('div', { class: 'sub', text: pl.n ? (pl.n === 1 ? tr('From 1 period') : tr('From {0} periods', pl.n)) : tr('Add end dates to work this out') })]),
-        el('div', {}, [el('div', { class: 'gl', text: tr('Average cycle') }),
-          el('div', { class: 'pred-v', text: tr('{0} days', lenInfo.len) }),
-          el('div', { class: 'sub', text: lenInfo.n ? (lenInfo.n === 1 ? tr('From 1 cycle') : tr('From {0} cycles', lenInfo.n)) : tr('Typical, until you log 2 periods') })])
-      ]),
-      open ? el('button', { class: 'cyc-btn wide', text: tr('My period ended today'), on: { click: function () { setEnd(open, t); } } }) : null,
-      el('div', { class: 'cyc-add2' }, [
-        el('label', {}, [el('span', { class: 'gl', text: tr('Started') }), startIn]),
-        el('label', {}, [el('span', { class: 'gl', text: tr('Ended') }), endIn])
-      ]),
-      el('button', { class: 'cyc-btn wide', text: tr('Save period'), on: { click: function () {
-        var a = startIn.value, b = endIn.value; if (!a) return;
-        if (b && (b < a || dayNum(b) - dayNum(a) >= 15)) { endIn.setCustomValidity(tr('End must be within 2 weeks after the start.')); endIn.reportValidity(); return; }
-        put(function (x) { if (x.starts.indexOf(a) < 0) x.starts.push(a); x.ends = x.ends || {}; if (b) x.ends[a] = b; });
-      } } }),
-      el('p', { class: 'hint left', text: tr('Still on your period? Leave “Ended” empty and add it later.') }),
-      starts.length ? el('div', { class: 'list' }, starts.slice(0, showAll.cyc ? starts.length : 4).map(function (st) {
-        var e = c.ends[st];
-        return el('div', { class: 'row static per-row' }, [
-          el('div', { class: 'grow' }, [
-            el('div', { text: dayText(dayNum(st), true) }),
-            el('div', { class: 'sub', text: e ? tr('{0} days', dayNum(e) - dayNum(st) + 1) : st === open ? tr('Ongoing') : tr('No end date') })
-          ]),
-          el('input', { type: 'date', class: 'per-end', value: e || '', min: st, max: t, 'aria-label': tr('Ended'),
-            on: { change: function (ev) { setEnd(st, ev.target.value); } } }),
-          el('button', { class: 'x del', 'aria-label': tr('Delete'), text: '×', on: { click: function () {
-            put(function (x) { x.starts = x.starts.filter(function (y) { return y !== st; }); if (x.ends) delete x.ends[st]; });
-          } } })
-        ]);
-      })) : null,
-      starts.length > 4 ? moreBtn('cyc', starts.length, redraw) : null,
-      pl.n ? null : el('label', { class: 'p-row' }, [el('span', { text: tr('Period usually lasts') }),
-        el('input', { type: 'number', inputmode: 'numeric', min: '1', max: '10', class: 'p-in', value: c.days, on: { change: function (ev) {
-          var v = Math.round(+ev.target.value); if (v >= 1 && v <= 10) put(function (x) { x.days = v; });
-        } } }), el('span', { class: 'sub', text: tr('days') })])
-    ]);
-    app.appendChild(per);
-
-    app.appendChild(importBox(redraw));
+    if (c.starts.length) app.appendChild(el('div', { class: 'section cyc-avg' }, [
+      el('div', {}, [el('div', { class: 'gl', text: tr('Average period') }), el('div', { class: 'pred-v', text: tr('{0} days', pl.len) }),
+        el('div', { class: 'sub', text: pl.n ? (pl.n === 1 ? tr('From 1 period') : tr('From {0} periods', pl.n)) : tr('Add end dates to work this out') })]),
+      el('div', {}, [el('div', { class: 'gl', text: tr('Average cycle') }), el('div', { class: 'pred-v', text: tr('{0} days', lenInfo.len) }),
+        el('div', { class: 'sub', text: lenInfo.n ? (lenInfo.n === 1 ? tr('From 1 cycle') : tr('From {0} cycles', lenInfo.n)) : tr('Typical, until you log 2 periods') })])
+    ]));
 
     // 4. Your patterns: from your own check-ins, not assumed rules.
-    app.appendChild(patternsBox(c, mode));
+    app.appendChild(fold('patterns', patternsBox(c, mode)));
+    app.appendChild(fold('moon', moonBox(c)));
 
     // 5. Conditions
     var conds = el('div', { class: 'section' }, [
@@ -2114,9 +2221,9 @@
       conds.appendChild(el('div', { class: 'gl', text: cl(k.name) }));
       conds.appendChild(el('ul', { class: 'cyc-tips' }, (k.note[lang] || k.note.en).map(function (x) { return el('li', { text: x }); })));
     });
-    app.appendChild(conds);
-
-    app.appendChild(learnBox(c));
+    app.appendChild(fold('conds', conds));
+    learnParts().forEach(function (x) { app.appendChild(fold(x[0], x[1])); });
+    app.appendChild(fold('import', importBox(redraw)));
 
     // Turn off: erases everything (two taps).
     app.appendChild(el('div', { class: 'section' }, [
@@ -2239,7 +2346,7 @@
     box.appendChild(el('details', { class: 'horm-more' }, [el('summary', { text: tr('Do most periods start near a full or new moon?') }),
       st.length >= 2 ? el('p', { class: 'sub', text: tr('By chance alone, about 1 in 4 would land near each one.') }) : null,
       el('ul', { class: 'cyc-tips' }, (CY.moon[lang] || CY.moon.en).map(function (x) { return el('li', { text: x }); })),
-      el('ol', { class: 'cyc-src' }, CY.moonSources.map(function (q) { return el('li', {}, [el('a', { href: q[1], target: '_blank', rel: 'noopener', text: q[0] })]); }))]));
+      ]));
     return box;
   }
 
@@ -2316,7 +2423,7 @@
     pick(todayD);
     var center = el('div', { class: 'ring-center' }, [
       dateEl, label, bigEl, sub,
-      el('button', { class: 'ring-btn', text: tr('Log period'), on: { click: function () { var e0 = document.getElementById('periods-sec'); if (e0) e0.scrollIntoView({ behavior: 'smooth' }); } } }),
+      el('button', { class: 'ring-btn', text: tr('Log period'), on: { click: function () { dayFrom = 'cycle'; location.hash = '#day/' + today(); } } }),
       back,
       el('div', { class: 'ring-moon' }, [moonIcon(today(), 16), ' ' + tr('Tonight: {0}', moonName(today()))])
     ]);
@@ -2573,6 +2680,24 @@
     return box;
   }
 
+  // The research box in three parts, for the folded Period page.
+  function learnParts() {
+    return [
+      ['learn', el('div', { class: 'section learn' }, [el('h3', { text: tr('What research says') }),
+        el('p', { class: 'cyc-limited', text: cl(CY.limited) }),
+        el('ul', { class: 'cyc-tips' }, (CY.research[lang] || CY.research.en).map(function (x) { return el('li', { text: x }); })),
+        el('div', { class: 'gl', text: tr('Myths vs facts') }),
+        el('div', { class: 'myths' }, CY.myths.map(function (m) {
+          return el('div', { class: 'myth' }, [el('div', {}, [el('b', { class: 'myth-tag', text: tr('Myth') }), ' ' + cl(m.m)]),
+            el('div', { class: 'sub' }, [el('b', { class: 'fact-tag', text: tr('Fact') }), ' ' + cl(m.f)])]);
+        }))])],
+      ['doctor', el('div', { class: 'section' }, [el('h3', { text: tr('When to see a doctor') }),
+        el('ul', { class: 'cyc-tips' }, (CY.doctor[lang] || CY.doctor.en).map(function (x) { return el('li', { text: x }); })),
+        el('p', { class: 'hint left', text: tr('General information, not medical advice. If something feels wrong, talk to a doctor.') })])],
+      ['sources', el('div', { class: 'section' }, [el('h3', { text: tr('Sources') }),
+        el('ol', { class: 'cyc-src' }, CY.sources.concat(CY.moonSources).map(function (q) { return el('li', {}, [el('a', { href: q[1], target: '_blank', rel: 'noopener', text: q[0] })]); }))])]
+    ];
+  }
   function learnBox(c) {
     var box = el('div', { class: 'section learn' }, [
       el('h3', { class: 'deco', text: tr('What research says') }),
@@ -3206,6 +3331,7 @@
   // ---------- router ----------
   function route() {
     applyColors();
+    menuBtn.hidden = true;
     var h = location.hash;
     var m = h.match(/^#w\/(.+)$/);
     var w = m && byId(m[1]);
