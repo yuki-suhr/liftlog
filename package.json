@@ -1,0 +1,11 @@
+{
+  "name": "liftlog",
+  "private": true,
+  "description": "LiftLog gym tracker. The app itself needs no build step; this file is only for running tests.",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

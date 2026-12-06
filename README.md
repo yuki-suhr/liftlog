@@ -1,5 +1,7 @@
 # LiftLog
 
+[![Tests](https://github.com/yuki-suhr/liftlog/actions/workflows/tests.yml/badge.svg)](https://github.com/yuki-suhr/liftlog/actions/workflows/tests.yml)
+
 **A free, offline-first gym tracker for your phone, built from scratch in plain HTML, CSS and JavaScript.**
 
 **Live app:** https://yuki-suhr.github.io/liftlog/ (open it on your phone and tap *Add to Home Screen*)
@@ -62,12 +64,13 @@ Most lifting apps ignore how a menstrual cycle can change energy and recovery. L
 | Cloud | [Supabase](https://supabase.com) (Postgres + Auth) with row-level security |
 | Graphics | SVG and Canvas 2D (graphs, animations, theme effects) |
 | Hosting | GitHub Pages |
+| Tests | [Vitest](https://vitest.dev) unit tests, run by GitHub Actions on every push |
 
 ## How it works
 
 - **No build step.** The files in this repo are exactly what the browser runs, so a push to `main` is a deploy.
 - **Offline-first.** `sw.js` uses a network-first strategy: it fetches the newest copy when online and falls back to the cached copy at the gym. Bumping `VERSION` clears old caches.
-- **Sync without losing data.** Every workout has an id and a last-edited time. Deletes are kept as timestamped "tombstones". `merge()` in `app.js` combines the phone and cloud copies, keeps the newest version of each workout, and only drops a workout if it was deleted after its last edit. So two devices can edit offline and still sync cleanly.
+- **Sync without losing data.** Every workout has an id and a last-edited time. Deletes are kept as timestamped "tombstones". `merge()` in `sync-merge.js` combines the phone and cloud copies, keeps the newest version of each workout, and only drops a workout if it was deleted after its last edit. So two devices can edit offline and still sync cleanly.
 - **Notes parser.** `notes-import.js` is a forgiving text parser: regexes for dates (including Korean and Spanish), several set formats, cardio lines and exercise-name aliases. It guesses the day type from exercise names and infers missing years from the order of entries. Anything uncertain is shown as a question in an editable preview instead of being saved silently.
 - **Private by design.** Each user's data is one row in Postgres. Row-level security means a user can only read and write their own row, so the public key in `config.js` is safe to ship.
 - **Sensitive data stays on the phone.** Cycle and *About me* data use their own storage key. They are never sent to cloud sync and never written into backup files, and turning the feature off erases them.
@@ -80,6 +83,8 @@ Most lifting apps ignore how a menstrual cycle can change energy and recovery. L
 | `index.html`, `style.css` | Page and styles (themes use CSS variables) |
 | `app.js` | Screens, logging, progress, calendar, sync |
 | `notes-import.js` | Notes text parser |
+| `sync-merge.js` | Merges phone and cloud data |
+| `tests/`, `package.json` | Unit tests (not loaded by the app) |
 | `guides.js`, `looks.js`, `coach.js` | Exercise animations, goal plans, Coach answers |
 | `cycle.js` | Cycle phase info, tips and research sources |
 | `fx.js` | Canvas effects for themes |
@@ -94,6 +99,15 @@ Most lifting apps ignore how a menstrual cycle can change energy and recovery. L
 3. Add it to your home screen: **iPhone (Safari):** Share → *Add to Home Screen*. **Android (Chrome):** ⋮ → *Install app*.
 
 Cloud sync is optional. To turn it on, create a free Supabase project, run `supabase/setup.sql`, put the project URL and publishable key in `config.js`, and set Supabase's Site URL to your Pages link. Leave `config.js` empty to keep everything on the phone only.
+
+## Tests
+
+The two riskiest parts have unit tests: the Notes parser (real note formats, messy text) and the sync merge (no duplicates, no lost sets, deletes). The app itself still has no build step; Node is only needed to run the tests.
+
+```sh
+npm install
+npm test
+```
 
 ## License
 
