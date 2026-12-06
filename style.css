@@ -98,6 +98,8 @@ h2 {
 .sets td.d { width: 32px; }
 .sets td.r { width: 46px; text-align: center; }
 .again { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--blue); font-size: 13px; font-weight: 600; padding: 6px 9px; }
+.again::before { content: ''; display: block; width: 16px; height: 16px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") center / contain no-repeat; }
+.few-days { margin: 6px 0 0; font-size: 12px; }
 .sets input, .cardio-in input {
   color-scheme: dark;
   width: 100%; background: var(--soft); border: 1px solid transparent; border-radius: 10px;
