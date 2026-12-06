@@ -1,6 +1,6 @@
 // Lets the app open even with no internet. Bump VERSION when files change.
-var VERSION = 'liftlog-v33';
-var FILES = ['./', 'index.html', 'style.css', 'app.js', 'guides.js', 'i18n.js', 'guides-i18n.js', 'config.js', 'notes-import.js', 'fx.js', 'coach.js', 'looks.js', 'manifest.json',
+var VERSION = 'liftlog-v35';
+var FILES = ['./', 'index.html', 'style.css', 'app.js', 'guides.js', 'i18n.js', 'guides-i18n.js', 'config.js', 'notes-import.js', 'fx.js', 'coach.js', 'looks.js', 'cycle.js', 'manifest.json',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {

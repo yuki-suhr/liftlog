@@ -278,7 +278,7 @@
     var list = sorted();
     for (var i = 0; i < list.length; i++) {
       var w = list[i];
-      if (w.id === current.id) continue;
+      if (w.id === current.id || w.easy) continue; // easy days don't set the bar
       if (w.date > current.date) continue;
       if (w.date === current.date && (w.created || 0) > (current.created || 0)) continue;
       for (var j = 0; j < w.exercises.length; j++) {
@@ -352,8 +352,9 @@
   backBtn.addEventListener('click', function () {
     if (location.hash === '#import' && imp.list) { imp.list = null; renderImport(); return; }
     var h = location.hash;
+    if (h === '#cycle') { location.hash = cycleFrom === 'home' ? '' : cycleFrom === 'about' ? '#about' : '#settings'; cycleFrom = 'settings'; return; }
     location.hash = /^#progress\/./.test(h) ? '#progress'
-      : /^#(account|colors|language|import|delete-all)$/.test(h) ? '#settings' : '';
+      : /^#(account|about|colors|language|import|delete-all)$/.test(h) ? '#settings' : '';
   });
   window.addEventListener('hashchange', route);
   // Lets iPhone show the red "pressed" look on delete buttons.
@@ -371,7 +372,9 @@
 
   function startWorkout(type) {
     var w = { id: uid(), date: today(), type: type, created: Date.now(), exercises: [] };
-    var prev = sorted().filter(function (x) { return x.type === type && (x.exercises.length || (type === 'cardio' && x.cardio)); })[0];
+    var same = sorted().filter(function (x) { return x.type === type && (x.exercises.length || (type === 'cardio' && x.cardio)); });
+    // Copy your last normal day, not an easy day.
+    var prev = same.filter(function (x) { return !x.easy; })[0] || same[0];
     if (prev) {
       // Same exercises, same order, last time's reps + weights filled in.
       w.exercises = prev.exercises.map(function (e) {
@@ -411,6 +414,7 @@
         el('span', { class: 'nav-t', text: tr('Goals') }), el('span', { class: 'sub', text: tr('Suggested exercises') })])
     ]));
 
+    if (cycOn()) app.appendChild(cycleHome());
     app.appendChild(el('h2', { text: tr('History') }));
     var ws = sorted();
     var sch = schemeSets(ws);
@@ -443,7 +447,7 @@
     app.appendChild(list);
     app.appendChild(moreBtn('home', ws.length, renderHome));
 
-    if (db.workouts.length) app.appendChild(calendarBox());
+    if (db.workouts.length || cycOn()) app.appendChild(calendarBox());
     // Round account button: opens Account & Settings (backups, import, colors...).
     var signedIn = cloudOn() && user;
     app.appendChild(el('button', { class: 'acct-btn', 'aria-label': tr('Account & settings'), on: { click: function () { location.hash = '#settings'; } } }, [
@@ -471,12 +475,12 @@
       ]);
     }
     var file = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, on: { change: restore } });
-    if (cloudOn()) {
-      app.appendChild(el('h2', { text: tr('Account') }));
-      app.appendChild(el('div', { class: 'list' }, [
-        item(tr('Cloud saving'), user ? tr('On · {0}', user.email || '') : tr('Off · sign in to keep your data safe'), function () { location.hash = '#account'; })
-      ]));
-    }
+    var me = about();
+    app.appendChild(el('h2', { text: tr('Account') }));
+    app.appendChild(el('div', { class: 'list' }, [
+      item(tr('About me'), aboutText(me) || tr('Age and gender (optional)'), function () { location.hash = '#about'; }),
+      cloudOn() ? item(tr('Cloud saving'), user ? tr('On · {0}', user.email || '') : tr('Off · sign in to keep your data safe'), function () { location.hash = '#account'; }) : null
+    ]));
     app.appendChild(el('h2', { class: 'grp', text: tr('Your data') }));
     app.appendChild(el('div', { class: 'list' }, [
       item(tr('Save backup'), tr('Download a file with all your workouts'), backup),
@@ -484,6 +488,12 @@
       item(tr('Import from Notes'), null, function () { location.hash = '#import'; }),
       file
     ]));
+    if (cycAllowed()) {
+      app.appendChild(el('h2', { class: 'grp', text: tr('Health') }));
+      app.appendChild(el('div', { class: 'list' }, [
+        item(tr('Period & cycle'), cycOn() ? tr('On · saved on this phone only') : tr('Off · optional'), function () { cycleFrom = 'settings'; location.hash = '#cycle'; })
+      ]));
+    }
     app.appendChild(el('h2', { class: 'grp', text: tr('Look') }));
     app.appendChild(el('div', { class: 'list' }, [
       item(tr('Colors'), null, function () { location.hash = '#colors'; }),
@@ -532,7 +542,7 @@
     return types.length === 1 ? COLOR[types[0]] : 'linear-gradient(135deg, ' + types.map(function (x) { return COLOR[x]; }).join(', ') + ')';
   }
   function calendarBox() {
-    var st = stats(), t = today();
+    var st = stats(), t = today(), per = periodDays(), anyPer = false;
     calMonth = calMonth || t.slice(0, 7);
     var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7);
     function shift(n) { var d = new Date(y, m - 1 + n, 1), sy = window.scrollY; calMonth = isoOf(d).slice(0, 7); renderHome(); window.scrollTo(0, sy); }
@@ -558,7 +568,8 @@
         for (var dd = 1; dd <= nd; dd++) {
           var di = mk + '-' + (dd < 10 ? '0' : '') + dd, bgd = dayBg(st.byDay[di]);
           if (st.byDay[di]) cnt++;
-          mini.appendChild(el('i', { class: (bgd ? 'on' : '') + (di === t ? ' today' : ''), style: bgd ? 'background:' + bgd : undefined }));
+          if (per[di]) anyPer = true;
+          mini.appendChild(el('i', { class: (bgd ? 'on' : '') + (per[di] ? ' per' : '') + (di === t ? ' today' : ''), style: bgd ? 'background:' + bgd : undefined }));
         }
         grid.appendChild(el('button', { class: 'cal-m' + (mk === t.slice(0, 7) ? ' now' : ''), 'aria-label': new Date(cy, mm - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) + ': ' + cnt,
           on: { click: (function (key) { return function () { calMonth = key; calYear = null; redraw(); }; })(mk) } }, [
@@ -585,16 +596,18 @@
       if (ws) inMonth++;
       var types = ws ? ws.map(function (w) { return w.type; }).filter(function (x, k, a) { return a.indexOf(x) === k; }) : [];
       var bg = types.length === 1 ? COLOR[types[0]] : types.length ? 'linear-gradient(135deg, ' + types.map(function (x) { return COLOR[x]; }).join(', ') + ')' : '';
+      if (per[iso]) anyPer = true;
       grid.appendChild(el(ws ? 'button' : 'div', { class: 'cal-d' + (ws ? ' on' : '') + (iso === t ? ' today' : ''),
         style: bg ? 'background:' + bg : undefined, text: String(d),
-        'aria-label': ws ? niceDate(iso) + ': ' + types.map(short).join(', ') : undefined,
-        on: ws ? { click: (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) } : undefined }));
+        'aria-label': ws ? niceDate(iso) + ': ' + types.map(short).join(', ') + (per[iso] ? ', ' + tr('Period') : '') : per[iso] ? niceDate(iso) + ': ' + tr('Period') : undefined,
+        on: ws ? { click: (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) } : undefined }, [per[iso] ? el('span', { class: 'drop', 'aria-hidden': 'true' }) : null]));
     }
     }
     var yrs = Object.keys(st.years).sort().reverse();
     var box = el('div', { class: 'cal-box' }, [
       el('h2', { text: tr('Calendar') }),
       head, grid,
+      anyPer ? el('p', { class: 'cal-legend' }, [el('span', { class: 'drop' }), ' ' + tr('Period')]) : null,
       !calYear && calMonth !== t.slice(0, 7) ? el('p', { class: 'cal-sum', text: inMonth === 1 ? tr('1 day this month') : tr('{0} days this month', inMonth) }) : null,
       el('div', { class: 'stats' }, [
         stat(tr('This month'), String(st.month)),
@@ -778,6 +791,8 @@
       typeToggle
     ]));
 
+    var easy = easyBox(w, function () { var y = window.scrollY; renderWorkout(w); window.scrollTo(0, y); });
+    if (easy) app.appendChild(easy);
     app.appendChild(cardioSection(w));
     w.exercises.forEach(function (ex, i) { app.appendChild(exerciseCard(w, ex, i)); });
 
@@ -1595,6 +1610,379 @@
   }
   function foodName(n) { var m = lang !== 'en' && I18N.foods[n]; return m ? m[LIDX[lang]] : n; }
 
+  // ---------- cycle & training (optional, off by default) ----------
+  // Saved on this phone only (its own key), so it is never sent to cloud
+  // saving and never goes into backup files. Turning it off erases it.
+  // About me (age, gender): also on this phone only.
+  var AKEY = 'liftlog.about';
+  function about() { try { return JSON.parse(localStorage.getItem(AKEY)) || {}; } catch (e) { return {}; } }
+  function aboutSave(a) { localStorage.setItem(AKEY, JSON.stringify(a)); }
+  function cycAllowed() { return about().sex !== 'male'; }
+  var CKEY = 'liftlog.cycle';
+  var CY = window.LIFTLOG_CYCLE;
+  function cyc() {
+    var c = null;
+    try { c = JSON.parse(localStorage.getItem(CKEY)); } catch (e) { /* ignore */ }
+    c = c || {};
+    c.starts = c.starts || []; c.log = c.log || {}; c.cond = c.cond || []; c.days = c.days || 5;
+    return c;
+  }
+  function cycSave(c) { localStorage.setItem(CKEY, JSON.stringify(c)); }
+  function cycOn() { return !!cyc().on && cycAllowed(); }
+  // Days to mark with a red drop: each period (start + usual length, stopping
+  // at the next start) plus any day you logged flow.
+  function periodDays() {
+    var out = {};
+    if (!cycOn()) return out;
+    var c = cyc(), s = c.starts.slice().sort();
+    s.forEach(function (st, i) {
+      var n0 = dayNum(st), stop = s[i + 1] ? dayNum(s[i + 1]) : Infinity;
+      for (var k = 0; k < c.days && n0 + k < stop; k++) out[isoOf(new Date((n0 + k) * 864e5 + 12 * 36e5)).slice(0, 10)] = 1;
+    });
+    Object.keys(c.log).forEach(function (d) { var f = c.log[d].f; if (f && f !== 'none') out[d] = 1; });
+    return out;
+  }
+  function cl(o) { return (o && (o[lang] || o.en)) || ''; }
+  function dayNum(iso) { var p = iso.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5; }
+  // Average gap between logged period starts (last 6 gaps), else 28.
+  function cycLen(c) {
+    var s = c.starts.slice().sort(), gaps = [];
+    for (var i = 1; i < s.length; i++) { var g = dayNum(s[i]) - dayNum(s[i - 1]); if (g >= 15 && g <= 60) gaps.push(g); }
+    gaps = gaps.slice(-6);
+    return { len: gaps.length ? Math.round(gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length) : 28, n: gaps.length };
+  }
+  function phaseOf(d, L, P) {
+    var ov = L - 14;
+    if (d <= P) return 'period';
+    if (d > L) return 'late';
+    if (d < ov - 1) return 'follicular';
+    if (d <= ov + 1) return 'ovulation';
+    if (d <= L - 5) return 'luteal';
+    return 'pre';
+  }
+  // Which cycle day a date falls on, from the last period start on or before it.
+  function cycInfo(c, iso) {
+    var s = c.starts.filter(function (x) { return x <= iso; }).sort().pop();
+    if (!s) return null;
+    var d = dayNum(iso) - dayNum(s) + 1, L = cycLen(c).len;
+    if (d > 90) return null;
+    return { day: d, len: L, phase: phaseOf(d, L, c.days), next: L - d + 1 };
+  }
+  // Conditions can turn phase guesses off ('none') or mark them as rough guesses.
+  function phaseMode(c) {
+    var m = 'show';
+    (CY.conditions || []).forEach(function (k) {
+      if (c.cond.indexOf(k.id) < 0) return;
+      if (k.phase === 'none') m = 'none'; else if (k.phase === 'guess' && m === 'show') m = 'guess';
+    });
+    return m;
+  }
+  function rough(e) { return e && (e.e === 'low' || e.p === 'bad'); }
+  function phaseLabel(c, info) {
+    if (!info) return tr('Period & cycle');
+    var mode = phaseMode(c);
+    var day = tr('Cycle day {0}', info.day);
+    if (mode === 'none') return day;
+    return day + ' · ' + cl(CY.phases[info.phase].name) + (mode === 'guess' ? ' ' + tr('(guess)') : '');
+  }
+  function checkText(e) {
+    var bits = [];
+    if (e.e) bits.push(tr({ good: 'Good energy', ok: 'OK energy', low: 'Low energy' }[e.e]));
+    if (e.p && e.p !== 'none') bits.push(tr({ some: 'Some pain', bad: 'Bad pain' }[e.p]));
+    if (e.f && e.f !== 'none') bits.push(tr({ light: 'Light flow', med: 'Medium flow', heavy: 'Heavy flow' }[e.f]));
+    return bits.join(' · ');
+  }
+
+  // Small card on Home (only when turned on).
+  function cycleHome() {
+    var c = cyc(), info = cycInfo(c, today()), e = c.log[today()];
+    var sub = !c.starts.length ? tr('Log your period start')
+      : e ? tr('Today: {0}', checkText(e) || tr('checked in')) : tr('How do you feel today? Tap to check in.');
+    return el('button', { class: 'row cyc-home', on: { click: function () { cycleFrom = 'home'; location.hash = '#cycle'; } } }, [
+      el('span', { class: 'cyc-dot ' + (info ? info.phase : '') }),
+      el('div', { class: 'grow' }, [el('div', { text: phaseLabel(c, info) }), el('div', { class: 'sub', text: sub })]),
+      el('span', { class: 'chev', text: '›' })
+    ]);
+  }
+
+  // Easy day: about 20% lighter and one less set. For anyone, any day.
+  var easyUndo = {};
+  function easyBox(w, redraw) {
+    var weighted = w.exercises.some(function (e) { return e.sets.some(function (s) { return num(s.weight) > 0; }); });
+    if (w.easy) {
+      return el('div', { class: 'easy on' }, [
+        el('span', { class: 'grow', text: tr('Easy day: lighter weight, one less set.') }),
+        el('button', { text: tr('Undo'), on: { click: function () {
+          if (easyUndo[w.id]) w.exercises = JSON.parse(easyUndo[w.id]);
+          delete easyUndo[w.id]; delete w.easy; save(); redraw();
+        } } })
+      ]);
+    }
+    if (!weighted) return null;
+    var c = cycOn() ? cyc() : null, info = c && cycInfo(c, w.date), e = c && c.log[w.date];
+    var msg = rough(e) ? tr('Rough day? Make it lighter.')
+      : info && phaseMode(c) !== 'none' && (info.phase === 'period' || info.phase === 'pre') ? tr('{0}. Go easier if you need to.', cl(CY.phases[info.phase].name))
+      : tr('Low on energy?');
+    return el('div', { class: 'easy' }, [
+      el('span', { class: 'grow', text: msg }),
+      el('button', { text: tr('Easy day'), on: { click: function () {
+        easyUndo[w.id] = JSON.stringify(w.exercises);
+        var step = db.unit === 'kg' ? 2.5 : 5;
+        w.exercises.forEach(function (ex) {
+          if (ex.sets.length > 1) ex.sets.pop();
+          ex.sets.forEach(function (s) {
+            var n = num(s.weight);
+            if (n > 0) s.weight = String(Math.max(step, Math.round(n * 0.8 / step) * step));
+          });
+        });
+        w.easy = true; save(); redraw();
+      } } })
+    ]);
+  }
+
+  var SEXES = [['female', 'Female'], ['male', 'Male'], ['other', 'Other'], ['skip', 'Prefer not to say']];
+  function aboutText(a) {
+    var bits = [];
+    var sx = SEXES.filter(function (x) { return x[0] === a.sex; })[0];
+    if (sx && a.sex !== 'skip') bits.push(tr(sx[1]));
+    if (a.age) bits.push(tr('Age {0}', a.age));
+    return bits.join(' · ');
+  }
+  function renderAbout() {
+    titleEl.textContent = tr('About me');
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    var a = about();
+    function redraw() { var y = window.scrollY; renderAbout(); window.scrollTo(0, y); }
+    var age = el('input', { type: 'number', inputmode: 'numeric', min: '10', max: '100', class: 'p-in', value: a.age || '', placeholder: '25', 'aria-label': tr('Age'),
+      on: { change: function (e) { var x = about(), v = Math.round(+e.target.value); if (v >= 10 && v <= 100) x.age = v; else delete x.age; aboutSave(x); redraw(); } } });
+    var sec = el('div', { class: 'section' }, [
+      el('p', { class: 'sub', text: tr('Optional. Helps LiftLog show the right options and tips for you.') }),
+      el('label', { class: 'p-row' }, [el('span', { text: tr('Age') }), age]),
+      el('div', { class: 'gl', text: tr('Gender') }),
+      el('div', { class: 'chips' }, SEXES.map(function (x) {
+        var on = a.sex === x[0];
+        return el('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', text: tr(x[1]), on: { click: function () {
+          var y = about(); if (on) delete y.sex; else y.sex = x[0]; aboutSave(y); redraw();
+        } } });
+      }))
+    ]);
+    app.appendChild(sec);
+    if (cycAllowed()) {
+      var c = cyc();
+      app.appendChild(el('div', { class: 'section' }, [
+        el('h3', { class: 'deco', text: tr('Period tracking') }),
+        el('p', { class: 'sub', text: tr('See your period days on the calendar (red drop), how you may feel in each part of your cycle, and gentle tips for rough days.') }),
+        el('div', { class: 'seg' }, [[true, 'On'], [false, 'Off']].map(function (o) {
+          var on = !!c.on === o[0];
+          return el('button', { class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', text: tr(o[1]), on: { click: function () {
+            if (on) return;
+            if (o[0]) { var x = cyc(); x.on = true; cycSave(x); redraw(); }
+            else { cycleFrom = 'about'; location.hash = '#cycle'; } // turning off erases, so confirm there
+          } } });
+        })),
+        c.on ? el('button', { class: 'ghost wide', text: tr('Open Period & cycle ›'), on: { click: function () { cycleFrom = 'about'; location.hash = '#cycle'; } } }) : null
+      ]));
+    }
+    app.appendChild(el('p', { class: 'cyc-private', text: tr('Saved on this phone only. Never sent to cloud saving and never put in backup files.') }));
+  }
+
+  var cycleFrom = 'settings', cycOffAsk = false;
+  function renderCycle() {
+    titleEl.textContent = tr('Period & cycle');
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    var c = cyc();
+    function redraw() { var y = window.scrollY; renderCycle(); window.scrollTo(0, y); }
+    function put(fn) { var x = cyc(); fn(x); cycSave(x); redraw(); }
+    var privacy = el('p', { class: 'cyc-private', text: tr('Private: saved on this phone only. Never sent to cloud saving and never put in backup files.') });
+
+    if (!c.on) {
+      app.appendChild(el('div', { class: 'section cyc-intro' }, [
+        el('h3', { class: 'deco', text: tr('Train with your body, not against it') }),
+        el('p', { text: tr('Optional. Log your period and how you feel. LiftLog shows where you are in your cycle, why you might feel tired or crampy, and gentle ideas for rough days. Nothing is ever forced.') }),
+        privacy,
+        el('button', { class: 'cyc-btn wide', text: tr('Turn on'), on: { click: function () { put(function (x) { x.on = true; }); } } })
+      ]));
+      app.appendChild(learnBox(c));
+      return;
+    }
+
+    var t = today(), info = cycInfo(c, t), mode = phaseMode(c);
+    // 1. Today
+    var card = el('div', { class: 'section cyc-card' });
+    if (!info) {
+      card.appendChild(el('h3', { class: 'deco', text: tr('Today') }));
+      card.appendChild(el('p', { class: 'sub', text: tr('Log when your last period started to see your cycle day.') }));
+    } else {
+      card.appendChild(el('div', { class: 'cyc-day' }, [
+        el('span', { class: 'cyc-dot ' + info.phase }),
+        el('span', { text: tr('Day {0}', info.day) }),
+        el('span', { class: 'sub', text: ' ' + tr('of about {0}', info.len) })
+      ]));
+      if (mode !== 'none') {
+        var P = CY.phases[info.phase];
+        card.appendChild(el('h3', { class: 'deco', text: cl(P.name) + (mode === 'guess' ? ' ' + tr('(guess)') : '') }));
+        if (mode === 'guess') card.appendChild(el('p', { class: 'hint left', text: tr('Your cycles may vary, so this may not match your body.') }));
+        card.appendChild(el('div', { class: 'gl', text: tr('How you may feel') }));
+        card.appendChild(el('p', { text: cl(P.feel) }));
+        card.appendChild(el('div', { class: 'gl', text: tr('Why') }));
+        card.appendChild(el('p', { text: cl(P.why) }));
+        card.appendChild(el('div', { class: 'gl', text: tr('Ideas') }));
+        card.appendChild(el('ul', { class: 'cyc-tips' }, (P.tips[lang] || P.tips.en).map(function (x) { return el('li', { text: x }); })));
+      }
+      if (info.next > 0 && mode !== 'none') card.appendChild(el('p', { class: 'sub', text: info.next === 1 ? tr('Next period: about tomorrow') : tr('Next period: in about {0} days', info.next) }));
+    }
+    app.appendChild(card);
+
+    // 2. Check-in
+    var e = c.log[t] || {};
+    function seg(key, opts) {
+      return el('div', { class: 'seg' }, opts.map(function (o) {
+        var on = e[key] === o[0];
+        return el('button', { class: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', text: tr(o[1]), on: { click: function () {
+          put(function (x) {
+            var d = x.log[t] = x.log[t] || {};
+            if (d[key] === o[0]) delete d[key]; else d[key] = o[0];
+            if (!Object.keys(d).length) delete x.log[t];
+          });
+        } } });
+      }));
+    }
+    var chk = el('div', { class: 'section' }, [
+      el('h3', { class: 'deco', text: tr('How do you feel today?') }),
+      el('div', { class: 'gl', text: tr('Energy') }), seg('e', [['good', 'Good'], ['ok', 'OK'], ['low', 'Low']]),
+      el('div', { class: 'gl', text: tr('Pain or cramps') }), seg('p', [['none', 'None'], ['some', 'Some'], ['bad', 'Bad']]),
+      el('div', { class: 'gl', text: tr('Flow') }), seg('f', [['none', 'None'], ['light', 'Light'], ['med', 'Medium'], ['heavy', 'Heavy']])
+    ]);
+    var recent = c.starts.some(function (s) { return s <= t && dayNum(t) - dayNum(s) < 10; });
+    if (e.f && e.f !== 'none' && !recent) {
+      chk.appendChild(el('button', { class: 'ghost wide', text: tr('Mark today as a period start'), on: { click: function () {
+        put(function (x) { if (x.starts.indexOf(t) < 0) x.starts.push(t); });
+      } } }));
+    }
+    if (rough(e)) chk.appendChild(el('p', { class: 'hint left', text: tr('Rough day. An easy day or rest is a good choice. On a workout, tap “Easy day”.') }));
+    app.appendChild(chk);
+
+    // 3. Period starts
+    var dateIn = el('input', { type: 'date', value: t, max: t, 'aria-label': tr('Date') });
+    var starts = c.starts.slice().sort().reverse();
+    var lenInfo = cycLen(c);
+    var per = el('div', { class: 'section' }, [
+      el('h3', { class: 'deco', text: tr('Period starts') }),
+      el('div', { class: 'cyc-add' }, [dateIn, el('button', { class: 'cyc-btn', text: tr('Period started'), on: { click: function () {
+        var v = dateIn.value; if (!v) return;
+        put(function (x) { if (x.starts.indexOf(v) < 0) x.starts.push(v); });
+      } } })]),
+      starts.length ? el('div', { class: 'list' }, starts.slice(0, showAll.cyc ? starts.length : 4).map(function (s) {
+        return el('div', { class: 'row static' }, [
+          el('span', { class: 'grow', text: niceDate(s) }),
+          el('button', { class: 'x del', 'aria-label': tr('Delete'), text: '×', on: { click: function () {
+            put(function (x) { x.starts = x.starts.filter(function (y) { return y !== s; }); });
+          } } })
+        ]);
+      })) : null,
+      starts.length > 4 ? moreBtn('cyc', starts.length, redraw) : null,
+      el('p', { class: 'sub', text: lenInfo.n ? tr('Your cycle: about {0} days (from your log).', lenInfo.len) : tr('Your cycle: using 28 days until you log 2 periods.') }),
+      el('label', { class: 'p-row' }, [el('span', { text: tr('Period usually lasts') }),
+        el('input', { type: 'number', inputmode: 'numeric', min: '1', max: '10', class: 'p-in', value: c.days, on: { change: function (ev) {
+          var v = Math.round(+ev.target.value); if (v >= 1 && v <= 10) put(function (x) { x.days = v; });
+        } } }), el('span', { class: 'sub', text: tr('days') })])
+    ]);
+    app.appendChild(per);
+
+    // 4. Your patterns: from your own check-ins, not assumed rules.
+    app.appendChild(patternsBox(c, mode));
+
+    // 5. Conditions
+    var conds = el('div', { class: 'section' }, [
+      el('h3', { class: 'deco', text: tr('Anything that affects your cycle?') }),
+      el('p', { class: 'sub', text: tr('Optional. Only changes the wording and tips.') }),
+      el('div', { class: 'chips' }, CY.conditions.filter(function (k) { return !k.minAge || (+about().age || 0) >= k.minAge || c.cond.indexOf(k.id) >= 0; }).map(function (k) {
+        var on = c.cond.indexOf(k.id) >= 0;
+        return el('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', text: cl(k.name), on: { click: function () {
+          put(function (x) { x.cond = on ? x.cond.filter(function (y) { return y !== k.id; }) : x.cond.concat(k.id); });
+        } } });
+      }))
+    ]);
+    CY.conditions.forEach(function (k) {
+      if (c.cond.indexOf(k.id) < 0) return;
+      conds.appendChild(el('div', { class: 'gl', text: cl(k.name) }));
+      conds.appendChild(el('ul', { class: 'cyc-tips' }, (k.note[lang] || k.note.en).map(function (x) { return el('li', { text: x }); })));
+    });
+    app.appendChild(conds);
+
+    app.appendChild(learnBox(c));
+
+    // Turn off: erases everything (two taps).
+    app.appendChild(el('div', { class: 'section' }, [
+      privacy,
+      el('button', { class: 'danger' + (cycOffAsk ? ' ask' : ''), text: cycOffAsk ? tr('Tap again to erase all cycle data') : tr('Turn off and erase'), on: { click: function () {
+        if (!cycOffAsk) { cycOffAsk = true; redraw(); setTimeout(function () { if (cycOffAsk) { cycOffAsk = false; if (location.hash === '#cycle') redraw(); } }, 4000); return; }
+        cycOffAsk = false; localStorage.removeItem(CKEY); redraw();
+      } } })
+    ]));
+  }
+
+  function patternsBox(c, mode) {
+    var box = el('div', { class: 'section' }, [el('h3', { class: 'deco', text: tr('Your patterns') })]);
+    var days = Object.keys(c.log).filter(function (d) { return cycInfo(c, d); });
+    if (days.length < 5) {
+      box.appendChild(el('p', { class: 'sub', text: tr('Check in on 5 or more days and your own patterns show up here: which cycle days feel rough for you.') }));
+      return box;
+    }
+    // Rough days by phase (or by week when phases are off).
+    var groups = mode === 'none'
+      ? [['w1', tr('Days 1–7')], ['w2', tr('Days 8–14')], ['w3', tr('Days 15–21')], ['w4', tr('Day 22+')]]
+      : ['period', 'follicular', 'ovulation', 'luteal', 'pre', 'late'].map(function (p) { return [p, cl(CY.phases[p].name)]; });
+    var tot = {}, bad = {}, byDay = {};
+    days.forEach(function (d) {
+      var i = cycInfo(c, d), g = mode === 'none' ? 'w' + Math.min(4, Math.ceil(i.day / 7)) : i.phase;
+      tot[g] = (tot[g] || 0) + 1;
+      if (rough(c.log[d])) { bad[g] = (bad[g] || 0) + 1; byDay[i.day] = (byDay[i.day] || 0) + 1; }
+    });
+    box.appendChild(el('div', { class: 'gl', text: tr('Rough days (low energy or bad pain)') }));
+    box.appendChild(el('div', { class: 'bars' }, groups.filter(function (g) { return tot[g[0]]; }).map(function (g) {
+      var b = bad[g[0]] || 0, n = tot[g[0]];
+      return el('div', { class: 'bar-row' }, [
+        el('span', { class: 'bar-l', text: g[1] }),
+        el('span', { class: 'bar' }, [el('i', { style: 'width:' + Math.round(b / n * 100) + '%' })]),
+        el('span', { class: 'bar-n', text: tr('{0} of {1}', b, n) })
+      ]);
+    })));
+    // Your roughest stretch: the 3 cycle days with the most rough check-ins.
+    var best = 0, at = 0;
+    for (var d = 1; d <= 60; d++) {
+      var s = (byDay[d] || 0) + (byDay[d + 1] || 0) + (byDay[d + 2] || 0);
+      if (s > best) { best = s; at = d; }
+    }
+    if (best >= 3) box.appendChild(el('p', { text: tr('Your roughest days are usually cycle days {0}–{1}. Plan easier sessions then if it helps.', at, at + 2) }));
+    return box;
+  }
+
+  function learnBox(c) {
+    var box = el('div', { class: 'section learn' }, [
+      el('h3', { class: 'deco', text: tr('What research says') }),
+      el('p', { class: 'cyc-limited', text: cl(CY.limited) }),
+      el('ul', { class: 'cyc-tips' }, (CY.research[lang] || CY.research.en).map(function (x) { return el('li', { text: x }); })),
+      el('div', { class: 'gl', text: tr('Myths vs facts') }),
+      el('div', { class: 'myths' }, CY.myths.map(function (m) {
+        return el('div', { class: 'myth' }, [
+          el('div', {}, [el('b', { class: 'myth-tag', text: tr('Myth') }), ' ' + cl(m.m)]),
+          el('div', { class: 'sub' }, [el('b', { class: 'fact-tag', text: tr('Fact') }), ' ' + cl(m.f)])
+        ]);
+      })),
+      el('div', { class: 'gl', text: tr('When to see a doctor') }),
+      el('ul', { class: 'cyc-tips' }, (CY.doctor[lang] || CY.doctor.en).map(function (x) { return el('li', { text: x }); })),
+      el('div', { class: 'gl', text: tr('Sources') }),
+      el('ol', { class: 'cyc-src' }, CY.sources.map(function (s) {
+        return el('li', {}, [el('a', { href: s[1], target: '_blank', rel: 'noopener', text: s[0] })]);
+      })),
+      el('p', { class: 'hint', text: tr('General information, not medical advice. If something feels wrong, talk to a doctor.') })
+    ]);
+    return box;
+  }
+
   // ---------- cloud saving (optional) ----------
   // Uses Supabase (free). Each person's data is one row that only they can
   // read or write (row-level security). The key in config.js is public on purpose.
@@ -2218,6 +2606,8 @@
     else if (h === '#language') renderLanguage();
     else if (h === '#import') renderImport();
     else if (h === '#settings') renderSettings();
+    else if (h === '#cycle') renderCycle();
+    else if (h === '#about') renderAbout();
     else if (h === '#delete-all' && db.workouts.length) renderDeleteAll();
     else renderHome();
     window.scrollTo(0, 0);
