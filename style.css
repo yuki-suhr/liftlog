@@ -688,3 +688,30 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .cal-legend .moonmk { position: static; display: inline-block; }
 .moon-now { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; }
 .moon-ic { flex: none; }
+.wheel-moon { font-size: 11px; fill: var(--muted); }
+.wheel-day { font-size: 28px; }
+[data-style=coquette] .moonmk.full { background: #fff8dc; border: 1.5px solid #d9a441; box-shadow: none; }
+[data-style=coquette] .moonmk.new { background: #4a2335; border-color: #4a2335; }
+[data-style=coquette] .wheel-me { filter: none; }
+
+/* Moon ring hero + hormone strip */
+.ring-box { position: relative; border-top: 0; padding-top: 4px; }
+.ring { width: 100%; max-width: 360px; display: block; margin: 0 auto; }
+.ring-glow { filter: blur(3px); }
+.ring-center { position: absolute; left: 0; right: 0; top: 22%; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.ring-label { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--text); }
+.ring-big { font-size: 46px; font-weight: 700; line-height: 1.05; color: var(--text); }
+.ring-btn { margin-top: 6px; background: var(--soft); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 10px 22px; font-size: 16px; font-weight: 600; }
+.ring-moon { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.strip-box { padding-top: 4px; }
+.strip { overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.strip-svg { display: block; }
+.strip-wd { font-size: 10px; fill: var(--muted); letter-spacing: .06em; }
+.strip-dn { font-size: 13px; fill: var(--muted); }
+.strip-wd.me, .strip-dn.me { fill: var(--text); font-weight: 700; }
+.strip-ph { font-size: 11px; font-weight: 700; letter-spacing: .12em; fill: #fff; }
+.horm-more { margin: 8px 0; }
+.horm-more summary { color: var(--blue); font-size: 14px; cursor: pointer; }
+.cd-head { text-align: center; font-size: 14px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin: 4px 0 8px; }
+.cd-lead { text-align: center; font-size: 20px; line-height: 1.45; margin: 0 0 16px !important; }

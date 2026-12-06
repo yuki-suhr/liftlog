@@ -1966,24 +1966,26 @@
     }
 
     var t = today(), info = cycInfo(c, t), mode = phaseMode(c);
-    // 0. Calendar at the top
-    app.appendChild(el('div', { class: 'section cyc-cal' }, [calendarBox({ cycle: true, redraw: redraw })]));
-    app.appendChild(moonBox(c));
+    // 0. Moon ring + hormone strip at the top
+    if (info) {
+      app.appendChild(cycleHero(c, info, mode));
+      app.appendChild(hormoneStrip(c, info, mode, redraw));
+    }
 
     // 1. Today
     var card = el('div', { class: 'section cyc-card' });
     if (!info) {
       card.appendChild(el('h3', { class: 'deco', text: tr('Today') }));
       card.appendChild(el('p', { class: 'sub', text: tr('Log when your last period started to see your cycle day.') }));
+      card.appendChild(el('button', { class: 'cyc-btn wide', text: tr('Log period'), on: { click: function () { var e0 = document.getElementById('periods-sec'); if (e0) e0.scrollIntoView({ behavior: 'smooth' }); } } }));
     } else {
-      card.appendChild(cycleWheel(c, info, mode));
+      card.appendChild(el('div', { class: 'cd-head', text: tr('Cycle day {0}', info.day) }));
       if (mode !== 'none') {
         var P = CY.phases[info.phase];
+        card.appendChild(el('p', { class: 'cd-lead', text: cl(P.feel) }));
         card.appendChild(el('h3', { class: 'deco', text: cl(P.name) + (mode === 'guess' ? ' ' + tr('(guess)') : '') }));
         card.appendChild(el('div', { class: 'sci', text: cl(P.sci) }));
         if (mode === 'guess') card.appendChild(el('p', { class: 'hint left', text: tr('Your cycles may vary, so this may not match your body.') }));
-        card.appendChild(el('div', { class: 'gl', text: tr('How you may feel') }));
-        card.appendChild(el('p', { text: cl(P.feel) }));
         card.appendChild(el('div', { class: 'gl', text: tr('Why') }));
         card.appendChild(el('p', { text: cl(P.why) }));
         card.appendChild(el('div', { class: 'gl', text: tr('Ideas') }));
@@ -1991,9 +1993,10 @@
       }
     }
     app.appendChild(card);
-    if (info) app.appendChild(hormoneBox(c, info, mode));
+    app.appendChild(el('div', { class: 'section cyc-cal' }, [calendarBox({ cycle: true, redraw: redraw })]));
     var pr = predictBox(c, mode);
     if (pr) app.appendChild(pr);
+    app.appendChild(moonBox(c));
 
     // 2. Check-in
     var e = c.log[t] || {};
@@ -2021,7 +2024,7 @@
         if (v && v >= st && dayNum(v) - dayNum(st) < 15) x.ends[st] = v; else delete x.ends[st];
       });
     }
-    var per = el('div', { class: 'section' }, [
+    var per = el('div', { class: 'section', id: 'periods-sec' }, [
       el('h3', { class: 'deco', text: tr('Your periods') }),
       el('div', { class: 'cyc-avg' }, [
         el('div', {}, [el('div', { class: 'gl', text: tr('Average period') }),
@@ -2238,6 +2241,113 @@
     return box;
   }
 
+  // ---- moon ring: one moon-shaped dot per cycle day ----
+  // Each dot's shape follows the cycle like a moon's phases (day 1 = full),
+  // its color is the phase, and today is bigger and glowing.
+  function moonShape(x, y, r, f, color) { // f = 0..1 through a "lunar" cycle, 0 = new
+    var k = Math.cos(f * 2 * Math.PI), wax = f < 0.5;
+    var d = 'M' + x + ' ' + (y - r) + ' A' + r + ' ' + r + ' 0 0 ' + (wax ? 1 : 0) + ' ' + x + ' ' + (y + r) +
+      ' A' + Math.abs(k * r) + ' ' + r + ' 0 0 ' + ((k > 0) === wax ? 0 : 1) + ' ' + x + ' ' + (y - r);
+    return [sv('circle', { cx: x, cy: y, r: r, fill: 'none', stroke: color, 'stroke-width': 1, opacity: 0.35 }), sv('path', { d: d, fill: color })];
+  }
+  function phaseAt(c, day, L) {
+    var P = Math.min(perLen(c).len, L - 1);
+    return phaseOf(day, L, P);
+  }
+  function cycleHero(c, info, mode) {
+    var L = info.len, W = 320, cx = 160, cy = 150, R = 128, kids = [];
+    var start = 115, span = 310;
+    for (var d = 1; d <= L; d++) {
+      var a = (start + (d - 1) / Math.max(1, L - 1) * span) * Math.PI / 180;
+      var x = cx + R * Math.cos(a), y = cy + R * Math.sin(a), me = d === Math.min(info.day, L);
+      var ph = phaseAt(c, d, L), col = mode === 'none' ? 'var(--purple)' : PH_COLOR[ph];
+      var f = ((d - 1) / L + 0.5) % 1;
+      if (me) kids.push(sv('circle', { cx: x, cy: y, r: 15, fill: col, opacity: 0.25, class: 'ring-glow' }));
+      kids = kids.concat(moonShape(x, y, me ? 10 : 6.5, f, col));
+      if (me) kids.push(sv('circle', { cx: x, cy: y, r: 14, fill: 'none', stroke: 'var(--text)', 'stroke-width': 2 }));
+    }
+    var svg = sv('svg', { viewBox: '0 0 ' + W + ' 290', class: 'ring', 'aria-hidden': 'true' }, kids);
+    var p = predict(c), tN = dayNum(today()), big, label;
+    if (info.phase === 'period' && info.day <= perLen(c).len) { label = tr('Period'); big = tr('Day {0}', info.day); }
+    else if (p && p.late) { label = tr('Period'); big = tr('Running late'); }
+    else if (p) { var n = p.next - tN; label = tr('Period in'); big = n <= 0 ? tr('Any day') : n === 1 ? tr('1 day') : tr('{0} days', n); }
+    var center = el('div', { class: 'ring-center' }, [
+      el('div', { class: 'ring-label', text: label || '' }),
+      el('div', { class: 'ring-big', text: big || '' }),
+      el('button', { class: 'ring-btn', text: tr('Log period'), on: { click: function () { var e0 = document.getElementById('periods-sec'); if (e0) e0.scrollIntoView({ behavior: 'smooth' }); } } }),
+      el('div', { class: 'ring-moon' }, [moonIcon(today(), 16), ' ' + tr('Tonight: {0}', moonName(today()))])
+    ]);
+    return el('div', { class: 'section ring-box' }, [svg, center]);
+  }
+
+  // ---- swipeable day strip with layered hormone waves ----
+  function hormoneStrip(c, info, mode, redraw) {
+    var box = el('div', { class: 'section strip-box' });
+    if (mode === 'none') {
+      box.appendChild(el('p', { class: 'sub', text: tr('Hormonal birth control changes these levels, so a typical chart wouldn’t match you.') }));
+      return box;
+    }
+    var tN = dayNum(today()), L = info.len, last = tN - info.day + 1;
+    function cday(n) { // cycle day for any date: logged past, or projected forward
+      if (n <= tN) { var i = cycInfo(c, isoN(n)); if (i) return Math.min(i.day, 45); }
+      var k = ((n - last) % L + L) % L; return k + 1;
+    }
+    var before = 14, after = 14, CW = 46, n0 = tN - before, N = before + after + 1, W = N * CW, H = 210;
+    var top = 46, base = 160, kids = [];
+    function x(i) { return i * CW + CW / 2; }
+    // Day labels + grid
+    for (var i = 0; i < N; i++) {
+      var n = n0 + i, dt = new Date(n * 864e5 + 12 * 36e5), me = n === tN;
+      kids.push(sv('line', { x1: x(i), y1: top, x2: x(i), y2: base, stroke: 'var(--line)', 'stroke-width': 1, opacity: 0.7 }));
+      kids.push(sv('text', { x: x(i), y: 14, 'text-anchor': 'middle', class: 'strip-wd' + (me ? ' me' : '') }, [dt.toLocaleDateString(locale(), { weekday: 'short' }).toUpperCase()]));
+      kids.push(sv('text', { x: x(i), y: 32, 'text-anchor': 'middle', class: 'strip-dn' + (me ? ' me' : '') }, [String(dt.getDate())]));
+    }
+    // Waves (filled, layered)
+    function val(id, n) { var d = cday(n), Lc = Math.max(L, d); return hval(HKEYS[id], modelDay(Math.min(d, Lc), Lc)); }
+    ['p4', 'e2', 't', 'lh', 'fsh'].forEach(function (id) {
+      if (hOff[id]) return;
+      var h = CY.hormones.filter(function (q) { return q.id === id; })[0], d = '', pts = [];
+      for (var s = 0; s <= (N - 1) * 4; s++) {
+        var fi = s / 4, nA = n0 + Math.floor(fi), fr = fi - Math.floor(fi);
+        var dA = cday(nA), dB = cday(nA + 1), v;
+        if (dB === dA + 1) { var Lc = Math.max(L, dB); v = hval(HKEYS[id], modelDay(dA + fr, Lc)); } // smooth inside a cycle
+        else v = val(id, nA) * (1 - fr) + val(id, nA + 1) * fr;
+        pts.push([x(fi), base - v * (base - top - 6)]);
+      }
+      d = 'M' + pts[0][0] + ' ' + base + pts.map(function (q) { return 'L' + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('') + 'L' + pts[pts.length - 1][0] + ' ' + base + 'Z';
+      kids.push(sv('path', { d: d, fill: h.color, opacity: 0.22 }));
+      kids.push(sv('path', { d: 'M' + pts.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('L'), fill: 'none', stroke: h.color, 'stroke-width': 1.8 }));
+    });
+    // Today line
+    kids.push(sv('line', { x1: x(before), y1: top - 4, x2: x(before), y2: base + 4, stroke: 'var(--text)', 'stroke-width': 1.5 }));
+    // Phase bar: runs of the same phase
+    var runs = [], P = perLen(c).len;
+    for (i = 0; i < N; i++) {
+      var dd = cday(n0 + i), ph = phaseOf(dd, Math.max(L, dd), P);
+      if (ph === 'pre') ph = 'luteal';
+      if (runs.length && runs[runs.length - 1].ph === ph) runs[runs.length - 1].to = i; else runs.push({ ph: ph, from: i, to: i });
+    }
+    var BAR = { period: 'Menstrual', follicular: 'Follicular', ovulation: 'Ovulation', luteal: 'Luteal', late: 'Late' };
+    runs.forEach(function (r) {
+      var x0 = r.from * CW + 2, w = (r.to - r.from + 1) * CW - 4;
+      kids.push(sv('rect', { x: x0, y: base + 14, width: w, height: 26, rx: 13, fill: PH_COLOR[r.ph], opacity: 0.85 }));
+      if (w > 70) kids.push(sv('text', { x: x0 + w / 2, y: base + 31, 'text-anchor': 'middle', class: 'strip-ph' }, [tr(BAR[r.ph]).toUpperCase()]));
+    });
+    var svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'strip-svg', role: 'img', 'aria-label': tr('Typical hormone levels across your cycle') }, kids);
+    var scroller = el('div', { class: 'strip' }, [svg]);
+    setTimeout(function () { scroller.scrollLeft = x(before) - scroller.clientWidth / 2; }, 0);
+    box.appendChild(scroller);
+    box.appendChild(el('div', { class: 'horm-lg' }, CY.hormones.map(function (h) {
+      return el('button', { class: 'lg' + (hOff[h.id] ? ' off' : ''), 'aria-pressed': hOff[h.id] ? 'false' : 'true', on: { click: function () { hOff[h.id] = !hOff[h.id]; redraw(); } } },
+        [el('i', { style: 'background:' + h.color }), cl(h.name)]);
+    })));
+    var more = el('details', { class: 'horm-more' }, [el('summary', { text: tr('What these hormones do') }),
+      el('ul', { class: 'cyc-tips horm-what' }, CY.hormones.map(function (h) { return el('li', {}, [el('b', { style: 'color:' + h.color, text: cl(h.name) }), ' ' + cl(h.what)]); }))]);
+    box.appendChild(more);
+    box.appendChild(el('p', { class: 'cyc-warn', text: tr('Typical patterns from research, not measured from your body. Real levels differ from person to person and cycle to cycle.') }));
+    return box;
+  }
+
   // ---- cycle wheel (moon-phase style ring) ----
   var SVGNS = 'http://www.w3.org/2000/svg';
   function sv(tag, attrs, kids) {
@@ -2262,11 +2372,15 @@
     // Day ticks
     for (var d = 1; d <= L; d++) { var i0 = pt(d + 0.5, r - 13), i1 = pt(d + 0.5, r - 9); segs.push(sv('line', { x1: i0[0], y1: i0[1], x2: i1[0], y2: i1[1], stroke: 'var(--muted)', 'stroke-width': 1, opacity: 0.4 })); }
     var day = Math.min(info.day, L), m = pt(day + 0.5, r);
-    segs.push(sv('circle', { cx: m[0], cy: m[1], r: 13, fill: 'var(--bg)', stroke: '#fff', 'stroke-width': 3, class: 'wheel-me' }));
-    segs.push(sv('circle', { cx: m[0], cy: m[1], r: 6, fill: '#fff' }));
-    segs.push(sv('text', { x: cx, y: cy - 8, 'text-anchor': 'middle', class: 'wheel-day' }, [tr('Day {0}', info.day)]));
-    segs.push(sv('text', { x: cx, y: cy + 16, 'text-anchor': 'middle', class: 'wheel-of' }, [tr('of about {0}', L)]));
-    if (mode !== 'none') segs.push(sv('text', { x: cx, y: cy + 36, 'text-anchor': 'middle', class: 'wheel-ph', fill: PH_COLOR[info.phase] }, [cl(CY.phases[info.phase].sci)]));
+    segs.push(sv('circle', { cx: m[0], cy: m[1], r: 13, fill: 'var(--bg)', stroke: 'var(--text)', 'stroke-width': 3, class: 'wheel-me' }));
+    segs.push(sv('circle', { cx: m[0], cy: m[1], r: 6, fill: 'var(--text)' }));
+    // Tonight's real moon, at the top of the circle.
+    var mi = moonIcon(today(), 24); mi.setAttribute('x', cx - 12); mi.setAttribute('y', cy - 62);
+    segs.push(mi);
+    segs.push(sv('text', { x: cx, y: cy - 26, 'text-anchor': 'middle', class: 'wheel-moon' }, [moonName(today())]));
+    segs.push(sv('text', { x: cx, y: cy + 6, 'text-anchor': 'middle', class: 'wheel-day' }, [tr('Day {0}', info.day)]));
+    segs.push(sv('text', { x: cx, y: cy + 26, 'text-anchor': 'middle', class: 'wheel-of' }, [tr('of about {0}', L)]));
+    if (mode !== 'none') segs.push(sv('text', { x: cx, y: cy + 46, 'text-anchor': 'middle', class: 'wheel-ph', fill: PH_COLOR[info.phase] }, [cl(CY.phases[info.phase].sci)]));
     var svg = sv('svg', { viewBox: '0 0 220 220', class: 'wheel', role: 'img', 'aria-label': tr('Cycle day {0}', info.day) }, segs);
     var legend = mode === 'none' ? null : el('div', { class: 'wheel-lg' }, ['period', 'follicular', 'ovulation', 'luteal', 'pre'].map(function (k) {
       return el('span', { class: 'lg' + (k === info.phase ? ' on' : '') }, [el('i', { style: 'background:' + PH_COLOR[k] }), cl(CY.phases[k].sci)]);
@@ -2281,6 +2395,7 @@
     e2: [[1, .2], [5, .22], [9, .4], [12, .8], [13, 1], [14, .75], [15, .4], [17, .45], [21, .65], [24, .55], [28, .2]],
     p4: [[1, .05], [13, .06], [15, .15], [18, .6], [21, 1], [24, .7], [27, .15], [28, .07]],
     lh: [[1, .12], [11, .15], [12.5, .35], [13.5, 1], [14.5, .35], [16, .13], [28, .12]],
+    t: [[1, .3], [8, .4], [12, .6], [13.5, .7], [15, .5], [20, .4], [28, .3]],
     fsh: [[1, .4], [4, .45], [8, .3], [12, .28], [13.5, .6], [14.5, .3], [17, .2], [25, .2], [28, .38]],
     energy: [[1, .35], [3, .4], [7, .65], [12, .85], [14, .85], [18, .7], [22, .6], [25, .45], [28, .38]]
   };
