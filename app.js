@@ -1992,6 +1992,7 @@
     var t = today(), info = cycInfo(c, t), mode = phaseMode(c);
     // 0. Moon ring + hormone strip at the top
     var calNode = calendarBox({ cycle: true, redraw: redraw, noSwipe: true });
+    if (mode !== 'none' && predict(c)) calNode = el('div', {}, [calNode, el('p', { class: 'cyc-warn small', text: tr('Estimates only. Cycles and ovulation vary a lot, so don’t use this for birth control or to plan a pregnancy.') })]);
     app.appendChild(info ? carousel([cycleHero(c, info, mode), calNode], [tr('Cycle'), tr('Calendar')]) : el('div', { class: 'section cyc-cal' }, [calNode]));
     if (info) app.appendChild(hormoneStrip(c, info, mode, redraw));
 
@@ -2016,8 +2017,6 @@
       }
     }
     app.appendChild(card);
-    var pr = predictBox(c, mode);
-    if (pr) app.appendChild(pr);
     app.appendChild(moonBox(c));
 
     // 2. Check-in
@@ -2128,31 +2127,6 @@
     var x = new Date(n * 864e5 + 12 * 36e5);
     return x.toLocaleDateString(locale(), wd ? { weekday: 'short', month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric' });
   }
-  function predictBox(c, mode) {
-    var p = predict(c), tN = dayNum(today());
-    if (!p) return null;
-    var box = el('div', { class: 'section predict' }, [el('h3', { class: 'deco', text: tr('Predictions') })]);
-    function line(label, value, sub) {
-      box.appendChild(el('div', { class: 'pred-row' }, [
-        el('div', { class: 'gl', text: label }), el('div', { class: 'pred-v', text: value }), sub ? el('div', { class: 'sub', text: sub }) : null]));
-    }
-    var until = p.next - tN;
-    if (p.late) line(tr('Next period'), tr('Running late'), tr('Expected around {0}. Cycles shift sometimes: stress, sleep, illness or eating too little can do it.', dayText(p.next)));
-    else if (p.irr) line(tr('Next period'), tr('{0} to {1}', dayText(p.lo), dayText(p.hi)), tr('Your cycles vary ({0}–{1} days), so this is a range.', cycLen(c).min, cycLen(c).max));
-    else line(tr('Next period'), dayText(p.next, true), until <= 0 ? tr('Any day now') : until === 1 ? tr('About tomorrow') : tr('In about {0} days', until));
-    if (mode !== 'none' && !p.late) {
-      // Show the window that is coming up (or happening now).
-      var fLo = p.fLo, fHi = p.fHi, ov = p.ov, moved = fHi < tN;
-      if (moved) { fLo = p.next - 19 + p.len; fHi = fLo + 6; ov = fLo + 5; }
-      if (moved && p.irr) line(tr('Possible fertile window'), tr('After your next period'), tr('Your cycles vary, so the next guess shows once your period starts.'));
-      else line(tr('Possible fertile window'), tr('{0} to {1}', dayText(fLo), dayText(fHi)),
-        p.irr ? tr('Wide because your cycles vary.') : tr('Possible ovulation around {0}', dayText(ov)));
-    }
-    box.appendChild(el('p', { class: 'sub', text: p.n ? tr('Based on your last {0} cycles (about {1} days).', p.n, p.len) : tr('Based on a typical 28-day cycle until you log 2 periods.') }));
-    if (mode !== 'none') box.appendChild(el('p', { class: 'cyc-warn', text: tr('Estimates only. Cycles and ovulation vary a lot, so don’t use this for birth control or to plan a pregnancy.') }));
-    return box;
-  }
-
   // Import period dates from another app: paste text or read a screenshot.
   var pimp = { text: '', list: null, msg: '', busy: false, setLen: true };
   var OCR_LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
@@ -2255,11 +2229,12 @@
       var nf = 0, nn = 0;
       st.forEach(function (x) { if (moonDist(x, SYN / 2) <= 3) nf++; if (moonDist(x, 0) <= 3) nn++; });
       box.appendChild(el('p', { text: tr('Of your {0} periods, {1} started within 3 days of a full moon and {2} within 3 days of a new moon.', st.length, nf, nn) }));
-      box.appendChild(el('p', { class: 'sub', text: tr('By chance alone, about 1 in 4 would land near each one.') }));
     } else box.appendChild(el('p', { class: 'sub', text: tr('Log 2 or more periods to see if yours start near a full or new moon.') }));
-    box.appendChild(el('div', { class: 'gl', text: tr('Do most periods start near a full or new moon?') }));
-    box.appendChild(el('ul', { class: 'cyc-tips' }, CY.moon[lang] ? CY.moon[lang].map(function (x) { return el('li', { text: x }); }) : CY.moon.en.map(function (x) { return el('li', { text: x }); })));
-    box.appendChild(el('ol', { class: 'cyc-src' }, CY.moonSources.map(function (q) { return el('li', {}, [el('a', { href: q[1], target: '_blank', rel: 'noopener', text: q[0] })]); })));
+    // Research stays folded until tapped.
+    box.appendChild(el('details', { class: 'horm-more' }, [el('summary', { text: tr('Do most periods start near a full or new moon?') }),
+      st.length >= 2 ? el('p', { class: 'sub', text: tr('By chance alone, about 1 in 4 would land near each one.') }) : null,
+      el('ul', { class: 'cyc-tips' }, (CY.moon[lang] || CY.moon.en).map(function (x) { return el('li', { text: x }); })),
+      el('ol', { class: 'cyc-src' }, CY.moonSources.map(function (q) { return el('li', {}, [el('a', { href: q[1], target: '_blank', rel: 'noopener', text: q[0] })]); }))]));
     return box;
   }
 
