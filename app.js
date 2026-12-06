@@ -272,6 +272,16 @@
   // keypad, tap "." to get "-".
   function cleanReps(v) { return String(v).replace(/[.,·\s]/g, '-').replace(/[^\d-]/g, '').replace(/-{2,}/g, '-').replace(/^-/, ''); }
 
+  // Sets you tapped ✓ on. Old and imported sets have no flag, so they count.
+  function isDone(s) { return s.done !== false; }
+  function logged(ex) {
+    var sets = ex.sets.filter(isDone);
+    if (sets.length === ex.sets.length) return ex;
+    var o = { name: ex.name, sets: sets }; if (ex.variation) o.variation = ex.variation; return o;
+  }
+  // A planned set for a new workout: same numbers, not done yet.
+  function todo(s) { var o = { reps: s.reps, weight: s.weight, done: false }; if (s.keepReps) o.keepReps = true; return o; }
+
   // The most recent earlier workout that has this exercise (for "Last time").
   function lastTime(name, current) {
     var key = name.trim().toLowerCase();
@@ -282,7 +292,7 @@
       if (w.date > current.date) continue;
       if (w.date === current.date && (w.created || 0) > (current.created || 0)) continue;
       for (var j = 0; j < w.exercises.length; j++) {
-        var ex = w.exercises[j];
+        var ex = logged(w.exercises[j]);
         if (ex.name.trim().toLowerCase() === key && ex.sets.some(function (s) { return num(s.reps) || num(s.weight); })) {
           return { date: w.date, ex: ex };
         }
@@ -369,7 +379,7 @@
     core: { cardio: null, exercises: ['Plank', 'Dead bug', 'Cable crunch', 'Hanging knee raise'] },
     cardio: { cardio: 'Stairmaster', exercises: [] }
   };
-  function blankSets() { return [{ reps: '', weight: '' }, { reps: '', weight: '' }, { reps: '', weight: '' }]; }
+  function blankSets() { return [todo({ reps: '', weight: '' }), todo({ reps: '', weight: '' }), todo({ reps: '', weight: '' })]; }
 
   function startWorkout(type) {
     var w = { id: uid(), date: today(), type: type, created: Date.now(), exercises: [] };
@@ -379,7 +389,13 @@
     if (prev) {
       // Same exercises, same order, last time's reps + weights filled in.
       w.exercises = prev.exercises.map(function (e) {
-        var c = { name: e.name, sets: e.sets.map(function (s) { var o = { reps: s.reps, weight: s.weight }; if (s.keepReps) o.keepReps = true; return o; }) };
+        // Sets you skipped (no ✓) take the numbers you last finished, else what was planned.
+        var older = null;
+        var c = { name: e.name, sets: e.sets.map(function (s, j) {
+          if (isDone(s)) return todo(s);
+          if (older === null) older = lastTime(e.name, prev) || false;
+          return todo(older && older.ex.sets[j] || s);
+        }) };
         if (e.variation) c.variation = e.variation;
         return c;
       });
@@ -768,7 +784,7 @@
   // exercises, are probably a double tap or an import done twice.
   // Flags the one with less logged (or the newer one) unless you tapped Keep.
   function filled(w) {
-    return w.exercises.reduce(function (n, e) { return n + e.sets.filter(function (s) { return num(s.reps) || num(s.weight); }).length; }, 0)
+    return w.exercises.reduce(function (n, e) { return n + e.sets.filter(function (s) { return isDone(s) && (num(s.reps) || num(s.weight)); }).length; }, 0)
       + (w.cardio && num(w.cardio.minutes) ? 1 : 0);
   }
   function exNames(w) { return w.exercises.map(function (e) { return e.name.trim().toLowerCase(); }).sort().join('|'); }
@@ -847,7 +863,7 @@
     function add() {
       var name = canon(input.value); if (!name) { input.focus(); return; }
       var prev = lastTime(name, w);
-      var sets = prev ? prev.ex.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; })
+      var sets = prev ? prev.ex.sets.map(todo)
                       : blankSets();
       w.exercises.push({ name: name, sets: sets }); save(); renderWorkout(w);
     }
@@ -1017,17 +1033,24 @@
             if (key === 'weight') { warn.textContent = warnText(s); wRow.hidden = !warn.textContent; }
           }, change: askScheme } });
       }
-      body.appendChild(el('tr', {}, [
-        el('td', { class: 'n', text: String(j + 1) }),
+      // ✓ = you did it. Until then the set is faded and not logged.
+      var tick = el('button', { class: 'tick', 'aria-pressed': String(isDone(s)), 'aria-label': tr('Done, set {0}', j + 1), text: isDone(s) ? '✓' : String(j + 1), on: { click: function () {
+        if (isDone(s)) s.done = false; else delete s.done;
+        tick.setAttribute('aria-pressed', String(isDone(s))); tick.textContent = isDone(s) ? '✓' : String(j + 1);
+        row.classList.toggle('todo', !isDone(s)); save();
+      } } });
+      var row = el('tr', { class: isDone(s) ? '' : 'todo' }, [
+        el('td', { class: 'n' }, [tick]),
         el('td', {}, [field('reps', 'Reps')]),
         el('td', {}, [field('weight', 'Weight')]),
         el('td', { class: 'r' }, [el('button', { class: 'again', 'aria-label': tr('Did set {0} again', j + 1), text: '×2', on: { click: function () {
-          ex.sets.splice(j + 1, 0, { reps: s.reps, weight: s.weight }); save(); renderWorkout(w);
+          ex.sets.splice(j + 1, 0, todo(s)); save(); renderWorkout(w);
         } } })]),
         el('td', { class: 'd' }, [el('button', { class: 'x del', 'aria-label': tr('Remove set'), text: '×', on: { click: function () {
           ex.sets.splice(j, 1); save(); renderWorkout(w);
         } } })])
-      ]));
+      ]);
+      body.appendChild(row);
       body.appendChild(wRow);
       body.appendChild(aRow); askScheme();
     });
@@ -1052,18 +1075,18 @@
       variationRow(w, ex),
       el('div', { class: 'last', text: prev ? tr('Last time ({0}): {1}', niceDate(prev.date), (prev.ex.variation ? tr(prev.ex.variation) + ': ' : '') + setsText(prev.ex) + ' ' + db.unit)
                                            : tr('First time. Fill in each set.') }),
-      el('table', { class: 'sets' }, [
+      el('table', { class: 'sets', style: '--tc:' + dayColor(w.type) }, [
         el('thead', {}, [el('tr', {}, [el('th'), el('th', { text: tr('Reps') }), el('th', { text: tr('Weight ({0})', db.unit) }), el('th'), el('th')])]),
         body
       ]),
       el('button', { class: 'ghost', text: tr('+ Add set'), on: { click: function () {
         var last = ex.sets[ex.sets.length - 1];
-        ex.sets.push(last ? { reps: last.reps, weight: last.weight } : { reps: '', weight: '' });
+        ex.sets.push(todo(last || { reps: '', weight: '' }));
         save(); renderWorkout(w);
       } } }),
       // "+10": extra reps with no weight after the weighted sets.
       el('button', { class: 'ghost plus-reps', text: tr('+ Reps with no weight'), on: { click: function () {
-        ex.sets.push({ reps: '', weight: '0' }); save(); renderWorkout(w);
+        ex.sets.push(todo({ reps: '', weight: '0' })); save(); renderWorkout(w);
       } } })
     ]);
   }
@@ -1075,6 +1098,7 @@
     db.workouts.forEach(function (w) {
       w.exercises.forEach(function (ex) {
         if (ex.name.trim().toLowerCase() !== key) return;
+        ex = logged(ex);
         var top = maxWeight(ex), txt = setsText(ex);
         if (!txt) return;
         var d = days[w.date], all = ex.sets.map(function (st) { return num(st.weight); }).filter(function (v) { return v !== null && (v > 0 || !top); });
@@ -1340,7 +1364,7 @@
     if (t) {
       // Already training this type today: add it right in.
       if (!hasEx(t, name)) { var prev = lastTime(name, t);
-        t.exercises.push({ name: name, sets: prev ? prev.ex.sets.map(function (s) { return { reps: s.reps, weight: s.weight }; }) : blankSets() }); }
+        t.exercises.push({ name: name, sets: prev ? prev.ex.sets.map(todo) : blankSets() }); }
     } else {
       db.queued = db.queued || {};
       db.queued[type] = db.queued[type] || [];
