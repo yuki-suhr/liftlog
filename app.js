@@ -542,7 +542,7 @@
     return types.length === 1 ? COLOR[types[0]] : 'linear-gradient(135deg, ' + types.map(function (x) { return COLOR[x]; }).join(', ') + ')';
   }
   function calendarBox() {
-    var st = stats(), t = today(), per = periodDays(), anyPer = false;
+    var st = stats(), t = today(), per = periodDays(), pre = predictedDays(), anyPer = false, anyPred = false, anyFert = false;
     calMonth = calMonth || t.slice(0, 7);
     var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7);
     function shift(n) { var d = new Date(y, m - 1 + n, 1), sy = window.scrollY; calMonth = isoOf(d).slice(0, 7); renderHome(); window.scrollTo(0, sy); }
@@ -569,7 +569,7 @@
           var di = mk + '-' + (dd < 10 ? '0' : '') + dd, bgd = dayBg(st.byDay[di]);
           if (st.byDay[di]) cnt++;
           if (per[di]) anyPer = true;
-          mini.appendChild(el('i', { class: (bgd ? 'on' : '') + (per[di] ? ' per' : '') + (di === t ? ' today' : ''), style: bgd ? 'background:' + bgd : undefined }));
+          mini.appendChild(el('i', { class: (bgd ? 'on' : '') + (per[di] ? ' per' : pre[di] === 'pred' ? ' per pred' : '') + (di === t ? ' today' : ''), style: bgd ? 'background:' + bgd : undefined }));
         }
         grid.appendChild(el('button', { class: 'cal-m' + (mk === t.slice(0, 7) ? ' now' : ''), 'aria-label': new Date(cy, mm - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) + ': ' + cnt,
           on: { click: (function (key) { return function () { calMonth = key; calYear = null; redraw(); }; })(mk) } }, [
@@ -596,18 +596,28 @@
       if (ws) inMonth++;
       var types = ws ? ws.map(function (w) { return w.type; }).filter(function (x, k, a) { return a.indexOf(x) === k; }) : [];
       var bg = types.length === 1 ? COLOR[types[0]] : types.length ? 'linear-gradient(135deg, ' + types.map(function (x) { return COLOR[x]; }).join(', ') + ')' : '';
+      var pd = !per[iso] && pre[iso];
       if (per[iso]) anyPer = true;
+      if (pd === 'pred') anyPred = true;
+      if (pd === 'fert' || pd === 'ov') anyFert = true;
+      var lab = per[iso] ? tr('Period') : pd === 'pred' ? tr('Predicted period') : pd === 'ov' ? tr('Possible ovulation') : pd === 'fert' ? tr('Possible fertile day') : '';
       grid.appendChild(el(ws ? 'button' : 'div', { class: 'cal-d' + (ws ? ' on' : '') + (iso === t ? ' today' : ''),
         style: bg ? 'background:' + bg : undefined, text: String(d),
-        'aria-label': ws ? niceDate(iso) + ': ' + types.map(short).join(', ') + (per[iso] ? ', ' + tr('Period') : '') : per[iso] ? niceDate(iso) + ': ' + tr('Period') : undefined,
-        on: ws ? { click: (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) } : undefined }, [per[iso] ? el('span', { class: 'drop', 'aria-hidden': 'true' }) : null]));
+        'aria-label': ws ? niceDate(iso) + ': ' + types.map(short).join(', ') + (lab ? ', ' + lab : '') : lab ? niceDate(iso) + ': ' + lab : undefined,
+        on: ws ? { click: (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) } : undefined }, [
+          per[iso] ? el('span', { class: 'drop', 'aria-hidden': 'true' }) : pd === 'pred' ? el('span', { class: 'drop pred', 'aria-hidden': 'true' }) : null,
+          pd === 'fert' || pd === 'ov' ? el('span', { class: 'fert' + (pd === 'ov' ? ' ov' : ''), 'aria-hidden': 'true' }) : null]));
     }
     }
     var yrs = Object.keys(st.years).sort().reverse();
     var box = el('div', { class: 'cal-box' }, [
       el('h2', { text: tr('Calendar') }),
       head, grid,
-      anyPer ? el('p', { class: 'cal-legend' }, [el('span', { class: 'drop' }), ' ' + tr('Period')]) : null,
+      anyPer || anyPred || anyFert ? el('p', { class: 'cal-legend' }, [
+        anyPer ? el('span', { class: 'lg' }, [el('span', { class: 'drop' }), ' ' + tr('Period')]) : null,
+        anyPred ? el('span', { class: 'lg' }, [el('span', { class: 'drop pred' }), ' ' + tr('Predicted')]) : null,
+        anyFert ? el('span', { class: 'lg' }, [el('span', { class: 'fert' }), ' ' + tr('Possible fertile days')]) : null
+      ]) : null,
       !calYear && calMonth !== t.slice(0, 7) ? el('p', { class: 'cal-sum', text: inMonth === 1 ? tr('1 day this month') : tr('{0} days this month', inMonth) }) : null,
       el('div', { class: 'stats' }, [
         stat(tr('This month'), String(st.month)),
@@ -1649,7 +1659,36 @@
     var s = c.starts.slice().sort(), gaps = [];
     for (var i = 1; i < s.length; i++) { var g = dayNum(s[i]) - dayNum(s[i - 1]); if (g >= 15 && g <= 60) gaps.push(g); }
     gaps = gaps.slice(-6);
-    return { len: gaps.length ? Math.round(gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length) : 28, n: gaps.length };
+    return { len: gaps.length ? Math.round(gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length) : 28, n: gaps.length,
+      min: gaps.length ? Math.min.apply(null, gaps) : 28, max: gaps.length ? Math.max.apply(null, gaps) : 28 };
+  }
+  function isoN(n) { return isoOf(new Date(n * 864e5 + 12 * 36e5)).slice(0, 10); }
+  // Guess the next period from your own past cycles. Irregular (gaps differ by
+  // more than 7 days) shows a range. Ovulation is usually about 14 days before
+  // a period; the fertile window is the 5 days before it plus that day.
+  function predict(c) {
+    var s = c.starts.slice().sort();
+    if (!s.length) return null;
+    var st = cycLen(c), last = dayNum(s[s.length - 1]), tN = dayNum(today());
+    var irr = st.n >= 2 && st.max - st.min > 7;
+    var lo = last + (irr ? st.min : st.len), hi = last + (irr ? st.max : st.len), mid = last + st.len;
+    return { n: st.n, len: st.len, irr: irr, next: mid, lo: lo, hi: hi, late: tN > hi,
+      ov: mid - 14, fLo: lo - 19, fHi: hi - 13, last: last };
+  }
+  // Future days to mark: 'pred' = predicted period, 'fert' = possible fertile, 'ov' = possible ovulation.
+  function predictedDays() {
+    var out = {};
+    if (!cycOn()) return out;
+    var c = cyc(), p = predict(c), tN = dayNum(today());
+    if (!p || p.late) return out; // late: wait for this period before guessing more
+    var fert = phaseMode(c) !== 'none';
+    for (var k = 1; k <= 3; k++) {
+      var start = p.last + k * p.len, i;
+      if (k === 1 && fert) for (i = p.fLo; i <= p.fHi; i++) if (i > tN) out[isoN(i)] = i === p.ov && !p.irr ? 'ov' : 'fert';
+      if (k > 1 && fert) for (i = start - 19; i <= start - 13; i++) if (i > tN) out[isoN(i)] = i === start - 14 ? 'ov' : 'fert';
+      for (i = start; i < start + c.days; i++) if (i > tN) out[isoN(i)] = 'pred';
+    }
+    return out;
   }
   function phaseOf(d, L, P) {
     var ov = L - 14;
@@ -1831,9 +1870,10 @@
         card.appendChild(el('div', { class: 'gl', text: tr('Ideas') }));
         card.appendChild(el('ul', { class: 'cyc-tips' }, (P.tips[lang] || P.tips.en).map(function (x) { return el('li', { text: x }); })));
       }
-      if (info.next > 0 && mode !== 'none') card.appendChild(el('p', { class: 'sub', text: info.next === 1 ? tr('Next period: about tomorrow') : tr('Next period: in about {0} days', info.next) }));
     }
     app.appendChild(card);
+    var pr = predictBox(c, mode);
+    if (pr) app.appendChild(pr);
 
     // 2. Check-in
     var e = c.log[t] || {};
@@ -1891,6 +1931,8 @@
     ]);
     app.appendChild(per);
 
+    app.appendChild(importBox(redraw));
+
     // 4. Your patterns: from your own check-ins, not assumed rules.
     app.appendChild(patternsBox(c, mode));
 
@@ -1922,6 +1964,107 @@
         cycOffAsk = false; localStorage.removeItem(CKEY); redraw();
       } } })
     ]));
+  }
+
+  function dayText(n, wd) {
+    var x = new Date(n * 864e5 + 12 * 36e5);
+    return x.toLocaleDateString(locale(), wd ? { weekday: 'short', month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric' });
+  }
+  function predictBox(c, mode) {
+    var p = predict(c), tN = dayNum(today());
+    if (!p) return null;
+    var box = el('div', { class: 'section predict' }, [el('h3', { class: 'deco', text: tr('Predictions') })]);
+    function line(label, value, sub) {
+      box.appendChild(el('div', { class: 'pred-row' }, [
+        el('div', { class: 'gl', text: label }), el('div', { class: 'pred-v', text: value }), sub ? el('div', { class: 'sub', text: sub }) : null]));
+    }
+    var until = p.next - tN;
+    if (p.late) line(tr('Next period'), tr('Running late'), tr('Expected around {0}. Cycles shift sometimes: stress, sleep, illness or eating too little can do it.', dayText(p.next)));
+    else if (p.irr) line(tr('Next period'), tr('{0} to {1}', dayText(p.lo), dayText(p.hi)), tr('Your cycles vary ({0}–{1} days), so this is a range.', cycLen(c).min, cycLen(c).max));
+    else line(tr('Next period'), dayText(p.next, true), until <= 0 ? tr('Any day now') : until === 1 ? tr('About tomorrow') : tr('In about {0} days', until));
+    if (mode !== 'none' && !p.late) {
+      // Show the window that is coming up (or happening now).
+      var fLo = p.fLo, fHi = p.fHi, ov = p.ov, moved = fHi < tN;
+      if (moved) { fLo = p.next - 19 + p.len; fHi = fLo + 6; ov = fLo + 5; }
+      if (moved && p.irr) line(tr('Possible fertile window'), tr('After your next period'), tr('Your cycles vary, so the next guess shows once your period starts.'));
+      else line(tr('Possible fertile window'), tr('{0} to {1}', dayText(fLo), dayText(fHi)),
+        p.irr ? tr('Wide because your cycles vary.') : tr('Possible ovulation around {0}', dayText(ov)));
+    }
+    box.appendChild(el('p', { class: 'sub', text: p.n ? tr('Based on your last {0} cycles (about {1} days).', p.n, p.len) : tr('Based on a typical 28-day cycle until you log 2 periods.') }));
+    if (mode !== 'none') box.appendChild(el('p', { class: 'cyc-warn', text: tr('Estimates only. Cycles and ovulation vary a lot, so don’t use this for birth control or to plan a pregnancy.') }));
+    return box;
+  }
+
+  // Import period dates from another app: paste text or read a screenshot.
+  var pimp = { text: '', list: null, msg: '', busy: false, setLen: true };
+  var OCR_LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+  function loadScript(src) {
+    return new Promise(function (ok, bad) {
+      if (document.querySelector('script[src="' + src + '"]')) return ok();
+      var tag = document.createElement('script'); tag.src = src; tag.onload = ok; tag.onerror = bad; document.head.appendChild(tag);
+    });
+  }
+  function importBox(redraw) {
+    var c = cyc();
+    var box = el('div', { class: 'section pimp' }, [
+      el('h3', { class: 'deco', text: tr('Import from another app') }),
+      el('p', { class: 'sub', text: tr('Copy your period history from Flo, Clue, Apple Health or any tracker and paste it here, or add a screenshot of a list of dates.') })
+    ]);
+    function find() {
+      pimp.list = window.LIFTLOG_PERIODS.parse(pimp.text, today(), lang).map(function (x) {
+        return { date: x.date, len: x.len, on: c.starts.indexOf(x.date) < 0, had: c.starts.indexOf(x.date) >= 0 };
+      });
+      pimp.msg = pimp.list.length ? '' : tr('No period dates found. Try a list or history screen with dates like “Nov 3 – Nov 8”.');
+      redraw();
+    }
+    var ta = el('textarea', { class: 'look-in', rows: '4', placeholder: tr('e.g. Nov 3 – Nov 8\nOct 6 – Oct 11'), on: { input: function (e) { pimp.text = e.target.value; } } }, [pimp.text]);
+    var file = el('input', { type: 'file', accept: 'image/*', hidden: true, on: { change: function (e) {
+      var f = e.target.files[0]; if (!f) return;
+      pimp.busy = true; pimp.msg = tr('Reading screenshot… The first time downloads the reader (a few MB).'); redraw();
+      loadScript(OCR_LIB).then(function () { return window.Tesseract.recognize(f, 'eng'); }).then(function (r) {
+        pimp.busy = false;
+        pimp.text = (pimp.text ? pimp.text + '\n' : '') + ((r && r.data && r.data.text) || '').trim();
+        find();
+      }).catch(function () {
+        pimp.busy = false; pimp.msg = navigator.onLine === false ? tr('Reading screenshots needs internet the first time.') : tr('Couldn’t read that screenshot. Try pasting the text instead.'); redraw();
+      });
+    } } });
+    box.appendChild(ta);
+    box.appendChild(el('div', { class: 'pimp-btns' }, [
+      el('button', { class: 'cyc-btn', disabled: pimp.busy ? 'disabled' : undefined, text: tr('Find dates'), on: { click: find } }),
+      el('button', { class: 'ghost-btn', disabled: pimp.busy ? 'disabled' : undefined, text: tr('Add screenshot'), on: { click: function () { file.click(); } } }),
+      file
+    ]));
+    if (pimp.msg) box.appendChild(el('p', { class: 'hint left', text: pimp.msg }));
+    box.appendChild(el('p', { class: 'hint left', text: tr('Screenshots are read on this phone. The picture isn’t uploaded anywhere.') }));
+    if (pimp.list && pimp.list.length) {
+      var lens = pimp.list.filter(function (x) { return x.on && x.len; }).map(function (x) { return x.len; });
+      var avgLen = lens.length ? Math.round(lens.reduce(function (a, b) { return a + b; }, 0) / lens.length) : 0;
+      box.appendChild(el('div', { class: 'gl', text: tr('Check the dates') }));
+      box.appendChild(el('div', { class: 'list' }, pimp.list.map(function (x, i) {
+        return el('div', { class: 'row static pimp-row' + (x.on ? '' : ' off') }, [
+          el('input', { type: 'checkbox', checked: x.on ? 'checked' : undefined, 'aria-label': tr('Use this date'), on: { change: function (e) { x.on = e.target.checked; redraw(); } } }),
+          el('input', { type: 'date', value: x.date, max: today(), 'aria-label': tr('Period start'), on: { change: function (e) { if (e.target.value) { x.date = e.target.value; x.had = c.starts.indexOf(x.date) >= 0; redraw(); } } } }),
+          el('span', { class: 'grow sub', text: x.had ? tr('Already logged') : x.len ? tr('{0} days', x.len) : '' }),
+          el('button', { class: 'x del', 'aria-label': tr('Delete'), text: '×', on: { click: function () { pimp.list.splice(i, 1); redraw(); } } })
+        ]);
+      })));
+      if (avgLen) box.appendChild(el('label', { class: 'pimp-len' }, [
+        el('input', { type: 'checkbox', checked: pimp.setLen ? 'checked' : undefined, on: { change: function (e) { pimp.setLen = e.target.checked; } } }),
+        ' ' + tr('Set usual period length to {0} days', avgLen)]));
+      var add = pimp.list.filter(function (x) { return x.on && !x.had; });
+      box.appendChild(el('button', { class: 'cyc-btn wide', disabled: add.length ? undefined : 'disabled',
+        text: add.length === 1 ? tr('Add 1 period') : tr('Add {0} periods', add.length), on: { click: function () {
+          var x = cyc();
+          add.forEach(function (a) { if (x.starts.indexOf(a.date) < 0) x.starts.push(a.date); });
+          if (avgLen && pimp.setLen) x.days = Math.max(1, Math.min(10, avgLen));
+          cycSave(x);
+          pimp = { text: '', list: null, msg: tr('Added {0}. Predictions are updated.', add.length), busy: false, setLen: true };
+          redraw();
+        } } }));
+      box.appendChild(el('button', { class: 'ghost wide', text: tr('Cancel'), on: { click: function () { pimp.list = null; pimp.text = ''; pimp.msg = ''; redraw(); } } }));
+    }
+    return box;
   }
 
   function patternsBox(c, mode) {

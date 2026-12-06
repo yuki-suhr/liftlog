@@ -611,3 +611,25 @@ details.fold[open] > summary::after { content: '−'; }
 .cal-legend { color: var(--muted); font-size: 13px; text-align: center; margin: 10px 0 0; display: flex; align-items: center; justify-content: center; gap: 4px; }
 .cal-legend .drop { position: static; display: inline-block; }
 .cal-mini i.per { box-shadow: inset 0 0 0 1.5px #e5243b; opacity: 1; }
+
+/* Predictions + import from another app */
+.drop.pred { filter: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 28'%3E%3Cpath d='M11 2.6C9 5.2 3.4 12.9 3.4 18.5a7.6 7.6 0 0 0 15.2 0C18.6 12.9 13 5.2 11 2.6z' fill='rgba(229,36,59,.18)' stroke='%23ff5a6e' stroke-width='2' stroke-dasharray='3 2.2'/%3E%3C/svg%3E"); }
+.fert { position: absolute; bottom: 7%; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #5ec8ff; pointer-events: none; }
+.fert.ov { width: 7px; height: 7px; margin-left: -3.5px; box-shadow: 0 0 0 2px rgba(94, 200, 255, .3); }
+.cal-legend { flex-wrap: wrap; gap: 6px 14px; }
+.cal-legend .lg { display: inline-flex; align-items: center; gap: 4px; }
+.cal-legend .fert { position: static; margin: 0; display: inline-block; }
+.cal-mini i.per.pred { box-shadow: inset 0 0 0 1.5px rgba(229, 36, 59, .45); }
+.pred-row { margin: 10px 0; }
+.pred-v { font-size: 20px; font-weight: 700; margin: 2px 0; }
+.cyc-warn { border-left: 3px solid #f5c542; padding-left: 10px; font-size: 13px; color: var(--muted); }
+.pimp-btns { display: flex; gap: 8px; }
+.pimp-btns .cyc-btn { flex: 1; }
+.ghost-btn { flex: 1; background: none; border: 1px solid var(--line); border-radius: 10px; padding: 12px; color: var(--text); font-size: 15px; font-weight: 600; }
+.pimp-btns button:disabled, .cyc-btn:disabled { opacity: .5; }
+.pimp-row { display: flex; align-items: center; gap: 10px; }
+.pimp-row.off { opacity: .55; }
+.pimp-row input[type=checkbox], .pimp-len input { width: 20px; height: 20px; accent-color: var(--purple); }
+.pimp-row input[type=date] { color-scheme: dark; background: var(--soft); border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; color: var(--text); }
+[data-style=coquette] .pimp-row input[type=date] { color-scheme: light; }
+.pimp-len { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 15px; }
