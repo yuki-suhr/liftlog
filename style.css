@@ -718,3 +718,22 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .horm-more summary { color: var(--blue); font-size: 14px; cursor: pointer; }
 .cd-head { text-align: center; font-size: 14px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin: 4px 0 8px; }
 .cd-lead { text-align: center; font-size: 20px; line-height: 1.45; margin: 0 0 16px !important; }
+
+/* Ring + calendar carousel, interactive ring */
+.carousel { padding-top: 4px; border-top: 0; }
+.car-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.car-track::-webkit-scrollbar { display: none; }
+.car-slide { flex: 0 0 100%; scroll-snap-align: start; min-width: 0; }
+.carousel .cal, .carousel .cal-year { touch-action: auto; }
+.car-dots { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.car-dot { width: 8px; height: 8px; border-radius: 50%; border: 0; padding: 0; background: var(--line); }
+.car-dot.on { background: var(--text); }
+.ring { touch-action: none; }
+.ring-hit { cursor: pointer; }
+.ring-center { pointer-events: none; top: 17%; gap: 4px; }
+.ring-center button { pointer-events: auto; }
+.ring-date { font-size: 13px; color: var(--muted); }
+.ring-sub { font-size: 13px; color: var(--muted); }
+.ring-back { background: none; border: 0; color: var(--blue); font-size: 13px; padding: 2px 6px; }
+.ring-big { font-size: 42px; }
+.cal + .cyc-warn { margin: 10px 4px 0; font-size: 12px; }
