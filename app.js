@@ -391,8 +391,7 @@
     var h = location.hash;
     if (/^#day\//.test(h)) { location.hash = dayFrom === 'cycle' ? '#cycle' : ''; dayFrom = 'home'; return; }
     if (h === '#cycle') { location.hash = cycleFrom === 'home' ? '' : cycleFrom === 'about' ? '#about' : '#settings'; cycleFrom = 'settings'; return; }
-    location.hash = /^#progress\/./.test(h) ? (progGroup ? '#prog/' + progGroup : '#progress')
-      : /^#prog\//.test(h) ? '#progress'
+    location.hash = /^#progress\/./.test(h) ? '#progress'
       : /^#(account|about|colors|language|import|delete-all)$/.test(h) ? '#settings' : '';
   });
   window.addEventListener('hashchange', route);
@@ -1224,7 +1223,6 @@
     titleEl.textContent = tr('Progress');
     backBtn.hidden = false;
     app.innerHTML = '';
-    progGroup = null;
     var rows = progRows(), ch = cardioHistory();
     var list = el('div', { class: 'list' });
     TYPES.forEach(function (t) {
@@ -1232,24 +1230,24 @@
       var n = mine.length + (t === 'cardio' && ch.length ? 1 : 0);
       if (!n) return;
       var first = mine.concat(t === 'cardio' && ch.length ? [{ h: ch }] : []).map(function (r) { return r.h[0].date; }).sort()[0];
-      list.appendChild(el('button', { class: 'row prog-grp', style: '--c:' + COLOR[t], on: { click: function () { location.hash = '#prog/' + t; } } }, [
+      var open = !!progOpen[t];
+      list.appendChild(el('button', { class: 'row prog-grp' + (open ? ' open' : ''), style: '--c:' + COLOR[t], 'aria-expanded': String(open), on: { click: function () {
+        progOpen[t] = !open; var y = window.scrollY; renderProgress(); window.scrollTo(0, y);
+      } } }, [
         el('span', { class: 'dot' }),
         el('div', { class: 'grow' }, [el('b', { text: label(t) }),
           el('div', { class: 'sub', text: (n === 1 ? tr('1 exercise') : tr('{0} exercises', n)) + ' · ' + tr('Since {0}', niceDate(first).replace(/^[^,]*, /, '')) })]),
         el('span', { class: 'chev', text: '›' })
       ]));
+      if (open) progGroup(t, list);
     });
     if (!list.children.length) list.appendChild(el('p', { class: 'empty', text: tr('Log a workout and your progress shows up here.') }));
     app.appendChild(list);
   }
-  var progGroup = null;
-  function renderProgGroup(t) {
-    titleEl.textContent = label(t);
-    backBtn.hidden = false;
-    app.innerHTML = '';
-    progGroup = t;
+  // Tap a group to open it right there; tap again (arrow) to close it.
+  var progOpen = {};
+  function progGroup(t, list) {
     var mine = progRows().filter(function (r) { return r.h[r.h.length - 1].type === t; });
-    var list = el('div', { class: 'list' });
     mine.forEach(function (r) {
       var first = r.h[0].top, last = r.h[r.h.length - 1].top, diff = last - first;
       list.appendChild(swipeRow(el('button', { class: 'row prog', on: { click: function () {
@@ -1284,8 +1282,6 @@
         mini(ch, 'var(--muted)', tr('min'))
       ]));
     }
-    if (!list.children.length) list.appendChild(el('p', { class: 'empty', text: tr('Log a workout and your progress shows up here.') }));
-    app.appendChild(list);
   }
   function fmt(n) { return String(Math.round(n * 10) / 10); }
   function cardioHistory() {
@@ -3547,7 +3543,6 @@
     if (w) renderWorkout(w);
     else if (p) renderExercise(decodeURIComponent(p[1]));
     else if (h === '#progress') renderProgress();
-    else if (/^#prog\/(upper|lower|core|cardio)$/.test(h)) renderProgGroup(h.slice(6));
     else if (h === '#goals') renderGoals();
     else if (h === '#account' && cloudOn()) renderAccount();
     else if (h === '#colors') renderColors();
