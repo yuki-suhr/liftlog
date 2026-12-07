@@ -2243,10 +2243,10 @@
   var dayFrom = 'home';
   var dayFeelOpen = false;
   // Folded "How did you feel?" check-in for day d (day page + workout).
-  function feelBox(d, redraw) {
+  function feelBox(d, redraw, title) {
     var feel = el('div', { class: 'section day-feel' + (dayFeelOpen ? ' open' : '') }, [
       el('button', { class: 'feel-head', 'aria-expanded': dayFeelOpen ? 'true' : 'false', on: { click: function () { dayFeelOpen = !dayFeelOpen; redraw(); } } }, [
-        el('h3', { class: 'deco grow', text: tr('How did you feel?') }), el('span', { class: 'pm', 'aria-hidden': 'true', text: dayFeelOpen ? '−' : '+' })])
+        el('h3', { class: 'deco grow', text: title || tr('How did you feel?') }), el('span', { class: 'pm', 'aria-hidden': 'true', text: dayFeelOpen ? '−' : '+' })])
     ]);
     if (dayFeelOpen) {
       checkin(d, true, redraw).forEach(function (n) { feel.appendChild(n); });
@@ -2364,9 +2364,8 @@
 
     // 2. Check-in
     var e = c.log[t] || {};
-    var chk = el('div', { class: 'section' }, [el('h3', { class: 'deco', text: tr('How do you feel today?') })]
-      .concat(checkin(t, false, redraw), [
-        el('button', { class: 'ghost wide', text: tr('Mood, symptoms & notes ›'), on: { click: function () { dayFrom = 'cycle'; location.hash = '#day/' + t; } } })]));
+    // Same folded check-in as workouts and calendar days.
+    var chk = feelBox(t, redraw, tr('How do you feel today?'));
     var recent = c.starts.some(function (s) { return s <= t && dayNum(t) - dayNum(s) < 10; });
     if (e.f && e.f !== 'none' && !recent) {
       chk.appendChild(el('button', { class: 'ghost wide', text: tr('Mark today as a period start'), on: { click: function () {
@@ -2840,6 +2839,7 @@
     var days = Object.keys(c.log).filter(function (d) { return cycInfo(c, d); });
     if (days.length < 5) {
       box.appendChild(el('p', { class: 'sub', text: tr('Check in on 5 or more days and your own patterns show up here: which cycle days feel rough for you.') }));
+      sleepPatterns(c, mode, box);
       return box;
     }
     // Rough days by phase (or by week when phases are off).
@@ -2886,9 +2886,40 @@
         return el('li', { text: ph ? tr('{0}: {1} days, mostly {2}', nm, symc[k], cl(CY.phases[ph].name).toLowerCase()) : tr('{0} · {1} days', nm, symc[k]) });
       })));
     }
+    sleepPatterns(c, mode, box);
     return box;
   }
+  // Sleep: your average, by part of your cycle, and short nights.
+  function sleepPatterns(c, mode, box) {
+    var ns = Object.keys(c.log).filter(function (d) { return typeof c.log[d].sl === 'number'; });
+    box.appendChild(el('div', { class: 'gl', text: tr('Sleep') }));
+    if (ns.length < 3) { box.appendChild(el('p', { class: 'sub', text: tr('Log your hours of sleep on 3 or more days to see your sleep here.') })); return; }
+    function avg(l) { return Math.round(l.reduce(function (a, d) { return a + c.log[d].sl; }, 0) / l.length * 10) / 10; }
+    var short = ns.filter(function (d) { return c.log[d].sl < 7; }).length;
+    box.appendChild(el('p', { text: tr('Average: {0} hours a night ({1} nights logged). Under 7 hours: {2} nights.', avg(ns), ns.length, short) }));
+    if (mode === 'none') return;
+    var by = {};
+    ns.forEach(function (d) { var i = cycInfo(c, d); if (i) (by[i.phase] = by[i.phase] || []).push(d); });
+    var ph = ['period', 'follicular', 'ovulation', 'luteal', 'pre', 'late'].filter(function (p) { return by[p]; });
+    if (!ph.length) return;
+    box.appendChild(el('div', { class: 'bars' }, ph.map(function (p) {
+      var a = avg(by[p]);
+      return el('div', { class: 'bar-row' }, [
+        el('span', { class: 'bar-l', text: cl(CY.phases[p].name) }),
+        el('span', { class: 'bar' }, [el('i', { style: 'width:' + Math.min(100, Math.round(a / 10 * 100)) + '%' })]),
+        el('span', { class: 'bar-n', text: tr('{0} h', a) })
+      ]);
+    })));
+  }
 
+  // New women's health studies (research.js, checked every Sunday).
+  function researchBox() {
+    var R = window.LIFTLOG_RESEARCH;
+    if (!R || !R.items.length) return null;
+    return el('details', { class: 'horm-more' }, [el('summary', { text: tr('New research on women’s health') }),
+      el('p', { class: 'sub', text: tr('Checked every Sunday. Last checked {0}.', dayText(dayNum(R.checked))) }),
+      el('ul', { class: 'cyc-src' }, R.items.map(function (q) { return el('li', {}, [el('a', { href: q[1], target: '_blank', rel: 'noopener', text: q[0] }), q[2] ? el('div', { class: 'sub', text: q[2] }) : null]); }))]);
+  }
   // The research box in three parts, for the folded Period page.
   function learnParts() {
     return [
@@ -2902,6 +2933,9 @@
         }))])],
       ['doctor', el('div', { class: 'section' }, [el('h3', { text: tr('When to see a doctor') }),
         el('ul', { class: 'cyc-tips' }, (CY.doctor[lang] || CY.doctor.en).map(function (x) { return el('li', { text: x }); })),
+        el('div', { class: 'gl', text: tr('Sleep') }),
+        el('ul', { class: 'cyc-tips' }, (CY.sleep[lang] || CY.sleep.en).map(function (x) { return el('li', { text: x }); })),
+        researchBox(),
         el('p', { class: 'hint left', text: tr('General information, not medical advice. If something feels wrong, talk to a doctor.') })])],
       ['sources', el('div', { class: 'section' }, [el('h3', { text: tr('Sources') }),
         el('ol', { class: 'cyc-src' }, CY.sources.concat(CY.moonSources).map(function (q) { return el('li', {}, [el('a', { href: q[1], target: '_blank', rel: 'noopener', text: q[0] })]); }))])]
