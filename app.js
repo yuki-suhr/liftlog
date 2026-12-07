@@ -468,9 +468,25 @@
       .map(function (x) { return x.length > 3 && /[^s]s$/.test(x) ? x.slice(0, -1) : x; });
     return out.length ? out : w;
   }
+  // Short names (RDL, OHP, BSS…) count as the full name; spaces don't matter
+  // ("dead lift" = "deadlift").
+  var ALIAS = (window.LIFTLOG_NOTES && window.LIFTLOG_NOTES.ALIAS) || {};
   function nameKey(n) {
-    var l = n.trim().toLowerCase(), to = db.same && db.same[l];
-    return words(to || l).join(' ');
+    var l = n.trim().toLowerCase().replace(/\s+/g, ' '), to = db.same && db.same[l];
+    to = to || l; to = ALIAS[to] || to;
+    return words(to).join('');
+  }
+  // The standard name for what you typed, if it isn't already that.
+  function fullName(n) {
+    var t = n.trim(), k = nameKey(t), a = ALIAS[t.toLowerCase()];
+    if (a && a !== t) return a;
+    var hit = Object.keys(EXI).concat(SUGGEST.upper, SUGGEST.lower, SUGGEST.core)
+      .filter(function (x) { return x !== t && nameKey(x) === k; })[0];
+    return hit && hit.toLowerCase() !== t.toLowerCase() ? hit : null;
+  }
+  function askFull(n) {
+    var f = n && fullName(n);
+    return f && confirm(tr('Did you mean “{0}”? Tap OK to use that name.', exName(f))) ? f : n;
   }
   function sameEx(a, b) { return nameKey(a) === nameKey(b); }
   // Not sure: they share a main word, e.g. "Chest-supported row" and "Row".
@@ -944,7 +960,7 @@
     }
     input.addEventListener('input', guess);
     function add() {
-      var name = canon(input.value); if (!name) { input.focus(); return; }
+      var name = askFull(canon(input.value)); if (!name) { input.focus(); return; }
       var prev = lastTime(name, w);
       var sets = prev ? prev.ex.sets.map(todo)
                       : blankSets();
@@ -1157,7 +1173,7 @@
     return el('div', { class: 'section' }, [
       el('div', { class: 'card-head' }, [
         nameEdit(exName(ex.name), tr('Rename exercise'), function (v) {
-          var old = ex.name, nu = canon(v);
+          var old = ex.name, nu = askFull(canon(v));
           if (!nu || nu === old) return;
           renameIn(w, old, nu);
           var others = db.workouts.filter(function (x) { return x !== w && hasEx(x, old); }).length;
