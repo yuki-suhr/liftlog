@@ -280,11 +280,11 @@
     if (sets.length === ex.sets.length) return ex;
     var o = { name: ex.name, sets: sets }; if (ex.variation) o.variation = ex.variation; return o;
   }
-  // Up to 3 earlier non-easy sessions of this exercise, newest first.
+  // Up to 6 earlier non-easy sessions of this exercise, newest first.
   function recent(name, current) {
     var out = [];
     sorted().forEach(function (w) {
-      if (out.length >= 3 || w.id === current.id || w.easy || w.date > current.date) return;
+      if (out.length >= 6 || w.id === current.id || w.easy || w.date > current.date) return;
       if (w.date === current.date && (w.created || 0) > (current.created || 0)) return;
       var e = w.exercises.filter(function (x) { return sameEx(x.name, name); })[0];
       if (e) out.push(logged(e));
@@ -1144,6 +1144,7 @@
   // Next target (heaviest set) with a one-line reason. Tap to set your own;
   // it is saved on this workout (ex.goal) and synced.
   function targetLine(w, ex) {
+    if (w.date < today()) return null; // past days: already done
     var t = window.LIFTLOG_OVERLOAD.target(recent(ex.name, w), w.type === 'lower', db.unit);
     if (!t && !ex.goal) return null;
     var u = ' ' + db.unit;

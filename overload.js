@@ -1,4 +1,4 @@
-// Next session's target weight (heaviest set) from your last 3 sessions.
+// Next session's target weight (heaviest set) from your recent sessions.
 // Slow on purpose: weight only goes up after 2 sessions in a row at the
 // same weight with every set at the top of the rep range.
 (function () {
@@ -9,16 +9,20 @@
   function avg(sets) { return sets.reduce(function (a, s) { return a + n(s.reps); }, 0) / sets.length; }
   function down(x, step) { return Math.floor(x / step + 1e-9) * step; }
 
-  // sessions: newest first, each { sets: [{ reps, weight }] }.
+  // sessions: newest first (up to 6), each { sets: [{ reps, weight }] }.
   // lower: lower-body day. unit: 'lb' | 'kg'.
   // Returns null, or { weight, why: 'up' | 'hold' | 'deload', add }.
   function target(sessions, lower, unit) {
-    var s = sessions.slice(0, 3).map(function (x) { return work(x.sets); }).filter(function (x) { return x.length; });
+    var all = sessions.map(function (x) { return work(x.sets); }).filter(function (x) { return x.length; });
+    var s = all.slice(0, 3);
     if (!s.length) return null;
     var kg = unit === 'kg', small = kg ? 1 : 2.5;
     var w0 = top(s[0]);
+    // Same weight for 4+ sessions = your steady weight: reps going up and
+    // down there is normal, so no deload.
+    var steady = all.length >= 4 && all.slice(0, 4).every(function (x) { return top(x) === w0; });
     // Reps dropped two sessions in a row without the weight going up.
-    if (s.length === 3 && avg(s[0]) < avg(s[1]) && avg(s[1]) < avg(s[2]) && w0 <= top(s[1]) && top(s[1]) <= top(s[2]))
+    if (s.length === 3 && !steady && avg(s[0]) < avg(s[1]) && avg(s[1]) < avg(s[2]) && w0 <= top(s[1]) && top(s[1]) <= top(s[2]))
       return { weight: down(w0 * 0.9, small), why: 'deload' };
     var hit = function (x) { return x.every(function (st) { return n(st.reps) >= TOP; }); };
     if (s.length >= 2 && top(s[1]) === w0 && hit(s[0]) && hit(s[1])) {
