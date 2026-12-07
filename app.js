@@ -1094,7 +1094,9 @@
       function field(key, lbl) {
         var reps = key === 'reps';
         // Text, not number: a number box changes when you scroll over it.
-        return el('input', { type: 'text', inputmode: 'decimal', value: s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
+        // Not done yet: last time's number shows as a grey hint. ✓ saves it;
+        // typing a different number replaces it.
+        return el('input', { type: 'text', inputmode: 'decimal', value: isDone(s) ? s[key] : '', placeholder: isDone(s) ? '' : s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
           autocomplete: 'off', on: { input: function (e) {
             var v = reps ? cleanReps(e.target.value) : cleanWeight(e.target.value);
             if (v !== e.target.value) e.target.value = v;
@@ -1107,12 +1109,13 @@
         if (isDone(s)) s.done = false; else delete s.done;
         tick.setAttribute('aria-pressed', String(isDone(s))); tick.textContent = isDone(s) ? '✓' : String(j + 1);
         row.classList.toggle('todo', !isDone(s)); save();
-        
+        [rIn, wIn].forEach(function (inp, k) { var v = s[k ? 'weight' : 'reps']; inp.value = isDone(s) ? v : ''; inp.placeholder = isDone(s) ? '' : v; });
       } } });
+      var rIn = field('reps', 'Reps'), wIn = field('weight', 'Weight');
       var row = el('tr', { class: isDone(s) ? '' : 'todo' }, [
         el('td', { class: 'n' }, [tick]),
-        el('td', {}, [field('reps', 'Reps')]),
-        el('td', {}, [field('weight', 'Weight')]),
+        el('td', {}, [rIn]),
+        el('td', {}, [wIn]),
         el('td', { class: 'r' }, [el('button', { class: 'again', 'aria-label': tr('Copy set {0}', j + 1), title: tr('Copy set {0}', j + 1), on: { click: function () {
           ex.sets.splice(j + 1, 0, todo(s)); save(); renderWorkout(w);
         } } })]),

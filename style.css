@@ -94,7 +94,8 @@ h2 {
 .sets td.n { color: var(--muted); width: 36px; text-align: center; font-size: 14px; }
 .tick { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--muted); background: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 0; line-height: 1; }
 .tick[aria-pressed="true"] { background: var(--tc, var(--blue)); border-color: var(--tc, var(--blue)); color: #fff; font-size: 16px; }
-.sets tr.todo td:not(.n) { opacity: .35; transition: opacity .15s; }
+.sets tr.todo td.r, .sets tr.todo td.d { opacity: .35; transition: opacity .15s; }
+.sets tr.todo input::placeholder { color: var(--muted); opacity: .6; }
 .sets td.d { width: 32px; }
 .sets td.r { width: 46px; text-align: center; }
 .again { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--blue); font-size: 13px; font-weight: 600; padding: 6px 9px; }
