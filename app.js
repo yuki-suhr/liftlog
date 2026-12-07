@@ -1008,12 +1008,25 @@
       if (!filled(w)) { removeWorkout(w); return; }
       location.hash = '';
     } } }));
+    // Share card (PNG) once something is logged.
+    if (filled(w) && window.LIFTLOG_SHARE) app.appendChild(el('button', { class: 'secondary wide', text: tr('Share'), on: { click: function () { shareCard(w); } } }));
     // A cheer right under Finished. A different line each day.
     app.appendChild(el('p', { class: 'day-cheer', text: window.LIFTLOG_CHEERS ? window.LIFTLOG_CHEERS.pick(w.date, lang) : '' }));
     app.appendChild(el('button', { class: 'danger', text: tr('Delete this workout'), on: { click: function () {
       if (!confirm(tr('Delete this workout?'))) return;
       removeWorkout(w);
     } } }));
+  }
+
+  function shareCard(w) {
+    var S = window.LIFTLOG_SHARE;
+    var earlier = sorted().filter(function (o) { return o.id !== w.id && o.date <= w.date; });
+    var st = S.stats(w, earlier, sameEx);
+    var cv = S.draw({ title: tr(LABEL[w.type] || ''), date: niceDate(w.date), color: dayColor(w.type), unit: db.unit,
+      rows: st.rows.map(function (r) { return { name: exName(r.name), text: setsText({ sets: r.sets }) + ' ' + db.unit, pr: r.pr }; }),
+      cardio: w.cardio && num(w.cardio.minutes) ? { name: exName(w.cardio.name || 'Cardio'), text: tr('{0} min', w.cardio.minutes) } : null,
+      volume: st.volume, labels: { volume: tr('Total volume'), pr: 'PR', more: tr('+{0} more') } });
+    S.share(cv, 'liftlog-' + w.date + '.png');
   }
 
   // Optional cardio warm-up, e.g. Stairmaster for 10 minutes.
