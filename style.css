@@ -785,3 +785,5 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .prog-grp .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
 .prog-grp b { color: var(--c); }
 .prog-grp .chev { color: var(--muted); font-size: 22px; }
+.prog-grp .chev { transition: transform .2s; }
+.prog-grp.open .chev { transform: rotate(90deg); }
