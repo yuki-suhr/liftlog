@@ -484,6 +484,13 @@
       .filter(function (x) { return x !== t && nameKey(x) === k; })[0];
     return hit && hit.toLowerCase() !== t.toLowerCase() ? hit : null;
   }
+  // Past workouts: short names (row, RDL…) become the full name. Syncs as an edit.
+  function fixNames() {
+    var seen = {}, changed = false;
+    db.workouts.forEach(function (w) { w.exercises.forEach(function (e) { seen[e.name] = 1; }); });
+    Object.keys(seen).forEach(function (n) { var f = fullName(n); if (f) { renameAll(n, f); changed = true; } });
+    if (changed) save();
+  }
   function askFull(n) {
     var f = n && fullName(n);
     return f && confirm(tr('Did you mean “{0}”? Tap OK to use that name.', exName(f))) ? f : n;
@@ -1497,14 +1504,11 @@
   }
 
   // ---------- goals ----------
-  // Names in your routine: the latest workout of each day type + ones waiting.
+  // Names you already do: any saved workout (newest first) + ones waiting.
   function routineNames() {
     var out = [];
-    TYPES.forEach(function (t) {
-      var last = sorted().filter(function (x) { return x.type === t && x.exercises.length; })[0];
-      (last ? last.exercises.map(function (e) { return e.name; }) : []).concat((db.queued && db.queued[t]) || [])
-        .forEach(function (n) { out.push({ name: n, type: t }); });
-    });
+    sorted().forEach(function (w) { w.exercises.forEach(function (e) { out.push({ name: e.name, type: w.type }); }); });
+    TYPES.forEach(function (t) { ((db.queued && db.queued[t]) || []).forEach(function (n) { out.push({ name: n, type: t }); }); });
     return out;
   }
   // Already in your routine (any day, same meaning)? Returns that day type.
@@ -2933,7 +2937,8 @@
       db = Object.assign({}, full); delete db.health;
       resetSnap(); store();
       var after = JSON.stringify(db);
-      if (after !== before || gotHealth) refresh();
+      fixNames();
+      if (after !== JSON.stringify(db) || after !== before || gotHealth) refresh();
       var payload = JSON.stringify(full);
       if (remote && JSON.stringify(remote) === payload) return null;
       return sb.from('liftlog').upsert({ user_id: uidNow, data: full, updated_at: new Date().toISOString() })
@@ -3572,6 +3577,7 @@
     else renderHome();
     window.scrollTo(0, 0);
   }
+  fixNames();
   route();
   startCloud();
 
