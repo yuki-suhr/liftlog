@@ -793,3 +793,6 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .day-feel.open .feel-head { margin-bottom: 8px; }
 .sleep-in { width: 90px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; font-size: 16px; margin: 6px 0 4px; color: var(--text); font-family: inherit; }
 .feel-done { margin-top: 12px; }
+.target { font-size: 14px; color: var(--muted); margin: -6px 0 10px; }
+.target .link { background: none; border: 0; padding: 0; color: var(--tc, var(--blue)); font: inherit; font-weight: 600; text-decoration: underline dotted; cursor: pointer; }
+.target.deload .link { color: #ffb020; }
