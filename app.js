@@ -908,12 +908,22 @@
     w.exercises.forEach(function (ex, i) { app.appendChild(exerciseCard(w, ex, i)); });
 
     // Add exercise
-    var listId = 'sugg';
+    // While you type, tap a guess instead of typing the whole name.
     var used = {};
-    db.workouts.forEach(function (x) { if (x.type === w.type) x.exercises.forEach(function (e) { used[e.name] = 1; }); });
-    (SUGGEST[w.type] || []).forEach(function (n) { used[n] = 1; });
-    var dl = el('datalist', { id: listId }, Object.keys(used).map(function (n) { return el('option', { value: exName(n) }); }));
-    var input = el('input', { placeholder: tr('Add exercise'), list: listId, enterkeyhint: 'done' });
+    db.workouts.forEach(function (x) { x.exercises.forEach(function (e) { used[e.name] = 1; }); });
+    Object.keys(SUGGEST).forEach(function (t) { SUGGEST[t].forEach(function (n) { used[n] = 1; }); });
+    var names = Object.keys(used);
+    var guesses = el('div', { class: 'chips guesses' });
+    var input = el('input', { placeholder: tr('Add exercise'), enterkeyhint: 'done', autocomplete: 'off' });
+    function guess() {
+      guesses.innerHTML = '';
+      var q = input.value.trim().toLowerCase(); if (!q) return;
+      names.filter(function (n) { return !hasEx(w, n) && (n.toLowerCase().indexOf(q) >= 0 || exName(n).toLowerCase().indexOf(q) >= 0); })
+        .slice(0, 6).forEach(function (n) {
+          guesses.appendChild(el('button', { class: 'chip', text: exName(n), on: { click: function () { input.value = exName(n); add(); } } }));
+        });
+    }
+    input.addEventListener('input', guess);
     function add() {
       var name = canon(input.value); if (!name) { input.focus(); return; }
       var prev = lastTime(name, w);
@@ -922,7 +932,8 @@
       w.exercises.push({ name: name, sets: sets }); save(); renderWorkout(w);
     }
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
-    app.appendChild(el('div', { class: 'add-ex' }, [input, el('button', { text: tr('Add'), on: { click: add } }), dl]));
+    app.appendChild(el('div', { class: 'add-ex' }, [input, el('button', { text: tr('Add'), on: { click: add } })]));
+    app.appendChild(guesses);
 
     // Notes for the day, e.g. "right side felt off". Pain flag shows ⚠ in History.
     app.appendChild(el('div', { class: 'section day-note' }, [
