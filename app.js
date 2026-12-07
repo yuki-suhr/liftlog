@@ -233,7 +233,7 @@
   // devices can be merged without losing anything: the newest edit wins.
   var snap = {}, snapSettings = '';
   function bare(w) { return JSON.stringify(w, function (k, v) { return k === 'updated' ? undefined : v; }); }
-  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.aims || {}, db.queued || {}, db.colors || {}, db.theme || '', db.lang || '', db.style || '', db.looks || [], db.lookText || '']); }
+  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.aims || {}, db.queued || {}, db.colors || {}, db.theme || '', db.lang || '', db.style || '', db.looks || [], db.lookText || '', db.same || {}]); }
   function resetSnap() {
     snap = {};
     db.workouts.forEach(function (w) { snap[w.id] = bare(w); });
@@ -294,7 +294,7 @@
       if (w.date === current.date && (w.created || 0) > (current.created || 0)) continue;
       for (var j = 0; j < w.exercises.length; j++) {
         var ex = logged(w.exercises[j]);
-        if (ex.name.trim().toLowerCase() === key && ex.sets.some(function (s) { return num(s.reps) || num(s.weight); })) {
+        if (sameEx(ex.name, name) && ex.sets.some(function (s) { return num(s.reps) || num(s.weight); })) {
           return { date: w.date, ex: ex };
         }
       }
@@ -391,7 +391,8 @@
     var h = location.hash;
     if (/^#day\//.test(h)) { location.hash = dayFrom === 'cycle' ? '#cycle' : ''; dayFrom = 'home'; return; }
     if (h === '#cycle') { location.hash = cycleFrom === 'home' ? '' : cycleFrom === 'about' ? '#about' : '#settings'; cycleFrom = 'settings'; return; }
-    location.hash = /^#progress\/./.test(h) ? '#progress'
+    location.hash = /^#progress\/./.test(h) ? (progGroup ? '#prog/' + progGroup : '#progress')
+      : /^#prog\//.test(h) ? '#progress'
       : /^#(account|about|colors|language|import|delete-all)$/.test(h) ? '#settings' : '';
   });
   window.addEventListener('hashchange', route);
@@ -458,9 +459,29 @@
     if (fresh && !byId(fresh.id)) fresh = null;
     save();
   }
+  // Same-meaning names count as one: "Seated row" = "Row", "Back extensions" =
+  // "Back extension". Equipment words and plurals are ignored. db.same holds
+  // the ones you confirmed ("Is it this one?").
+  var FILLER = ['seated', 'machine', 'cable', 'dumbbell', 'db', 'barbell', 'bb', 'smith', 'standing', 'lying', 'weighted', 'the'];
+  function words(n) {
+    var w = n.trim().toLowerCase().replace(/[-_/]/g, ' ').split(/\s+/).filter(Boolean);
+    var out = w.filter(function (x) { return FILLER.indexOf(x) < 0; })
+      .map(function (x) { return x.length > 3 && /[^s]s$/.test(x) ? x.slice(0, -1) : x; });
+    return out.length ? out : w;
+  }
+  function nameKey(n) {
+    var l = n.trim().toLowerCase(), to = db.same && db.same[l];
+    return words(to || l).join(' ');
+  }
+  function sameEx(a, b) { return nameKey(a) === nameKey(b); }
+  // Not sure: they share a main word, e.g. "Chest-supported row" and "Row".
+  var LOOSE = ['arm', 'leg', 'single', 'press', 'raise', 'curl', 'extension', 'fly', 'up', 'kick', 'back', 'side', 'one'];
+  function nearEx(a, b) {
+    var wb = words(b);
+    return words(a).some(function (x) { return x.length > 2 && LOOSE.indexOf(x) < 0 && wb.indexOf(x) >= 0; });
+  }
   function hasEx(w, name) {
-    var k = name.trim().toLowerCase();
-    return w.exercises.some(function (e) { return e.name.trim().toLowerCase() === k; });
+    return w.exercises.some(function (e) { return sameEx(e.name, name); });
   }
 
   function renderHome() {
@@ -1053,10 +1074,9 @@
     return b;
   }
   function renameIn(w, old, nu) {
-    var k = old.trim().toLowerCase(), nk = nu.trim().toLowerCase(), keep = null;
+    var keep = null;
     w.exercises = w.exercises.filter(function (e) {
-      var ek = e.name.trim().toLowerCase();
-      if (ek !== k && ek !== nk) return true;
+      if (!sameEx(e.name, old) && !sameEx(e.name, nu)) return true;
       e.name = nu;
       if (!keep) { keep = e; return true; }
       keep.sets = keep.sets.concat(e.sets); return false;
@@ -1066,7 +1086,7 @@
     db.workouts.forEach(function (w) { if (hasEx(w, old)) renameIn(w, old, nu); });
     var k = old.trim().toLowerCase();
     Object.keys(db.queued || {}).forEach(function (t) {
-      db.queued[t] = db.queued[t].map(function (n) { return n.trim().toLowerCase() === k ? nu : n; })
+      db.queued[t] = db.queued[t].map(function (n) { return sameEx(n, old) ? nu : n; })
         .filter(function (n, i, a) { return a.indexOf(n) === i; });
     });
   }
@@ -1177,7 +1197,7 @@
     var key = name.trim().toLowerCase(), days = {};
     db.workouts.forEach(function (w) {
       w.exercises.forEach(function (ex) {
-        if (ex.name.trim().toLowerCase() !== key) return;
+        if (!sameEx(ex.name, name)) return;
         ex = logged(ex);
         var top = maxWeight(ex), txt = setsText(ex);
         if (!txt) return;
@@ -1191,49 +1211,70 @@
     return Object.keys(days).sort().map(function (k) { return days[k]; });
   }
 
+  // Progress: one button per day type. Tap it to see that type's exercises.
+  function progRows() {
+    var names = {};
+    sorted().forEach(function (w) { w.exercises.forEach(function (e) {
+      var n = e.name.trim(), k = n && nameKey(n); if (k && !names[k]) names[k] = n;
+    }); });
+    return Object.keys(names).map(function (k) { return { name: names[k], h: historyOf(names[k]) }; })
+      .filter(function (r) { return r.h.length; });
+  }
   function renderProgress() {
     titleEl.textContent = tr('Progress');
     backBtn.hidden = false;
     app.innerHTML = '';
-    var names = {};
-    sorted().forEach(function (w) { w.exercises.forEach(function (e) {
-      var n = e.name.trim(); if (n && !names[n.toLowerCase()]) names[n.toLowerCase()] = n;
-    }); });
-    var rows = Object.keys(names).map(function (k) { return { name: names[k], h: historyOf(names[k]) }; })
-      .filter(function (r) { return r.h.length; });
+    progGroup = null;
+    var rows = progRows(), ch = cardioHistory();
     var list = el('div', { class: 'list' });
-    if (!rows.length) list.appendChild(el('p', { class: 'empty', text: tr('Log a workout and your progress shows up here.') }));
     TYPES.forEach(function (t) {
       var mine = rows.filter(function (r) { return r.h[r.h.length - 1].type === t; });
-      if (!mine.length) return;
-      list.appendChild(el('h2', { class: 'grp', text: label(t) }));
-      mine.forEach(function (r) {
-        var first = r.h[0].top, last = r.h[r.h.length - 1].top, diff = last - first;
-        list.appendChild(swipeRow(el('button', { class: 'row prog', on: { click: function () {
-          location.hash = '#progress/' + encodeURIComponent(r.name);
-        } } }, [
-          el('div', { class: 'prog-head' }, [
-            el('div', { class: 'grow' }, [
-              el('div', { text: exName(r.name) }),
-              el('div', { class: 'sub', text: (r.h.length === 1 ? tr('1 day') : tr('{0} days', r.h.length)) +
-                (r.h.length > 1 ? ' · ' + first + ' → ' + last + ' ' + db.unit : '') })
-            ]),
-            el('span', { class: 'top-w', text: last + ' ' + db.unit }),
-            diff ? el('span', { class: 'delta ' + (diff > 0 ? 'up' : 'down'), text: (diff > 0 ? '+' : '') + fmt(diff) }) : null
+      var n = mine.length + (t === 'cardio' && ch.length ? 1 : 0);
+      if (!n) return;
+      var first = mine.concat(t === 'cardio' && ch.length ? [{ h: ch }] : []).map(function (r) { return r.h[0].date; }).sort()[0];
+      list.appendChild(el('button', { class: 'row prog-grp', style: '--c:' + COLOR[t], on: { click: function () { location.hash = '#prog/' + t; } } }, [
+        el('span', { class: 'dot' }),
+        el('div', { class: 'grow' }, [el('b', { text: label(t) }),
+          el('div', { class: 'sub', text: (n === 1 ? tr('1 exercise') : tr('{0} exercises', n)) + ' · ' + tr('Since {0}', niceDate(first).replace(/^[^,]*, /, '')) })]),
+        el('span', { class: 'chev', text: '›' })
+      ]));
+    });
+    if (!list.children.length) list.appendChild(el('p', { class: 'empty', text: tr('Log a workout and your progress shows up here.') }));
+    app.appendChild(list);
+  }
+  var progGroup = null;
+  function renderProgGroup(t) {
+    titleEl.textContent = label(t);
+    backBtn.hidden = false;
+    app.innerHTML = '';
+    progGroup = t;
+    var mine = progRows().filter(function (r) { return r.h[r.h.length - 1].type === t; });
+    var list = el('div', { class: 'list' });
+    mine.forEach(function (r) {
+      var first = r.h[0].top, last = r.h[r.h.length - 1].top, diff = last - first;
+      list.appendChild(swipeRow(el('button', { class: 'row prog', on: { click: function () {
+        location.hash = '#progress/' + encodeURIComponent(r.name);
+      } } }, [
+        el('div', { class: 'prog-head' }, [
+          el('div', { class: 'grow' }, [
+            el('div', { text: exName(r.name) }),
+            el('div', { class: 'sub', text: (r.h.length === 1 ? tr('1 day') : tr('{0} days', r.h.length)) +
+              (r.h.length > 1 ? ' · ' + first + ' → ' + last + ' ' + db.unit : '') })
           ]),
-          mini(r.h, COLOR[t], db.unit)
-        ]), function () {
-          // Swipe left: delete this exercise from every workout (with Undo).
-          var n = db.workouts.filter(function (w) { return hasEx(w, r.name); }).length;
-          if (!confirm(tr('Delete {0} from all {1} workouts? Other exercises stay.', exName(r.name), n))) { var y = window.scrollY; route(); window.scrollTo(0, y); return; }
-          dropExercise(r.name, function () { return true; }, tr('{0} deleted', exName(r.name)));
-        }));
-      });
+          el('span', { class: 'top-w', text: last + ' ' + db.unit }),
+          diff ? el('span', { class: 'delta ' + (diff > 0 ? 'up' : 'down'), text: (diff > 0 ? '+' : '') + fmt(diff) }) : null
+        ]),
+        mini(r.h, COLOR[t], db.unit)
+      ]), function () {
+        // Swipe left: delete this exercise from every workout (with Undo).
+        var n = db.workouts.filter(function (w) { return hasEx(w, r.name); }).length;
+        if (!confirm(tr('Delete {0} from all {1} workouts? Other exercises stay.', exName(r.name), n))) { var y = window.scrollY; route(); window.scrollTo(0, y); return; }
+        dropExercise(r.name, function () { return true; }, tr('{0} deleted', exName(r.name)));
+      }));
     });
     // Cardio: minutes each day.
-    var ch = cardioHistory();
+    var ch = t === 'cardio' ? cardioHistory() : [];
     if (ch.length) {
-      list.appendChild(el('h2', { class: 'grp', text: tr('Cardio') }));
       list.appendChild(el('div', { class: 'row prog static' }, [
         el('div', { class: 'prog-head' }, [
           el('div', { class: 'grow' }, [el('div', { text: tr('Cardio warm-up') }),
@@ -1243,6 +1284,7 @@
         mini(ch, 'var(--muted)', tr('min'))
       ]));
     }
+    if (!list.children.length) list.appendChild(el('p', { class: 'empty', text: tr('Log a workout and your progress shows up here.') }));
     app.appendChild(list);
   }
   function fmt(n) { return String(Math.round(n * 10) / 10); }
@@ -1259,6 +1301,12 @@
 
   // Small line graph for the Progress list: date across, heaviest weight up.
   // Faint dots = the other sets that day. Start and latest values labelled.
+  // "Mar 3" this year, "Mar 3, 2025" for older days.
+  function dayLabel(iso) {
+    var p = iso.split('-'), o = { month: 'short', day: 'numeric' };
+    if (+p[0] !== new Date().getFullYear()) o.year = 'numeric';
+    return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(locale(), o);
+  }
   function fewDays() { return el('p', { class: 'sub few-days', text: tr('Log 2+ sessions to see your trend.') }); }
   function mini(h, color, unit) {
     if (h.length < 2) return fewDays();
@@ -1290,7 +1338,7 @@
       svg.appendChild(v);
       var p = d.date.split('-');
       var t = s('text', { x: x(d) + dx, y: H - 3, 'text-anchor': anchor, class: 'axis' });
-      t.textContent = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
+      t.textContent = dayLabel(d.date);
       svg.appendChild(t);
     }
     lbl(h[0], 0);
@@ -1361,7 +1409,7 @@
     db.workouts.slice().forEach(function (w) {
       if (!which(w) || !hasEx(w, name)) return;
       before.push({ w: w, ex: w.exercises.slice(), idx: db.workouts.indexOf(w) });
-      w.exercises = w.exercises.filter(function (e) { return e.name.trim().toLowerCase() !== k; });
+      w.exercises = w.exercises.filter(function (e) { return !sameEx(e.name, name); });
       if (!w.exercises.length && !w.cardio && !w.note) {
         db.workouts.splice(db.workouts.indexOf(w), 1);
         db.deleted = db.deleted || {}; db.deleted[w.id] = now; gone.push(w);
@@ -1410,7 +1458,7 @@
       if (i && h.length === 1) return;
       var p = d.date.split('-');
       var t = s('text', { x: x(d), y: H - 6, 'text-anchor': h.length === 1 ? 'middle' : i ? 'end' : 'start', class: 'axis' });
-      t.textContent = new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
+      t.textContent = dayLabel(d.date);
       svg.appendChild(t);
     });
     if (h.length > 1) svg.appendChild(s('polyline', { points: h.map(function (d) { return x(d) + ',' + y(d.top); }).join(' '),
@@ -1437,10 +1485,30 @@
   }
 
   // ---------- goals ----------
-  function inRoutine(name, type) {
-    var last = sorted().filter(function (x) { return x.type === type && x.exercises.length; })[0];
-    var q = (db.queued && db.queued[type]) || [];
-    return (last && hasEx(last, name)) || q.some(function (n) { return n.toLowerCase() === name.toLowerCase(); });
+  // Names in your routine: the latest workout of each day type + ones waiting.
+  function routineNames() {
+    var out = [];
+    TYPES.forEach(function (t) {
+      var last = sorted().filter(function (x) { return x.type === t && x.exercises.length; })[0];
+      (last ? last.exercises.map(function (e) { return e.name; }) : []).concat((db.queued && db.queued[t]) || [])
+        .forEach(function (n) { out.push({ name: n, type: t }); });
+    });
+    return out;
+  }
+  // Already in your routine (any day, same meaning)? Returns that day type.
+  function inRoutine(name) {
+    var hit = routineNames().filter(function (r) { return sameEx(r.name, name); })[0];
+    return hit ? hit.type : null;
+  }
+  // + in Goals. A close name already in your routine asks "Is it this one?".
+  function addGoalEx(name, type) {
+    var near = routineNames().filter(function (r) { return nearEx(r.name, name); });
+    for (var i = 0; i < near.length; i++) {
+      if (confirm(tr('Is it this one? “{0}” on your {1} day', exName(near[i].name), label(near[i].type)))) {
+        db.same = db.same || {}; db.same[name.trim().toLowerCase()] = near[i].name; save(); return;
+      }
+    }
+    addToRoutine(name, type);
   }
   function addToRoutine(name, type) {
     var t = sorted().filter(function (x) { return x.type === type && x.date === today(); })[0];
@@ -1570,7 +1638,7 @@
 
   // One exercise row: picture, name, a line under it, add button, how-to.
   function exRow(name, key, sub, redraw, into) {
-    var type = EXI[name][0], has = inRoutine(name, type), open = !!openGuide[key];
+    var type = EXI[name][0], has = inRoutine(name), open = !!openGuide[key];
     var guide = GUIDES && GUIDES.info(name);
     into.appendChild(el('div', { class: 'row static ex-row' }, [
       guide && el('div', { class: 'thumb' }, [GUIDES.draw(name, COLOR[type])]),
@@ -1580,10 +1648,10 @@
         guide && el('button', { class: 'more', 'aria-expanded': open ? 'true' : 'false', text: open ? tr('Less ▴') : tr('More info ▾'),
           on: { click: function () { openGuide[key] = !open; redraw(); } } })
       ]),
-      has ? el('span', { class: 'added', text: '✓ ' + short(type) })
+      has ? el('span', { class: 'added', text: '✓ ' + short(has) })
           : el('button', { class: 'add-btn ' + type, text: '+ ' + short(type),
               'aria-label': tr('Add {0} to {1} day', exName(name), label(type)),
-              on: { click: function () { addToRoutine(name, type); redraw(); } } })
+              on: { click: function () { addGoalEx(name, type); redraw(); } } })
     ]));
     if (guide && open) into.appendChild(guideBox(name, guide, type));
   }
@@ -1604,9 +1672,9 @@
       var reps = p[1] + ' × ' + p[2] + (p[3] === 's' ? ' ' + tr('sec') : p[3] === 'side' ? ' ' + tr('each side') : '');
       exRow(p[0], 'look/' + L.id + '/' + p[0], el('div', { class: 'sub wrap' }, [el('b', { class: 'reps-plan', text: reps }), ' · ' + hintText(p[0])]), redraw, sec);
     });
-    var missing = L.plan.filter(function (p) { return !inRoutine(p[0], EXI[p[0]][0]); });
+    var missing = L.plan.filter(function (p) { return !inRoutine(p[0]); });
     if (missing.length > 1) sec.appendChild(el('button', { class: 'ghost add-all', text: tr('Add all {0} to my days', missing.length), on: { click: function () {
-      missing.forEach(function (p) { addToRoutine(p[0], EXI[p[0]][0]); }); redraw();
+      missing.forEach(function (p) { addGoalEx(p[0], EXI[p[0]][0]); }); redraw();
     } } }));
     return sec;
   }
@@ -1661,9 +1729,10 @@
         var slot = el('span');
         function draw() {
           slot.innerHTML = '';
-          slot.appendChild(inRoutine(name, type) ? el('span', { class: 'added', text: '✓ ' + short(type) })
+          var has = inRoutine(name);
+          slot.appendChild(has ? el('span', { class: 'added', text: '✓ ' + short(has) })
             : el('button', { class: 'add-btn ' + type, text: '+ ' + short(type), 'aria-label': tr('Add {0} to {1} day', exName(name), label(type)),
-                on: { click: function () { addToRoutine(name, type); draw(); } } }));
+                on: { click: function () { addGoalEx(name, type); draw(); } } }));
         }
         draw();
         body.appendChild(el('div', { class: 'coach-ex' }, [el('span', { class: 'grow', text: exName(name) }), slot]));
@@ -3478,6 +3547,7 @@
     if (w) renderWorkout(w);
     else if (p) renderExercise(decodeURIComponent(p[1]));
     else if (h === '#progress') renderProgress();
+    else if (/^#prog\/(upper|lower|core|cardio)$/.test(h)) renderProgGroup(h.slice(6));
     else if (h === '#goals') renderGoals();
     else if (h === '#account' && cloudOn()) renderAccount();
     else if (h === '#colors') renderColors();
