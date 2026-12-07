@@ -661,11 +661,10 @@
     for (var i = 0; i < 7; i++) { // Sun..Sat labels
       grid.appendChild(el('div', { class: 'cal-wd', text: new Date(2023, 11, 31 + i).toLocaleDateString(locale(), { weekday: 'narrow' }) }));
     }
-    var first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate(), inMonth = 0;
+    var first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate();
     for (i = 0; i < first; i++) grid.appendChild(el('div'));
     for (var d = 1; d <= days; d++) {
       var iso = y + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d, ws = st.byDay[iso];
-      if (ws) inMonth++;
       var types = ws ? ws.map(function (w) { return w.type; }).filter(function (x, k, a) { return a.indexOf(x) === k; }) : [];
       var bg = types.length === 1 ? COLOR[types[0]] : types.length ? 'linear-gradient(135deg, ' + types.map(function (x) { return COLOR[x]; }).join(', ') + ')' : '';
       var pd = !per[iso] && pre[iso];
@@ -718,9 +717,10 @@
         anyMoon ? el('span', { class: 'lg' }, [el('span', { class: 'moonmk new' }), ' ' + tr('New moon')]) : null
       ]) : null,
       cOn && !calYear ? el('p', { class: 'cal-tip', text: tr('Tap a day to log symptoms.') }) : null,
-      opts.cycle ? null : !calYear && calMonth !== t.slice(0, 7) ? el('p', { class: 'cal-sum', text: inMonth === 1 ? tr('1 day this month') : tr('{0} days this month', inMonth) }) : null,
       opts.cycle ? null : el('div', { class: 'stats' }, [
-        stat(tr('This month'), String(st.month)),
+        // Workouts in the month you're looking at, past months too.
+        stat(calMonth === t.slice(0, 7) ? tr('This month') : new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: 'long' }),
+          String(Object.keys(st.byDay).reduce(function (n, k) { return n + (k.slice(0, 7) === calMonth ? 1 : 0); }, 0))),
         stat(tr('This year'), String(st.year)),
         stat(tr('Week streak'), String(st.streak))
       ]),
