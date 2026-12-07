@@ -884,7 +884,6 @@
   }
 
   // ---------- workout ----------
-  var finishedId = null;
   function renderWorkout(w) {
     titleEl.textContent = label(w.type);
     backBtn.hidden = false;
@@ -947,24 +946,21 @@
         on: { input: function (e) { var v = e.target.value; if (v.trim()) w.note = v; else delete w.note; save(); } } }, [w.note || ''])
     ]));
 
-    // Finished: blank exercises (no set filled in) are removed, then a cheer.
+    // Finished: blank exercises (no set filled in) are removed, then back home.
     app.appendChild(el('button', { class: 'primary wide finish', text: tr('Finished with workout'), on: { click: function () {
       w.exercises = w.exercises.filter(function (e) {
         return e.sets.some(function (s) { return isDone(s) && (num(s.reps) || num(s.weight)); });
       });
       save();
       if (!filled(w)) { removeWorkout(w); return; }
-      finishedId = w.id; renderWorkout(w);
-      var c = document.querySelector('.day-cheer'); if (c) c.scrollIntoView({ block: 'center' });
+      location.hash = '';
     } } }));
+    // A cheer right under Finished. A different line each day.
+    app.appendChild(el('p', { class: 'day-cheer', text: window.LIFTLOG_CHEERS ? window.LIFTLOG_CHEERS.pick(w.date, lang) : '' }));
     app.appendChild(el('button', { class: 'danger', text: tr('Delete this workout'), on: { click: function () {
       if (!confirm(tr('Delete this workout?'))) return;
       removeWorkout(w);
     } } }));
-    // A cheer after you tap Finished. A different line each day.
-    var ch = el('p', { class: 'day-cheer', text: window.LIFTLOG_CHEERS ? window.LIFTLOG_CHEERS.pick(w.date, lang) : '' });
-    ch.hidden = finishedId !== w.id;
-    app.appendChild(ch);
   }
 
   // Optional cardio warm-up, e.g. Stairmaster for 10 minutes.

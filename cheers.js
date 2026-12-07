@@ -41,7 +41,12 @@ window.LIFTLOG_CHEERS = (function () {
     ['Keep stacking days like this.', '이런 날을 계속 쌓아가자.', 'Sigue sumando días como este.'],
     ['Look who didn’t skip.', '오늘 안 빠진 사람 누구게?', 'Mira quién no faltó.'],
     ['Sweaty and proud.', '땀 흘리고 뿌듯하게.', 'Sudada y orgullosa.'],
-    ['You make this look easy.', '너무 쉽게 하는 것 같아.', 'Haces que parezca fácil.']
+    ['You make this look easy.', '너무 쉽게 하는 것 같아.', 'Haces que parezca fácil.'],
+    ['Oh my God, you showed up for yourself today. Be proud of that.', '세상에, 오늘도 나를 위해 나왔어. 진짜 자랑스러워해도 돼.', 'Dios mío, hoy viniste por ti. Siéntete orgullosa.'],
+    ['You showed up for yourself, and that’s what matters.', '나를 위해 나왔다는 것, 그게 제일 중요해.', 'Viniste por ti, y eso es lo que importa.'],
+    ['Okay but who said you could be this dedicated?', '아니 누가 이렇게까지 열심히 하래?', '¿Pero quién te dijo que podías ser tan dedicada?'],
+    ['Main character just finished her workout.', '주인공 방금 운동 끝냄.', 'La protagonista acaba de terminar su entrenamiento.'],
+    ['Literally obsessed with how consistent you are.', '너 꾸준한 거 진짜 너무 멋있어.', 'Literal, me encanta lo constante que eres.']
   ];
   var NEW_YEAR = [
     ['Dang, already started on the New Year’s resolution?', '와, 벌써 새해 목표 시작했어?', '¡Vaya! ¿Ya empezaste con el propósito de Año Nuevo?'],
@@ -53,7 +58,10 @@ window.LIFTLOG_CHEERS = (function () {
     ['Starting the week strong.', '한 주를 힘차게 시작!', 'Empezando la semana con fuerza.']
   ];
   var FRIDAY = [['Friday workout? Respect.', '금요일에 운동? 존경해.', '¿Entrenar un viernes? Respeto.']];
-  var WEEKEND = [['Weekend workout? You’re different.', '주말에 운동? 너 좀 다르다.', '¿Entrenar el fin de semana? Eres otra cosa.']];
+  var WEEKEND = [
+    ['Weekend workout? You’re different.', '주말에 운동? 너 좀 다르다.', '¿Entrenar el fin de semana? Eres otra cosa.'],
+    ['Oh my God, working out on the weekend? You’re a different species.', '세상에, 주말에 운동? 너 완전 다른 종족이야.', 'Dios mío, ¿entrenando el fin de semana? Eres de otra especie.']
+  ];
   var LANGS = { en: 0, ko: 1, es: 2 };
 
   function hash(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003; return h; }
