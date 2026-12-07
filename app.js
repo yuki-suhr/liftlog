@@ -657,7 +657,7 @@
     opts = opts || {};
     var again = opts.redraw || renderHome;
     var st = stats(), t = today(), per = periodDays(), pre = predictedDays(), anyPer = false, anyPred = false, anyFert = false, anySym = false, anyMoon = false;
-    var cOn = cycOn(), logs = cOn ? cyc().log : {}, near = cOn && !opts.cycle ? nearPeriod() : {};
+    var cOn = cycOn(), logs = cOn ? cyc().log : {};
     calMonth = calMonth || t.slice(0, 7);
     var y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7);
     function shift(n) { var d = new Date(y, m - 1 + n, 1), sy = window.scrollY; calMonth = isoOf(d).slice(0, 7); calSlide = n > 0 ? 'next' : 'prev'; again(); window.scrollTo(0, sy); }
@@ -715,15 +715,12 @@
       if (pd === 'pred') anyPred = true;
       if (pd === 'fert' || pd === 'ov') anyFert = true;
       var lab = per[iso] ? tr('Period') : pd === 'pred' ? tr('Predicted period') : pd === 'ov' ? tr('Possible ovulation') : pd === 'fert' ? tr('Possible fertile day') : '';
-      // With period tracking on, any past day opens its symptoms page
-      // (a workout day that isn't a period day still opens the workout).
       var sym = hasLog(logs[iso]), mk = opts.cycle ? moonMark(iso) : '';
       if (mk) anyMoon = true;
       if (sym) anySym = true;
-      // Period section: every past day opens the day page. Home: only days
-      // near a period (once one is logged) or with a check-in; other days
-      // open the workout like before.
-      var toDay = cOn && iso <= t && (opts.cycle || near[iso] || sym || !ws);
+      // With period tracking on, every past day opens the day page
+      // (check-in on top, then workouts).
+      var toDay = cOn && iso <= t;
       var tap = toDay ? (function (d0) { return function () { dayFrom = opts.cycle ? 'cycle' : 'home'; location.hash = '#day/' + d0; }; })(iso)
         : ws ? (function (w) { return function () { location.hash = '#w/' + w.id; }; })(ws[0]) : null;
       grid.appendChild(el(tap ? 'button' : 'div', { class: 'cal-d' + (ws ? ' on' : '') + (iso === t ? ' today' : ''),
@@ -2098,7 +2095,12 @@
     var out = [
       el('div', { class: 'gl', text: tr('Energy') }), seg('e', [['good', 'Good'], ['ok', 'OK'], ['low', 'Low']]),
       el('div', { class: 'gl', text: tr('Pain or cramps') }), seg('p', [['none', 'None'], ['some', 'Some'], ['bad', 'Bad']]),
-      el('div', { class: 'gl', text: tr('Flow') }), seg('f', [['none', 'None'], ['light', 'Light'], ['med', 'Medium'], ['heavy', 'Heavy']])
+      el('div', { class: 'gl', text: tr('Flow') }), seg('f', [['none', 'None'], ['light', 'Light'], ['med', 'Medium'], ['heavy', 'Heavy']]),
+      el('div', { class: 'gl', text: tr('Hours of sleep') }),
+      el('input', { class: 'sleep-in', type: 'text', inputmode: 'decimal', placeholder: '0', value: e.sl != null ? String(e.sl) : '', 'aria-label': tr('Hours of sleep'), on: { change: function (ev) {
+        var v = parseFloat(String(ev.target.value).replace(',', '.'));
+        edit(function (x) { if (v >= 0 && v <= 24) x.sl = Math.round(v * 4) / 4; else delete x.sl; });
+      } } })
     ];
     if (!full) return out;
     var sy = e.s || [];
@@ -2133,17 +2135,6 @@
     return out;
   }
 
-  // Days on a period or within 3 days of a period start (logged or
-  // predicted). Empty until a period is logged.
-  function nearPeriod() {
-    var out = {}, c = cyc();
-    if (!c.starts.length) return out;
-    var pd = periodDays(); Object.keys(pd).forEach(function (k) { out[k] = 1; });
-    var p = predict(c), pts = c.starts.map(dayNum);
-    if (p) pts.push(p.next);
-    pts.forEach(function (n) { for (var k = -3; k <= 3; k++) out[isoDay(n + k)] = 1; });
-    return out;
-  }
   // The period (its start date) that covers day d, or null.
   function periodOf(c, d) {
     var s = c.starts.slice().sort(), n = dayNum(d), P = perLen(c).len;
@@ -2233,6 +2224,7 @@
   }
 
   var dayFrom = 'home';
+  var dayFeelOpen = false;
   function renderDay(d) {
     titleEl.textContent = dayText(dayNum(d), true);
     backBtn.hidden = false;
@@ -2244,6 +2236,13 @@
         el('span', { class: 'day-t', text: info ? (mode === 'none' ? tr('Cycle day {0}', info.day) : tr('Cycle day {0}', info.day) + ' · ' + cl(CY.phases[info.phase].name)) : tr('No cycle info yet') })])
     ]);
     app.appendChild(head);
+    // Check-in first, folded: tap + / − to show or hide it.
+    var feel = el('div', { class: 'section day-feel' + (dayFeelOpen ? ' open' : '') }, [
+      el('button', { class: 'feel-head', 'aria-expanded': dayFeelOpen ? 'true' : 'false', on: { click: function () { dayFeelOpen = !dayFeelOpen; redraw(); } } }, [
+        el('h3', { class: 'deco grow', text: tr('How did you feel?') }), el('span', { class: 'pm', 'aria-hidden': 'true', text: dayFeelOpen ? '−' : '+' })])
+    ]);
+    if (dayFeelOpen) checkin(d, true, redraw).forEach(function (n) { feel.appendChild(n); });
+    app.appendChild(feel);
     // Workout: open what you logged, or log one for this day.
     var ws = db.workouts.filter(function (w) { return w.date === d; });
     var wk = el('div', { class: 'section day-wk' }, [el('h3', { class: 'deco', text: tr('Workout') })]);
@@ -2257,7 +2256,6 @@
     })));
     app.appendChild(wk);
     app.appendChild(periodEditor(c, d, redraw));
-    app.appendChild(el('div', { class: 'section' }, [el('h3', { class: 'deco', text: tr('How did you feel?') })].concat(checkin(d, true, redraw))));
     app.appendChild(el('p', { class: 'cyc-private', text: tr('Saved on this phone, and to your account when you’re signed in. Never put in backup files.') }));
   }
 
