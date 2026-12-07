@@ -884,6 +884,7 @@
   }
 
   // ---------- workout ----------
+  var finishedId = null;
   function renderWorkout(w) {
     titleEl.textContent = label(w.type);
     backBtn.hidden = false;
@@ -935,13 +936,23 @@
         on: { input: function (e) { var v = e.target.value; if (v.trim()) w.note = v; else delete w.note; save(); } } }, [w.note || ''])
     ]));
 
+    // Finished: blank exercises (no set filled in) are removed, then a cheer.
+    app.appendChild(el('button', { class: 'primary wide finish', text: tr('Finished with workout'), on: { click: function () {
+      w.exercises = w.exercises.filter(function (e) {
+        return e.sets.some(function (s) { return isDone(s) && (num(s.reps) || num(s.weight)); });
+      });
+      save();
+      if (!filled(w)) { removeWorkout(w); return; }
+      finishedId = w.id; renderWorkout(w);
+      var c = document.querySelector('.day-cheer'); if (c) c.scrollIntoView({ block: 'center' });
+    } } }));
     app.appendChild(el('button', { class: 'danger', text: tr('Delete this workout'), on: { click: function () {
       if (!confirm(tr('Delete this workout?'))) return;
       removeWorkout(w);
     } } }));
-    // A small cheer once something is logged. Same line all day.
+    // A cheer after you tap Finished. A different line each day.
     var ch = el('p', { class: 'day-cheer', text: window.LIFTLOG_CHEERS ? window.LIFTLOG_CHEERS.pick(w.date, lang) : '' });
-    ch.hidden = !filled(w);
+    ch.hidden = finishedId !== w.id;
     app.appendChild(ch);
   }
 
@@ -1083,7 +1094,9 @@
       function field(key, lbl) {
         var reps = key === 'reps';
         // Text, not number: a number box changes when you scroll over it.
-        return el('input', { type: 'text', inputmode: 'decimal', value: s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
+        // Not done yet: last time's number shows as a grey hint. ✓ saves it;
+        // typing a different number replaces it.
+        return el('input', { type: 'text', inputmode: 'decimal', value: isDone(s) ? s[key] : '', placeholder: isDone(s) ? '' : s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
           autocomplete: 'off', on: { input: function (e) {
             var v = reps ? cleanReps(e.target.value) : cleanWeight(e.target.value);
             if (v !== e.target.value) e.target.value = v;
@@ -1096,12 +1109,13 @@
         if (isDone(s)) s.done = false; else delete s.done;
         tick.setAttribute('aria-pressed', String(isDone(s))); tick.textContent = isDone(s) ? '✓' : String(j + 1);
         row.classList.toggle('todo', !isDone(s)); save();
-        var ch = document.querySelector('.day-cheer'); if (ch) ch.hidden = !filled(w);
+        [rIn, wIn].forEach(function (inp, k) { var v = s[k ? 'weight' : 'reps']; inp.value = isDone(s) ? v : ''; inp.placeholder = isDone(s) ? '' : v; });
       } } });
+      var rIn = field('reps', 'Reps'), wIn = field('weight', 'Weight');
       var row = el('tr', { class: isDone(s) ? '' : 'todo' }, [
         el('td', { class: 'n' }, [tick]),
-        el('td', {}, [field('reps', 'Reps')]),
-        el('td', {}, [field('weight', 'Weight')]),
+        el('td', {}, [rIn]),
+        el('td', {}, [wIn]),
         el('td', { class: 'r' }, [el('button', { class: 'again', 'aria-label': tr('Copy set {0}', j + 1), title: tr('Copy set {0}', j + 1), on: { click: function () {
           ex.sets.splice(j + 1, 0, todo(s)); save(); renderWorkout(w);
         } } })]),
