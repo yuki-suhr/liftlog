@@ -716,7 +716,7 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .ring-btn { margin-top: 6px; background: var(--soft); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 10px 22px; font-size: 16px; font-weight: 600; }
 .ring-moon { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; margin-top: 4px; }
 .strip-box { padding-top: 4px; }
-.strip { overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+.strip { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
 .strip::-webkit-scrollbar { display: none; }
 .strip-svg { display: block; }
 .strip-wd { font-size: 10px; fill: var(--muted); letter-spacing: .06em; }
