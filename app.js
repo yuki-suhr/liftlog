@@ -941,8 +941,10 @@
       typeToggle
     ]));
 
-    var easy = easyBox(w, function () { var y = window.scrollY; renderWorkout(w); window.scrollTo(0, y); });
+    var wRedraw = function () { var y = window.scrollY; renderWorkout(w); window.scrollTo(0, y); };
+    var easy = easyBox(w, wRedraw);
     if (easy) app.appendChild(easy);
+    app.appendChild(feelBox(w.date, wRedraw));
     app.appendChild(cardioSection(w));
     w.exercises.forEach(function (ex, i) { app.appendChild(exerciseCard(w, ex, i)); });
 
@@ -1971,7 +1973,7 @@
     if (e.e) bits.push(tr({ good: 'Good energy', ok: 'OK energy', low: 'Low energy' }[e.e]));
     if (e.p && e.p !== 'none') bits.push(tr({ some: 'Some pain', bad: 'Bad pain' }[e.p]));
     if (e.f && e.f !== 'none') bits.push(tr({ light: 'Light flow', med: 'Medium flow', heavy: 'Heavy flow' }[e.f]));
-    if (e.m) bits.push(tr(MOODS.filter(function (m) { return m[0] === e.m; })[0][1]));
+    moods(e).forEach(function (k) { var m = MOODS.filter(function (x) { return x[0] === k; })[0]; if (m) bits.push(tr(m[1])); });
     (e.s || []).forEach(function (k) { var m = SYMPTOMS.filter(function (x) { return x[0] === k; })[0]; if (m) bits.push(tr(m[1])); });
     return bits.join(' · ');
   }
@@ -2072,17 +2074,19 @@
 
   var MOODS = [['happy', 'Happy'], ['calm', 'Calm'], ['low', 'Down'], ['irritable', 'Irritable'], ['anxious', 'Anxious']];
   var SYMPTOMS = [['cramps', 'Cramps'], ['bloating', 'Bloating'], ['headache', 'Headache'], ['fatigue', 'Tired'], ['cravings', 'Cravings'],
-    ['acne', 'Acne'], ['back', 'Back pain'], ['breasts', 'Sore breasts'], ['nausea', 'Nausea'], ['sleep', 'Poor sleep']];
+    ['acne', 'Acne'], ['back', 'Back pain'], ['breasts', 'Sore breasts'], ['nausea', 'Nausea'], ['sleep', 'Poor sleep'], ['diarrhea', 'Diarrhea'], ['constipation', 'Constipation']];
+  // Moods: pick as many as you like (older check-ins saved just one).
+  function moods(e) { return Array.isArray(e.m) ? e.m : e.m ? [e.m] : []; }
   function hasLog(e) { return !!e && Object.keys(e).length > 0; }
   // Check-in for one day. full = also mood, symptoms and a note.
   function checkin(d, full, redraw) {
     var e = cyc().log[d] || {};
-    function edit(fn) {
+    function edit(fn, quiet) {
       var x = cyc(), o = x.log[d] = x.log[d] || {};
       fn(o);
       Object.keys(o).forEach(function (k) { if (o[k] === '' || (Array.isArray(o[k]) && !o[k].length)) delete o[k]; });
       if (!Object.keys(o).length) delete x.log[d];
-      cycSave(x); redraw();
+      cycSave(x); if (!quiet) redraw();
     }
     function seg(key, opts) {
       return el('div', { class: 'seg' }, opts.map(function (o) {
@@ -2095,20 +2099,20 @@
     var out = [
       el('div', { class: 'gl', text: tr('Energy') }), seg('e', [['good', 'Good'], ['ok', 'OK'], ['low', 'Low']]),
       el('div', { class: 'gl', text: tr('Pain or cramps') }), seg('p', [['none', 'None'], ['some', 'Some'], ['bad', 'Bad']]),
-      el('div', { class: 'gl', text: tr('Flow') }), seg('f', [['none', 'None'], ['light', 'Light'], ['med', 'Medium'], ['heavy', 'Heavy']]),
+      cycOn() ? el('div', { class: 'gl', text: tr('Flow') }) : null, cycOn() ? seg('f', [['none', 'None'], ['light', 'Light'], ['med', 'Medium'], ['heavy', 'Heavy']]) : null,
       el('div', { class: 'gl', text: tr('Hours of sleep') }),
-      el('input', { class: 'sleep-in', type: 'text', inputmode: 'decimal', placeholder: '0', value: e.sl != null ? String(e.sl) : '', 'aria-label': tr('Hours of sleep'), on: { change: function (ev) {
+      el('input', { class: 'sleep-in', type: 'text', inputmode: 'decimal', placeholder: '0', value: e.sl != null ? String(e.sl) : '', 'aria-label': tr('Hours of sleep'), on: { input: function (ev) {
         var v = parseFloat(String(ev.target.value).replace(',', '.'));
-        edit(function (x) { if (v >= 0 && v <= 24) x.sl = Math.round(v * 4) / 4; else delete x.sl; });
+        edit(function (x) { if (v >= 0 && v <= 24) x.sl = Math.round(v * 4) / 4; else delete x.sl; }, true);
       } } })
-    ];
+    ].filter(Boolean);
     if (!full) return out;
     var sy = e.s || [];
     out.push(el('div', { class: 'gl', text: tr('Mood') }));
     out.push(el('div', { class: 'chips' }, MOODS.map(function (m) {
-      var on = e.m === m[0];
+      var on = moods(e).indexOf(m[0]) >= 0;
       return el('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', text: tr(m[1]), on: { click: function () {
-        edit(function (x) { if (on) delete x.m; else x.m = m[0]; });
+        edit(function (x) { var l = moods(x); x.m = on ? l.filter(function (k) { return k !== m[0]; }) : l.concat(m[0]); });
       } } });
     })));
     out.push(el('div', { class: 'gl', text: tr('Symptoms') }));
@@ -2129,8 +2133,8 @@
       out.push(tips);
     }
     out.push(el('div', { class: 'gl', text: tr('Note') }));
-    out.push(el('textarea', { class: 'look-in', rows: '2', placeholder: tr('Anything else?'), on: { change: function (ev) {
-      var v = ev.target.value.trim(); edit(function (x) { if (v) x.n = v; else delete x.n; });
+    out.push(el('textarea', { class: 'look-in', rows: '2', placeholder: tr('Anything else?'), on: { input: function (ev) {
+      var v = ev.target.value.trim(); edit(function (x) { if (v) x.n = v; else delete x.n; }, true);
     } } }, [e.n || '']));
     return out;
   }
@@ -2225,6 +2229,18 @@
 
   var dayFrom = 'home';
   var dayFeelOpen = false;
+  // Folded "How did you feel?" check-in for day d (day page + workout).
+  function feelBox(d, redraw) {
+    var feel = el('div', { class: 'section day-feel' + (dayFeelOpen ? ' open' : '') }, [
+      el('button', { class: 'feel-head', 'aria-expanded': dayFeelOpen ? 'true' : 'false', on: { click: function () { dayFeelOpen = !dayFeelOpen; redraw(); } } }, [
+        el('h3', { class: 'deco grow', text: tr('How did you feel?') }), el('span', { class: 'pm', 'aria-hidden': 'true', text: dayFeelOpen ? '−' : '+' })])
+    ]);
+    if (dayFeelOpen) {
+      checkin(d, true, redraw).forEach(function (n) { feel.appendChild(n); });
+      feel.appendChild(el('button', { class: 'primary wide feel-done', text: tr('Done'), on: { click: function () { dayFeelOpen = false; redraw(); } } }));
+    }
+    return feel;
+  }
   function renderDay(d) {
     titleEl.textContent = dayText(dayNum(d), true);
     backBtn.hidden = false;
@@ -2237,12 +2253,7 @@
     ]);
     app.appendChild(head);
     // Check-in first, folded: tap + / − to show or hide it.
-    var feel = el('div', { class: 'section day-feel' + (dayFeelOpen ? ' open' : '') }, [
-      el('button', { class: 'feel-head', 'aria-expanded': dayFeelOpen ? 'true' : 'false', on: { click: function () { dayFeelOpen = !dayFeelOpen; redraw(); } } }, [
-        el('h3', { class: 'deco grow', text: tr('How did you feel?') }), el('span', { class: 'pm', 'aria-hidden': 'true', text: dayFeelOpen ? '−' : '+' })])
-    ]);
-    if (dayFeelOpen) checkin(d, true, redraw).forEach(function (n) { feel.appendChild(n); });
-    app.appendChild(feel);
+    app.appendChild(feelBox(d, redraw));
     // Workout: open what you logged, or log one for this day.
     var ws = db.workouts.filter(function (w) { return w.date === d; });
     var wk = el('div', { class: 'section day-wk' }, [el('h3', { class: 'deco', text: tr('Workout') })]);
