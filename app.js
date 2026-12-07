@@ -484,6 +484,13 @@
       .filter(function (x) { return x !== t && nameKey(x) === k; })[0];
     return hit && hit.toLowerCase() !== t.toLowerCase() ? hit : null;
   }
+  // Past workouts: short names (row, RDL…) become the full name. Syncs as an edit.
+  function fixNames() {
+    var seen = {}, changed = false;
+    db.workouts.forEach(function (w) { w.exercises.forEach(function (e) { seen[e.name] = 1; }); });
+    Object.keys(seen).forEach(function (n) { var f = fullName(n); if (f) { renameAll(n, f); changed = true; } });
+    if (changed) save();
+  }
   function askFull(n) {
     var f = n && fullName(n);
     return f && confirm(tr('Did you mean “{0}”? Tap OK to use that name.', exName(f))) ? f : n;
@@ -2933,7 +2940,8 @@
       db = Object.assign({}, full); delete db.health;
       resetSnap(); store();
       var after = JSON.stringify(db);
-      if (after !== before || gotHealth) refresh();
+      fixNames();
+      if (after !== JSON.stringify(db) || after !== before || gotHealth) refresh();
       var payload = JSON.stringify(full);
       if (remote && JSON.stringify(remote) === payload) return null;
       return sb.from('liftlog').upsert({ user_id: uidNow, data: full, updated_at: new Date().toISOString() })
@@ -3572,6 +3580,7 @@
     else renderHome();
     window.scrollTo(0, 0);
   }
+  fixNames();
   route();
   startCloud();
 
