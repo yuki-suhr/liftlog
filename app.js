@@ -2276,7 +2276,18 @@
   }
   function openFold(id) { var e0 = document.getElementById(id); if (e0) { if (e0.tagName === 'DETAILS') e0.open = true; e0.scrollIntoView({ behavior: 'smooth' }); } }
   var cycleFrom = 'settings', cycOffAsk = false;
+  // Scroll spots (strip at today, carousel slide) are set right after the page
+  // is built, before the phone draws it. With a timer the phone first showed
+  // the strip at its left edge for a split second = the flicker.
+  var mountFns = [];
+  function onMount(fn) { mountFns.push(fn); }
   function renderCycle() {
+    mountFns = [];
+    renderCycleNow();
+    var fns = mountFns; mountFns = [];
+    fns.forEach(function (fn) { fn(); });
+  }
+  function renderCycleNow() {
     titleEl.textContent = tr('Period & cycle');
     // Opened from the menu or Home it is a main section: menu, no back arrow.
     backBtn.hidden = cycleFrom === 'home'; menuBtn.hidden = cycleFrom !== 'home';
@@ -2597,7 +2608,7 @@
       var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
       if (i !== cycSlide) { cycSlide = i; Array.prototype.forEach.call(dots.children, function (b, k) { b.classList.toggle('on', k === i); }); fit(); }
     }, { passive: true });
-    setTimeout(function () { track.scrollLeft = cycSlide * track.clientWidth; fit(); }, 0);
+    onMount(function () { track.scrollLeft = cycSlide * track.clientWidth; fit(); });
     if (window.ResizeObserver) slides.forEach(function (x) { new ResizeObserver(fit).observe(x); });
     return el('div', { class: 'section carousel' }, [track, dots]);
   }
@@ -2640,6 +2651,20 @@
       kids.push(sv('path', { d: d, fill: h.color, opacity: 0.22 }));
       kids.push(sv('path', { d: 'M' + pts.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('L'), fill: 'none', stroke: h.color, 'stroke-width': 1.8 }));
     });
+    // Energy on top: typical energy for each day (dashed) + your own check-ins.
+    if (!hOff.energy) {
+      var ep = [];
+      for (var s2 = 0; s2 <= (N - 1) * 4; s2++) {
+        var fe = s2 / 4, ne = n0 + Math.floor(fe), fre = fe - Math.floor(fe);
+        ep.push([x(fe), base - (val('energy', ne) * (1 - fre) + val('energy', ne + 1) * fre) * (base - top - 6)]);
+      }
+      kids.push(sv('path', { d: 'M' + ep.map(function (q) { return q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('L'), fill: 'none', stroke: 'var(--text)', 'stroke-width': 2, 'stroke-dasharray': '5 4', 'stroke-linecap': 'round' }));
+      var EV = { good: .9, ok: .6, low: .25 };
+      for (i = 0; i < before + 1; i++) {
+        var lg = (c.log || {})[isoN(n0 + i)], ee = lg && lg.e;
+        if (EV[ee]) kids.push(sv('circle', { cx: x(i), cy: base - EV[ee] * (base - top - 6), r: 4.5, fill: 'var(--text)', stroke: 'var(--bg)', 'stroke-width': 1.5 }));
+      }
+    }
     // Today line
     kids.push(sv('line', { x1: x(before), y1: top - 4, x2: x(before), y2: base + 4, stroke: 'var(--text)', 'stroke-width': 1.5 }));
     // Phase bar: runs of the same phase
@@ -2657,12 +2682,14 @@
     });
     var svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'strip-svg', role: 'img', 'aria-label': tr('Typical hormone levels across your cycle') }, kids);
     var scroller = el('div', { class: 'strip' }, [svg]);
-    setTimeout(function () { scroller.scrollLeft = x(before) - scroller.clientWidth / 2; }, 0);
+    onMount(function () { scroller.scrollLeft = x(before) - scroller.clientWidth / 2; });
     box.appendChild(scroller);
-    box.appendChild(el('div', { class: 'horm-lg' }, CY.hormones.map(function (h) {
-      return el('button', { class: 'lg' + (hOff[h.id] ? ' off' : ''), 'aria-pressed': hOff[h.id] ? 'false' : 'true', on: { click: function () { hOff[h.id] = !hOff[h.id]; redraw(); } } },
-        [el('i', { style: 'background:' + h.color }), cl(h.name)]);
+    box.appendChild(el('div', { class: 'horm-lg' }, CY.hormones.map(function (h) { return [h.id, cl(h.name), 'background:' + h.color]; })
+      .concat([['energy', tr('Energy'), 'color:var(--text)', 'dash']]).map(function (h) {
+      return el('button', { class: 'lg' + (hOff[h[0]] ? ' off' : ''), 'aria-pressed': hOff[h[0]] ? 'false' : 'true', on: { click: function () { hOff[h[0]] = !hOff[h[0]]; redraw(); } } },
+        [el('i', { style: h[2], class: h[3] || '' }), h[1]]);
     })));
+    if (!hOff.energy) box.appendChild(el('p', { class: 'hint left', text: tr('Dashed line = typical energy. Dots = your own energy check-ins.') }));
     var more = el('details', { class: 'horm-more' }, [el('summary', { text: tr('What these hormones do') }),
       el('ul', { class: 'cyc-tips horm-what' }, CY.hormones.map(function (h) { return el('li', {}, [el('b', { style: 'color:' + h.color, text: cl(h.name) }), ' ' + cl(h.what)]); }))]);
     box.appendChild(more);
