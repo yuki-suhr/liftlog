@@ -941,8 +941,10 @@
       typeToggle
     ]));
 
-    var easy = easyBox(w, function () { var y = window.scrollY; renderWorkout(w); window.scrollTo(0, y); });
+    var wRedraw = function () { var y = window.scrollY; renderWorkout(w); window.scrollTo(0, y); };
+    var easy = easyBox(w, wRedraw);
     if (easy) app.appendChild(easy);
+    app.appendChild(feelBox(w.date, wRedraw));
     app.appendChild(cardioSection(w));
     w.exercises.forEach(function (ex, i) { app.appendChild(exerciseCard(w, ex, i)); });
 
@@ -2072,7 +2074,7 @@
 
   var MOODS = [['happy', 'Happy'], ['calm', 'Calm'], ['low', 'Down'], ['irritable', 'Irritable'], ['anxious', 'Anxious']];
   var SYMPTOMS = [['cramps', 'Cramps'], ['bloating', 'Bloating'], ['headache', 'Headache'], ['fatigue', 'Tired'], ['cravings', 'Cravings'],
-    ['acne', 'Acne'], ['back', 'Back pain'], ['breasts', 'Sore breasts'], ['nausea', 'Nausea'], ['sleep', 'Poor sleep']];
+    ['acne', 'Acne'], ['back', 'Back pain'], ['breasts', 'Sore breasts'], ['nausea', 'Nausea'], ['sleep', 'Poor sleep'], ['diarrhea', 'Diarrhea'], ['constipation', 'Constipation']];
   function hasLog(e) { return !!e && Object.keys(e).length > 0; }
   // Check-in for one day. full = also mood, symptoms and a note.
   function checkin(d, full, redraw) {
@@ -2095,13 +2097,13 @@
     var out = [
       el('div', { class: 'gl', text: tr('Energy') }), seg('e', [['good', 'Good'], ['ok', 'OK'], ['low', 'Low']]),
       el('div', { class: 'gl', text: tr('Pain or cramps') }), seg('p', [['none', 'None'], ['some', 'Some'], ['bad', 'Bad']]),
-      el('div', { class: 'gl', text: tr('Flow') }), seg('f', [['none', 'None'], ['light', 'Light'], ['med', 'Medium'], ['heavy', 'Heavy']]),
+      cycOn() ? el('div', { class: 'gl', text: tr('Flow') }) : null, cycOn() ? seg('f', [['none', 'None'], ['light', 'Light'], ['med', 'Medium'], ['heavy', 'Heavy']]) : null,
       el('div', { class: 'gl', text: tr('Hours of sleep') }),
       el('input', { class: 'sleep-in', type: 'text', inputmode: 'decimal', placeholder: '0', value: e.sl != null ? String(e.sl) : '', 'aria-label': tr('Hours of sleep'), on: { change: function (ev) {
         var v = parseFloat(String(ev.target.value).replace(',', '.'));
         edit(function (x) { if (v >= 0 && v <= 24) x.sl = Math.round(v * 4) / 4; else delete x.sl; });
       } } })
-    ];
+    ].filter(Boolean);
     if (!full) return out;
     var sy = e.s || [];
     out.push(el('div', { class: 'gl', text: tr('Mood') }));
@@ -2225,6 +2227,15 @@
 
   var dayFrom = 'home';
   var dayFeelOpen = false;
+  // Folded "How did you feel?" check-in for day d (day page + workout).
+  function feelBox(d, redraw) {
+    var feel = el('div', { class: 'section day-feel' + (dayFeelOpen ? ' open' : '') }, [
+      el('button', { class: 'feel-head', 'aria-expanded': dayFeelOpen ? 'true' : 'false', on: { click: function () { dayFeelOpen = !dayFeelOpen; redraw(); } } }, [
+        el('h3', { class: 'deco grow', text: tr('How did you feel?') }), el('span', { class: 'pm', 'aria-hidden': 'true', text: dayFeelOpen ? '−' : '+' })])
+    ]);
+    if (dayFeelOpen) checkin(d, true, redraw).forEach(function (n) { feel.appendChild(n); });
+    return feel;
+  }
   function renderDay(d) {
     titleEl.textContent = dayText(dayNum(d), true);
     backBtn.hidden = false;
@@ -2237,12 +2248,7 @@
     ]);
     app.appendChild(head);
     // Check-in first, folded: tap + / − to show or hide it.
-    var feel = el('div', { class: 'section day-feel' + (dayFeelOpen ? ' open' : '') }, [
-      el('button', { class: 'feel-head', 'aria-expanded': dayFeelOpen ? 'true' : 'false', on: { click: function () { dayFeelOpen = !dayFeelOpen; redraw(); } } }, [
-        el('h3', { class: 'deco grow', text: tr('How did you feel?') }), el('span', { class: 'pm', 'aria-hidden': 'true', text: dayFeelOpen ? '−' : '+' })])
-    ]);
-    if (dayFeelOpen) checkin(d, true, redraw).forEach(function (n) { feel.appendChild(n); });
-    app.appendChild(feel);
+    app.appendChild(feelBox(d, redraw));
     // Workout: open what you logged, or log one for this day.
     var ws = db.workouts.filter(function (w) { return w.date === d; });
     var wk = el('div', { class: 'section day-wk' }, [el('h3', { class: 'deco', text: tr('Workout') })]);
