@@ -37,6 +37,11 @@ describe('progressive overload target', () => {
     expect(target(s, true, 'lb')).toEqual({ weight: 97.5, why: 'deload' });
   });
 
+  it('no deload at a weight you have held steady for 4+ sessions', () => {
+    const s = [day([8, 10]), day([10, 10]), day([12, 10]), day([10, 10])];
+    expect(target(s, false, 'lb')).toEqual({ weight: 10, why: 'hold' });
+  });
+
   it('no deload when reps dropped because the weight went up', () => {
     const s = [day([8, 120]), day([10, 110]), day([12, 100])];
     expect(target(s, true, 'lb').why).toBe('hold');
