@@ -781,3 +781,7 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .hero-card .horm-more { text-align: left; }
 .chips.guesses { margin: -20px 0 28px; }
 .chips.guesses:empty { display: none; }
+.prog-grp { display: flex; align-items: center; gap: 12px; }
+.prog-grp .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.prog-grp b { color: var(--c); }
+.prog-grp .chev { color: var(--muted); font-size: 22px; }

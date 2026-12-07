@@ -25,6 +25,7 @@
     if (s.aims) out.aims = s.aims;
     if (s.looks) out.looks = s.looks;
     if (s.lookText != null) out.lookText = s.lookText;
+    if (s.same) out.same = s.same;
     if (s.queued) out.queued = s.queued;
     if (s.colors) out.colors = s.colors;
     if (s.theme) out.theme = s.theme;
