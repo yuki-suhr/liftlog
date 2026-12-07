@@ -280,6 +280,17 @@
     if (sets.length === ex.sets.length) return ex;
     var o = { name: ex.name, sets: sets }; if (ex.variation) o.variation = ex.variation; return o;
   }
+  // Up to 3 earlier non-easy sessions of this exercise, newest first.
+  function recent(name, current) {
+    var out = [];
+    sorted().forEach(function (w) {
+      if (out.length >= 3 || w.id === current.id || w.easy || w.date > current.date) return;
+      if (w.date === current.date && (w.created || 0) > (current.created || 0)) return;
+      var e = w.exercises.filter(function (x) { return sameEx(x.name, name); })[0];
+      if (e) out.push(logged(e));
+    });
+    return out;
+  }
   // A planned set for a new workout: same numbers, not done yet.
   function todo(s) { var o = { reps: s.reps, weight: s.weight, done: false }; if (s.keepReps) o.keepReps = true; return o; }
 
@@ -1130,6 +1141,29 @@
     save(); renderWorkout(w);
   }
 
+  // Next target (heaviest set) with a one-line reason. Tap to set your own;
+  // it is saved on this workout (ex.goal) and synced.
+  function targetLine(w, ex) {
+    var t = window.LIFTLOG_OVERLOAD.target(recent(ex.name, w), w.type === 'lower', db.unit);
+    if (!t && !ex.goal) return null;
+    var u = ' ' + db.unit;
+    var why = ex.goal ? tr('Your own target.')
+      : t.why === 'up' ? tr('Every set hit {0} reps two sessions in a row: +{1}.', window.LIFTLOG_OVERLOAD.TOP, t.add + u)
+      : t.why === 'deload' ? tr('Deload: reps dropped two sessions in a row, so 10% lighter.')
+      : tr('Same weight until every set hits {0} reps two sessions in a row.', window.LIFTLOG_OVERLOAD.TOP);
+    var box = el('div', { class: 'target' + (!ex.goal && t.why === 'deload' ? ' deload' : '') }, [
+      el('button', { class: 'link', 'aria-label': tr('Change target'), text: tr('Target: {0}', (ex.goal || t.weight) + u), on: { click: function () {
+        var v = prompt(tr('Your target weight ({0}). Leave empty to use the suggestion.', db.unit), ex.goal || t && t.weight || '');
+        if (v === null) return;
+        v = cleanWeight(v);
+        if (v) ex.goal = v; else delete ex.goal;
+        save(); renderWorkout(w);
+      } } }),
+      el('span', { text: ' · ' + why })
+    ]);
+    return box;
+  }
+
   function exerciseCard(w, ex, i) {
     var prev = lastTime(ex.name, w);
     var prevMax = prev ? maxWeight(prev.ex) : 0;
@@ -1209,6 +1243,7 @@
       variationRow(w, ex),
       el('div', { class: 'last', text: prev ? tr('Last time ({0}): {1}', niceDate(prev.date), (prev.ex.variation ? tr(prev.ex.variation) + ': ' : '') + setsText(prev.ex) + ' ' + db.unit)
                                            : tr('First time. Fill in each set.') }),
+      targetLine(w, ex),
       el('table', { class: 'sets', style: '--tc:' + dayColor(w.type) }, [
         el('thead', {}, [el('tr', {}, [el('th'), el('th', { text: tr('Reps') }), el('th', { text: tr('Weight ({0})', db.unit) }), el('th'), el('th')])]),
         body
