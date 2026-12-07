@@ -2612,6 +2612,7 @@
   }
 
   // ---- swipeable day strip with layered hormone waves ----
+  var stripLeft = null;
   function hormoneStrip(c, info, mode, redraw) {
     var box = el('div', { class: 'section strip-box' });
     if (mode === 'none') {
@@ -2623,7 +2624,7 @@
       if (n <= tN) { var i = cycInfo(c, isoN(n)); if (i) return Math.min(i.day, 45); }
       var k = ((n - last) % L + L) % L; return k + 1;
     }
-    var before = 14, after = 14, CW = 46, n0 = tN - before, N = before + after + 1, W = N * CW, H = 210;
+    var before = L * 6, after = L * 6, CW = 46, n0 = tN - before, N = before + after + 1, W = N * CW, H = 210;
     var top = 46, base = 160, kids = [];
     function x(i) { return i * CW + CW / 2; }
     // Day labels + grid
@@ -2680,7 +2681,9 @@
     });
     var svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'strip-svg', role: 'img', 'aria-label': tr('Typical hormone levels across your cycle') }, kids);
     var scroller = el('div', { class: 'strip' }, [svg]);
-    onMount(function () { scroller.scrollLeft = x(before) - scroller.clientWidth / 2; });
+    // Stay where you scrolled when the page redraws (sync, legend taps); new visit = today.
+    onMount(function () { scroller.scrollLeft = stripLeft != null ? stripLeft : x(before) - scroller.clientWidth / 2; });
+    scroller.addEventListener('scroll', function () { stripLeft = scroller.scrollLeft; }, { passive: true });
     box.appendChild(scroller);
     box.appendChild(el('div', { class: 'horm-lg' }, CY.hormones.map(function (h) { return [h.id, cl(h.name), 'background:' + h.color]; })
       .concat([['energy', tr('Energy'), 'color:var(--text)', 'dash']]).map(function (h) {
@@ -3578,10 +3581,12 @@
   }
 
   // ---------- router ----------
+  var lastRoute = null;
   function route() {
     applyColors();
     menuBtn.hidden = true;
     var h = location.hash;
+    if (h !== lastRoute) { stripLeft = null; lastRoute = h; }
     var m = h.match(/^#w\/(.+)$/);
     var w = m && byId(m[1]);
     dropEmpty(w && w.id);
