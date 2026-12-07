@@ -2682,7 +2682,9 @@
       if (n <= tN) { var i = cycInfo(c, isoN(n)); if (i) return Math.min(i.day, 45); }
       var k = ((n - last) % L + L) % L; return k + 1;
     }
-    var before = L * 6, after = L * 6, CW = 46, n0 = tN - before, N = before + after + 1, W = N * CW, H = 210;
+    // Exactly one month back and one month ahead of today (Nov 7 → Jan 7 on Dec 7).
+    var ymd = today().split('-').map(Number), U = function (k) { return Date.UTC(ymd[0], ymd[1] - 1 + k, ymd[2]); };
+    var before = Math.round((U(0) - U(-1)) / 864e5), after = Math.round((U(1) - U(0)) / 864e5), CW = 46, n0 = tN - before, N = before + after + 1, W = N * CW, H = 210;
     var top = 46, base = 160, kids = [];
     function x(i) { return i * CW + CW / 2; }
     // Day labels + grid
