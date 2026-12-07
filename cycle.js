@@ -300,6 +300,22 @@
         'Dolor fuerte y repentino en el bajo vientre, o dolor con fiebre.']
     },
 
+    // Sleep: what research says (CDC; sex-difference studies).
+    sleep: {
+      en: ['Most adults need 7 or more hours a night; 7–9 is the usual range.',
+        'Studies find women sleep about 20 minutes longer than men on average. There’s no good evidence that women need 1–2 extra hours, and needs differ from person to person.',
+        'Sleep is often worse in the days before and during a period.',
+        'Women are more likely to have insomnia. See a doctor if poor sleep lasts 3 months or more, or you’re very sleepy in the day.'],
+      ko: ['대부분의 성인은 하루 7시간 이상 자야 해요. 보통 7–9시간이에요.',
+        '연구에서 여성은 남성보다 평균 20분 정도 더 자요. 여성에게 1–2시간이 더 필요하다는 근거는 없고, 사람마다 달라요.',
+        '생리 전과 생리 중에는 잠을 설치는 경우가 많아요.',
+        '여성은 불면증이 더 흔해요. 잠을 못 자는 게 3개월 이상 계속되거나 낮에 많이 졸리면 진료를 받아요.'],
+      es: ['La mayoría de los adultos necesita 7 horas o más por noche; lo habitual es 7–9.',
+        'Los estudios muestran que las mujeres duermen unos 20 minutos más que los hombres en promedio. No hay buena evidencia de que necesiten 1–2 horas más, y cada persona es distinta.',
+        'El sueño suele empeorar los días antes y durante la regla.',
+        'El insomnio es más común en mujeres. Consulta si duermes mal 3 meses o más, o tienes mucho sueño de día.']
+    },
+
     sources: [
       ['McNulty et al. (2020), Sports Medicine: menstrual cycle phase and exercise performance, meta-analysis',
         'https://pmc.ncbi.nlm.nih.gov/articles/PMC7497427/'],
@@ -312,7 +328,11 @@
       ['Teede et al. (2023), Journal of Clinical Endocrinology & Metabolism: International PCOS guideline',
         'https://pmc.ncbi.nlm.nih.gov/articles/PMC10505534/'],
       ['NewYork-Presbyterian: period pain, what’s normal and when to see a doctor',
-        'https://www.nyp.org/healthmatters/menstrual-pain-whats-normal-and-when-to-see-a-doctor']
+        'https://www.nyp.org/healthmatters/menstrual-pain-whats-normal-and-when-to-see-a-doctor'],
+      ['CDC: About sleep (how much sleep adults need)',
+        'https://www.cdc.gov/sleep/about/index.html'],
+      ['RNZ / The Conversation: Do women really need more sleep than men?',
+        'https://www.rnz.co.nz/life/wellbeing/do-women-really-need-more-sleep-than-men']
     ]
     ,
     // Short, well-supported ideas per logged symptom (en/ko/es).
