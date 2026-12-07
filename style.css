@@ -787,3 +787,8 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .prog-grp .chev { color: var(--muted); font-size: 22px; }
 .prog-grp .chev { transition: transform .2s; }
 .prog-grp.open .chev { transform: rotate(90deg); }
+.day-feel .feel-head { display: flex; align-items: center; width: 100%; background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; }
+.day-feel .feel-head h3 { margin: 0; flex: 1; }
+.day-feel .pm { color: var(--muted); font-size: 20px; flex: none; }
+.day-feel.open .feel-head { margin-bottom: 8px; }
+.sleep-in { width: 90px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; font-size: 16px; margin: 6px 0 4px; color: var(--text); font-family: inherit; }
