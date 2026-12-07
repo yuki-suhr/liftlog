@@ -472,7 +472,7 @@
     return out;
   }
 
-  var api = { parse: parse, parseSets: parseSets, guessType: guessType };
+  var api = { parse: parse, parseSets: parseSets, guessType: guessType, ALIAS: ALIAS };
   // Browser: window.LIFTLOG_NOTES. Node (unit tests): require('./notes-import.js').
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.LIFTLOG_NOTES = api;
