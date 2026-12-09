@@ -796,3 +796,4 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .target { font-size: 14px; color: var(--muted); margin: -6px 0 10px; }
 .target .link { background: none; border: 0; padding: 0; color: var(--tc, var(--blue)); font: inherit; font-weight: 600; text-decoration: underline dotted; cursor: pointer; }
 .target.deload .link { color: #ffb020; }
+.err-bar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 50; background: #3a1020; color: #ffd6e0; border: 1px solid #ff4f7a; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.35; }
