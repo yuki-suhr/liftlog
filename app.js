@@ -221,7 +221,7 @@
   function load() {
     try {
       var d = JSON.parse(localStorage.getItem(KEY));
-      if (d && Array.isArray(d.workouts)) return d;
+      if (d && Array.isArray(d.workouts)) return window.LIFTLOG_MERGE.clean(d);
     } catch (e) { /* ignore */ }
     return { unit: 'lb', workouts: [] };
   }
@@ -794,7 +794,7 @@
         var d = JSON.parse(r.result);
         if (!d || !Array.isArray(d.workouts)) throw new Error('bad');
         if (!confirm(tr('Replace everything on this phone with this backup?'))) return;
-        db = d; db.unit = db.unit || 'kg'; save(); setLang();
+        db = window.LIFTLOG_MERGE.clean(d); save(); setLang();
         unitBtn.textContent = db.unit; route();
       } catch (err) { alert(tr('That file is not a LiftLog backup.')); }
     };
@@ -1918,9 +1918,7 @@
   function cyc() {
     var c = null;
     try { c = JSON.parse(localStorage.getItem(CKEY)); } catch (e) { /* ignore */ }
-    c = c || {};
-    c.starts = c.starts || []; c.ends = c.ends || {}; c.log = c.log || {}; c.cond = c.cond || []; c.days = c.days || 5;
-    return c;
+    return window.LIFTLOG_MERGE.cleanCycle(c);
   }
   function cycSave(c) { localStorage.setItem(CKEY, JSON.stringify(c)); healthTouch(); }
   function cycOn() { return !!cyc().on && cycAllowed(); }
@@ -3056,9 +3054,9 @@
       // Period & About me ride along as db.health in the cloud copy only,
       // never in the phone's main data (so never in backup files).
       var local = Object.assign({}, db, { health: healthLocal() });
-      var full = merge(local, remote && Array.isArray(remote.workouts) ? remote : { workouts: [] });
+      var full = merge(local, remote && Array.isArray(remote.workouts) ? window.LIFTLOG_MERGE.clean(remote) : { workouts: [] });
       var gotHealth = healthApply(full.health);
-      db = Object.assign({}, full); delete db.health;
+      db = window.LIFTLOG_MERGE.clean(Object.assign({}, full)); delete db.health;
       resetSnap(); store();
       var after = JSON.stringify(db);
       fixNames();
@@ -3678,7 +3676,18 @@
 
   // ---------- router ----------
   var lastRoute = null;
+  // Safety net: if a screen ever fails to draw, repair the saved data and
+  // go home instead of leaving a blank or frozen page.
+  var routeFails = 0;
   function route() {
+    try { drawRoute(); routeFails = 0; } catch (err) {
+      if (window.console) console.error(err);
+      if (++routeFails > 2) { app.textContent = 'Something went wrong. Your workouts are saved. Please reload.'; return; }
+      db = window.LIFTLOG_MERGE.clean(db); store();
+      if (location.hash) location.hash = ''; else route();
+    }
+  }
+  function drawRoute() {
     applyColors();
     menuBtn.hidden = true;
     var h = location.hash;
