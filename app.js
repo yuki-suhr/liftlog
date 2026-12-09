@@ -3712,6 +3712,23 @@
     else renderHome();
     window.scrollTo(0, 0);
   }
+  // Any other error (e.g. from a button): show it on screen so it can be
+  // screenshotted, and redraw so the app keeps working.
+  var errBar = null, lastErr = 0;
+  function showErr(msg) {
+    if (!errBar) {
+      errBar = el('div', { class: 'err-bar', role: 'alert' });
+      errBar.addEventListener('click', function () { errBar.hidden = true; });
+      document.body.appendChild(errBar);
+    }
+    errBar.textContent = 'Something went wrong (tap to hide). Your workouts are saved. ' + msg;
+    errBar.hidden = false;
+    if (Date.now() - lastErr > 2000) { lastErr = Date.now(); try { db = window.LIFTLOG_MERGE.clean(db); store(); var y = window.scrollY; route(); window.scrollTo(0, y); } catch (e) { /* shown above */ } }
+  }
+  window.addEventListener('error', function (e) {
+    if (!e.message) return; // a file that failed to load, not a code error
+    showErr(e.message + ' (' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ')');
+  });
   fixNames();
   route();
   startCloud();
