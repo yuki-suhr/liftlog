@@ -496,12 +496,10 @@
       .filter(function (x) { return x !== t && nameKey(x) === k; })[0];
     return hit && hit.toLowerCase() !== t.toLowerCase() ? hit : null;
   }
-  // Past workouts: short names (row, RDL…) become the full name. Syncs as an edit.
+  // Past workouts: short names (RDL, pulldown…) become the full name. Runs on
+  // open only, never on sync (that used to undo your renames mid-workout).
   function fixNames() {
-    var seen = {}, changed = false;
-    db.workouts.forEach(function (w) { w.exercises.forEach(function (e) { seen[e.name] = 1; }); });
-    Object.keys(seen).forEach(function (n) { var f = fullName(n); if (f) { renameAll(n, f); changed = true; } });
-    if (changed) save();
+    if (window.LIFTLOG_NAMES.fixShortNames(db.workouts, ALIAS, db.keep)) save();
   }
   function askFull(n) {
     var f = n && fullName(n);
@@ -1123,20 +1121,16 @@
     b.addEventListener('keydown', function (e) { if (e.key === 'Enter') open(); });
     return b;
   }
-  function renameIn(w, old, nu) {
-    var keep = null;
-    w.exercises = w.exercises.filter(function (e) {
-      if (!sameEx(e.name, old) && !sameEx(e.name, nu)) return true;
-      e.name = nu;
-      if (!keep) { keep = e; return true; }
-      keep.sets = keep.sets.concat(e.sets); return false;
-    });
+  // Exact name only, unless loose (Progress "Rename everywhere": all its days).
+  function renameIn(w, old, nu, loose) {
+    window.LIFTLOG_NAMES.renameIn(w, old, nu, loose ? function (n) { return sameEx(n, old); } : null);
   }
-  function renameAll(old, nu) {
-    db.workouts.forEach(function (w) { if (hasEx(w, old)) renameIn(w, old, nu); });
+  function exactIn(w, name) { var l = name.trim().toLowerCase(); return w.exercises.some(function (e) { return e.name.trim().toLowerCase() === l; }); }
+  function renameAll(old, nu, loose) {
+    db.workouts.forEach(function (w) { if (loose ? hasEx(w, old) : exactIn(w, old)) renameIn(w, old, nu, loose); });
     var k = old.trim().toLowerCase();
     Object.keys(db.queued || {}).forEach(function (t) {
-      db.queued[t] = db.queued[t].map(function (n) { return sameEx(n, old) ? nu : n; })
+      db.queued[t] = db.queued[t].map(function (n) { return (loose ? sameEx(n, old) : n.trim().toLowerCase() === k) ? nu : n; })
         .filter(function (n, i, a) { return a.indexOf(n) === i; });
     });
   }
@@ -1235,7 +1229,7 @@
           var old = ex.name, nu = askFull(canon(v));
           if (!nu || nu === old) return;
           renameIn(w, old, nu);
-          var others = db.workouts.filter(function (x) { return x !== w && hasEx(x, old); }).length;
+          var others = db.workouts.filter(function (x) { return x !== w && exactIn(x, old); }).length;
           if (others && confirm(tr('Also change “{0}” to “{1}” in {2} other workouts?', exName(old), exName(nu), others))) renameAll(old, nu);
           save(); renderWorkout(w);
         }),
@@ -1435,7 +1429,7 @@
         var merge = historyOf(nu).length;
         if (!confirm(merge ? tr('Rename “{0}” to “{1}” in {2} workouts? It joins your existing “{1}”.', exName(name), exName(nu), days)
                            : tr('Rename “{0}” to “{1}” in {2} workouts?', exName(name), exName(nu), days))) { renderExercise(name); return; }
-        renameAll(name, nu); save();
+        renameAll(name, nu, true); save();
         location.replace('#progress/' + encodeURIComponent(nu));
       }),
       el('span', { class: 'sub', text: tr('Tap the name to rename it everywhere') })
@@ -3064,8 +3058,7 @@
       db = window.LIFTLOG_MERGE.clean(Object.assign({}, full)); delete db.health;
       resetSnap(); store();
       var after = JSON.stringify(db);
-      fixNames();
-      if (after !== JSON.stringify(db) || after !== before || gotHealth) refresh();
+      if (after !== before || gotHealth) refresh();
       var payload = JSON.stringify(full);
       if (remote && JSON.stringify(remote) === payload) return null;
       return sb.from('liftlog').upsert({ user_id: uidNow, data: full, updated_at: new Date().toISOString() })
@@ -3089,7 +3082,12 @@
     if (location.hash === '#account') { renderAccount(); return; }
     if (statusOnly) return;
     var a = document.activeElement;
-    if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+    // Typing: redraw once you leave the box, so the screen never keeps
+    // showing (and editing) an old copy of the workout.
+    if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) {
+      if (!refresh.waiting) { refresh.waiting = true; a.addEventListener('blur', function () { refresh.waiting = false; setTimeout(refresh, 300); }, { once: true }); }
+      return;
+    }
     var y = window.scrollY; route(); window.scrollTo(0, y);
   }
 
