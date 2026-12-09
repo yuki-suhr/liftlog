@@ -38,7 +38,47 @@
     return out;
   }
 
-  var api = { merge: merge, ver: ver };
+  // Repair saved data so one broken entry (from a sync, import or old
+  // version) can't crash the app. Keeps everything that is usable.
+  function obj(x) { return x && typeof x === 'object' && !Array.isArray(x); }
+  function arr(x) { return Array.isArray(x) ? x : []; }
+  var DAY = /^\d{4}-\d\d-\d\d$/;
+  function clean(d) {
+    d = obj(d) ? d : {};
+    var seen = {};
+    d.workouts = arr(d.workouts).filter(obj).map(function (w) {
+      if (typeof w.id !== 'string' || !w.id || seen[w.id]) w.id = 'fix' + Math.random().toString(36).slice(2, 10);
+      seen[w.id] = 1;
+      if (typeof w.date !== 'string' || !DAY.test(w.date)) w.date = new Date(w.created || w.updated || Date.now()).toISOString().slice(0, 10);
+      if (typeof w.type !== 'string') w.type = 'upper';
+      w.exercises = arr(w.exercises).filter(obj).map(function (e) {
+        e.name = typeof e.name === 'string' ? e.name : String(e.name == null ? '' : e.name);
+        e.sets = arr(e.sets).filter(obj);
+        return e;
+      });
+      return w;
+    });
+    ['deleted', 'aims', 'queued', 'colors', 'same'].forEach(function (k) { if (k in d && !obj(d[k])) delete d[k]; });
+    if (d.queued) for (var t in d.queued) d.queued[t] = arr(d.queued[t]).filter(function (n) { return typeof n === 'string'; });
+    ['goals', 'looks'].forEach(function (k) { if (k in d) d[k] = arr(d[k]).filter(function (n) { return typeof n === 'string'; }); });
+    if (d.unit !== 'kg') d.unit = 'lb';
+    return d;
+  }
+  function cleanCycle(c) {
+    c = obj(c) ? c : {};
+    var s = {};
+    arr(c.starts).forEach(function (x) { if (typeof x === 'string' && DAY.test(x) && !isNaN(Date.parse(x))) s[x] = 1; });
+    c.starts = Object.keys(s).sort();
+    c.ends = obj(c.ends) ? c.ends : {};
+    for (var k in c.ends) if (typeof c.ends[k] !== 'string' || !DAY.test(c.ends[k])) delete c.ends[k];
+    c.log = obj(c.log) ? c.log : {};
+    for (k in c.log) if (!obj(c.log[k])) delete c.log[k];
+    c.cond = arr(c.cond);
+    c.days = +c.days > 0 ? +c.days : 5;
+    return c;
+  }
+
+  var api = { merge: merge, ver: ver, clean: clean, cleanCycle: cleanCycle };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.LIFTLOG_MERGE = api;
 })();
