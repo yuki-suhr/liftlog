@@ -29,7 +29,7 @@
     workouts.forEach(function (w) {
       w.exercises.forEach(function (e) {
         var l = low(e.name), f = alias[l];
-        if (!f || low(f) === l || (keep || []).indexOf(l) >= 0) return;
+        if (e.named || !f || low(f) === l || (keep || []).indexOf(l) >= 0) return;
         if (w.exercises.some(function (x) { return low(x.name) === low(f); })) return;
         e.name = f; changed = true;
       });
@@ -37,7 +37,32 @@
     return changed;
   }
 
-  var api = { renameIn: renameIn, fixShortNames: fixShortNames };
+  // Rename one entry by hand (tap its name in a workout). Your name is kept
+  // for good: named = when, so sync and auto-fixes never undo it. eid says
+  // which exercise it now is. If the workout already has that exercise, the
+  // sets join it (nothing dropped).
+  function renameEntry(w, ex, nu, eid, now) {
+    var keep = w.exercises.filter(function (e) { return e !== ex && ((eid !== ex.eid && e.eid === eid) || low(e.name) === low(nu)); })[0];
+    if (keep) {
+      keep.sets = keep.sets.concat(ex.sets);
+      w.exercises = w.exercises.filter(function (e) { return e !== ex; });
+      return keep;
+    }
+    ex.name = nu; ex.eid = eid; ex.named = now;
+    return ex;
+  }
+  // Rename everywhere: every entry of that exercise (same eid), any name it
+  // had. intoEid joins it to another exercise you chose (same name).
+  function renameEid(workouts, eid, nu, intoEid, now) {
+    workouts.forEach(function (w) {
+      w.exercises.filter(function (e) { return e.eid === eid; }).forEach(function (e) {
+        if (intoEid && intoEid !== eid) renameEntry(w, e, nu, intoEid, now);
+        else { e.name = nu; e.named = now; }
+      });
+    });
+  }
+
+  var api = { renameIn: renameIn, fixShortNames: fixShortNames, renameEntry: renameEntry, renameEid: renameEid };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.LIFTLOG_NAMES = api;
 })();

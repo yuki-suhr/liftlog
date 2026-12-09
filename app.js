@@ -221,13 +221,20 @@
   function load() {
     try {
       var d = JSON.parse(localStorage.getItem(KEY));
-      if (d && Array.isArray(d.workouts)) return window.LIFTLOG_MERGE.clean(d);
+      if (d && Array.isArray(d.workouts)) return fixDb(d);
     } catch (e) { /* ignore */ }
     return { unit: 'lb', workouts: [] };
   }
+  // Repair, then give every exercise its ids (workout.js). Only adds fields.
+  var WK = window.LIFTLOG_WORKOUT;
+  function fixDb(d) {
+    d = window.LIFTLOG_MERGE.clean(d);
+    WK.ensureIds(d.workouts, function (n) { return WK.nameKey(n, (window.LIFTLOG_NOTES || {}).ALIAS, d.same); }, true, uid);
+    return d;
+  }
   var db = load();
-  function save() { stamp(); store(); queueSync(); }
-  function store() { localStorage.setItem(KEY, JSON.stringify(db)); }
+  function save() { WK.ensureIds(db.workouts, idKey, false, uid); stamp(); store(); queueSync(); }
+  function store() { eidCache = null; localStorage.setItem(KEY, JSON.stringify(db)); }
 
   // Remember when each workout (and the settings) last changed, so two
   // devices can be merged without losing anything: the newest edit wins.
@@ -286,7 +293,7 @@
     sorted().forEach(function (w) {
       if (out.length >= 6 || w.id === current.id || w.easy || w.date > current.date) return;
       if (w.date === current.date && (w.created || 0) > (current.created || 0)) return;
-      var e = w.exercises.filter(function (x) { return sameEx(x.name, name); })[0];
+      var e = w.exercises.filter(function (x) { return sameEx(x, name); })[0];
       if (e) out.push(logged(e));
     });
     return out;
@@ -296,7 +303,6 @@
 
   // The most recent earlier workout that has this exercise (for "Last time").
   function lastTime(name, current) {
-    var key = name.trim().toLowerCase();
     var list = sorted();
     for (var i = 0; i < list.length; i++) {
       var w = list[i];
@@ -305,7 +311,7 @@
       if (w.date === current.date && (w.created || 0) > (current.created || 0)) continue;
       for (var j = 0; j < w.exercises.length; j++) {
         var ex = logged(w.exercises[j]);
-        if (sameEx(ex.name, name) && ex.sets.some(function (s) { return num(s.reps) || num(s.weight); })) {
+        if (sameEx(w.exercises[j], name) && ex.sets.some(function (s) { return num(s.reps) || num(s.weight); })) {
           return { date: w.date, ex: ex };
         }
       }
@@ -425,13 +431,18 @@
     // Copy your last normal day, not an easy day.
     var prev = same.filter(function (x) { return !x.easy; })[0] || same[0];
     if (prev) {
-      // Same exercises, same order, last time's reps + weights filled in.
-      w.exercises = prev.exercises.map(function (e) {
+      // Your usual exercises for this day (workout.js usual()), in your
+      // order, last time's reps + weights as grey hints. Only suggestions:
+      // nothing counts until you tick or type it. One you skipped last time
+      // still comes back.
+      var pick = WK.usual(sorted(), type, eidOf);
+      if (!pick.length) pick = prev.exercises;
+      w.exercises = pick.map(function (e) {
         // Sets you skipped (no ✓) take the numbers you last finished, else what was planned.
         var older = null;
-        var c = { name: e.name, sets: e.sets.map(function (s, j) {
+        var c = { name: e.name, eid: eidOf(e), sets: e.sets.map(function (s, j) {
           if (isDone(s)) return todo(s);
-          if (older === null) older = lastTime(e.name, prev) || false;
+          if (older === null) older = lastTime(e, w) || false;
           return todo(older && older.ex.sets[j] || s);
         }) };
         if (e.variation) c.variation = e.variation;
@@ -447,31 +458,27 @@
     q.forEach(function (n) { if (!hasEx(w, n)) w.exercises.push({ name: n, sets: blankSets() }); });
     if (db.queued) db.queued[type] = [];
     db.workouts.push(w); save();
-    fresh = { id: w.id, json: JSON.stringify(w) };
+    setFresh(w.id);
     location.hash = '#w/' + w.id;
   }
-  // A day you only opened to look at (nothing logged, or nothing changed) is
-  // deleted once you leave it, here and in the cloud.
-  var fresh = null;
-  function isEmpty(w) {
-    if (w.note || w.pain) return false;
-    if (fresh && fresh.id === w.id && JSON.stringify(w) === fresh.json) return true;
-    if (w.cardio && num(w.cardio.minutes)) return false;
-    return !w.exercises.some(function (e) {
-      return logged(e).sets.some(function (st) { return num(st.reps) || num(st.weight); });
-    });
-  }
+  // A day you started on this phone and left without typing or ticking
+  // anything is deleted once you leave it. Only that one: never a day from
+  // another phone, never one with numbers you typed (even without ✓).
+  var FRESH = 'liftlog.fresh';
+  function setFresh(id) { try { if (id) localStorage.setItem(FRESH, id); else localStorage.removeItem(FRESH); } catch (e) { /* ignore */ } }
   function dropEmpty(openId) {
-    var gone = db.workouts.filter(function (w) { return w.id !== openId && isEmpty(w); });
-    if (!gone.length) return;
-    db.deleted = db.deleted || {};
-    gone.forEach(function (w) { db.workouts.splice(db.workouts.indexOf(w), 1); db.deleted[w.id] = Date.now(); });
-    if (fresh && !byId(fresh.id)) fresh = null;
+    var id = null;
+    try { id = localStorage.getItem(FRESH); } catch (e) { /* ignore */ }
+    if (!id || id === openId) return;
+    setFresh(null);
+    var w = byId(id);
+    if (!w || WK.hasData(w)) return;
+    db.workouts.splice(db.workouts.indexOf(w), 1);
+    db.deleted = db.deleted || {}; db.deleted[w.id] = Date.now();
     save();
   }
-  // Same-meaning names count as one: "Seated row" = "Row", "Back extensions" =
-  // "Back extension". Equipment words and plurals are ignored. db.same holds
-  // the ones you confirmed ("Is it this one?").
+  // Main words of a name, for Goals' "Is it this one?" question only. Never
+  // used to decide two exercises are the same (see eidOf).
   var FILLER = ['seated', 'machine', 'cable', 'dumbbell', 'db', 'barbell', 'bb', 'smith', 'standing', 'lying', 'weighted', 'the'];
   function words(n) {
     var w = n.trim().toLowerCase().replace(/[-_/]/g, ' ').split(/\s+/).filter(Boolean);
@@ -479,21 +486,18 @@
       .map(function (x) { return x.length > 3 && /[^s]s$/.test(x) ? x.slice(0, -1) : x; });
     return out.length ? out : w;
   }
-  // Short names (RDL, OHP, BSS…) count as the full name; spaces don't matter
-  // ("dead lift" = "deadlift").
+  // Short names (RDL, OHP, BSS…) count as the full name.
   var ALIAS = (window.LIFTLOG_NOTES && window.LIFTLOG_NOTES.ALIAS) || {};
-  function nameKey(n) {
-    var l = n.trim().toLowerCase().replace(/\s+/g, ' '), to = db.same && db.same[l];
-    to = to || l; to = ALIAS[to] || to;
-    return words(to).join('');
-  }
   // The standard name for what you typed, if it isn't already that.
   function fullName(n) {
-    var t = n.trim(), k = nameKey(t), a = ALIAS[t.toLowerCase()];
+    // Only spacing, dashes or plural differ ("Pull ups" -> "Pull-up"), never
+    // a different exercise ("Barbell hip thrust" is not "Hip thrust").
+    function plain(x) { return x.trim().toLowerCase().split(/[\s\-_/]+/).map(function (y) { return y.length > 3 ? y.replace(/([^s])s$/, '$1') : y; }).join(''); }
+    var t = n.trim(), k = plain(t), a = ALIAS[t.toLowerCase()];
     if ((db.keep || []).indexOf(t.toLowerCase()) >= 0) return null; // you said keep this name
     if (a && a !== t) return a;
     var hit = Object.keys(EXI).concat(SUGGEST.upper, SUGGEST.lower, SUGGEST.core)
-      .filter(function (x) { return x !== t && nameKey(x) === k; })[0];
+      .filter(function (x) { return x !== t && plain(x) === k; })[0];
     return hit && hit.toLowerCase() !== t.toLowerCase() ? hit : null;
   }
   // Past workouts: short names (RDL, pulldown…) become the full name. Runs on
@@ -509,7 +513,25 @@
     db.keep = (db.keep || []).concat(n.trim().toLowerCase());
     return n;
   }
-  function sameEx(a, b) { return nameKey(a) === nameKey(b); }
+  // Which exercise it is: its eid (workout.js). A name maps to the eid of
+  // the newest exercise with exactly that name (or a real alias like RDL).
+  // Similar names ("Machine hip thrust", "Hip thrust") are different.
+  function idKey(n) { return WK.nameKey(n, ALIAS, db.same); }
+  var eidCache = null;
+  function eidOf(x) {
+    if (x && typeof x === 'object') return x.eid || eidOf(x.name);
+    if (!eidCache) {
+      eidCache = { used: {} };
+      sorted().forEach(function (w) { w.exercises.forEach(function (e) {
+        var k = 'k:' + idKey(e.name); if (!e.eid) return;
+        eidCache.used[e.eid] = 1; if (!(k in eidCache)) eidCache[k] = e.eid;
+      }); });
+    }
+    var k = idKey(x);
+    // Not used yet. If its old id now belongs to a renamed exercise, it's new.
+    return eidCache['k:' + k] || (eidCache.used['n:' + k] ? 'new:' + k : 'n:' + k);
+  }
+  function sameEx(a, b) { return eidOf(a) === eidOf(b); }
   // Not sure: they share a main word, e.g. "Chest-supported row" and "Row".
   var LOOSE = ['arm', 'leg', 'single', 'press', 'raise', 'curl', 'extension', 'fly', 'up', 'kick', 'back', 'side', 'one'];
   function nearEx(a, b) {
@@ -517,7 +539,7 @@
     return words(a).some(function (x) { return x.length > 2 && LOOSE.indexOf(x) < 0 && wb.indexOf(x) >= 0; });
   }
   function hasEx(w, name) {
-    return w.exercises.some(function (e) { return sameEx(e.name, name); });
+    return w.exercises.some(function (e) { return sameEx(e, name); });
   }
 
   function renderHome() {
@@ -797,7 +819,7 @@
         var d = JSON.parse(r.result);
         if (!d || !Array.isArray(d.workouts)) throw new Error('bad');
         if (!confirm(tr('Replace everything on this phone with this backup?'))) return;
-        db = window.LIFTLOG_MERGE.clean(d); save(); setLang();
+        db = fixDb(d); save(); setLang();
         unitBtn.textContent = db.unit; route();
       } catch (err) { alert(tr('That file is not a LiftLog backup.')); }
     };
@@ -1002,13 +1024,13 @@
         on: { input: function (e) { var v = e.target.value; if (v.trim()) w.note = v; else delete w.note; save(); } } }, [w.note || ''])
     ]));
 
-    // Finished: blank exercises (no set filled in) are removed, then back home.
+    // Finished: exercises you skipped (nothing typed or ticked) leave this
+    // workout only; your routine and next suggestions keep them. Partly done
+    // ones keep every set. Nothing at all logged = the day is deleted (Undo).
     app.appendChild(el('button', { class: 'primary wide finish', text: tr('Finished with workout'), on: { click: function () {
-      w.exercises = w.exercises.filter(function (e) {
-        return e.sets.some(function (s) { return isDone(s) && (num(s.reps) || num(s.weight)); });
-      });
-      save();
-      if (!filled(w)) { removeWorkout(w); return; }
+      WK.skipEmpty(w);
+      save(); setFresh(null);
+      if (!WK.hasData(w)) { removeWorkout(w); return; }
       location.hash = '';
     } } }));
     // Share card (PNG) once something is logged.
@@ -1121,18 +1143,22 @@
     b.addEventListener('keydown', function (e) { if (e.key === 'Enter') open(); });
     return b;
   }
-  // Exact name only, unless loose (Progress "Rename everywhere": all its days).
-  function renameIn(w, old, nu, loose) {
-    window.LIFTLOG_NAMES.renameIn(w, old, nu, loose ? function (n) { return sameEx(n, old); } : null);
+  // The eid of a different exercise already called `name`, if any.
+  function otherEid(name, not) {
+    var k = idKey(name), hit = null;
+    sorted().some(function (w) { return w.exercises.some(function (e) { if (idKey(e.name) === k && eidOf(e) !== not) { hit = eidOf(e); return true; } }); });
+    return hit;
   }
-  function exactIn(w, name) { var l = name.trim().toLowerCase(); return w.exercises.some(function (e) { return e.name.trim().toLowerCase() === l; }); }
-  function renameAll(old, nu, loose) {
-    db.workouts.forEach(function (w) { if (loose ? hasEx(w, old) : exactIn(w, old)) renameIn(w, old, nu, loose); });
-    var k = old.trim().toLowerCase();
+  // Rename everywhere: every entry of exercise `id`, whatever it was called.
+  // A name another exercise already has joins them (you're asked first).
+  function renameAll(id, nu) {
+    var into = otherEid(nu, id);
     Object.keys(db.queued || {}).forEach(function (t) {
-      db.queued[t] = db.queued[t].map(function (n) { return (loose ? sameEx(n, old) : n.trim().toLowerCase() === k) ? nu : n; })
+      db.queued[t] = db.queued[t].map(function (n) { return eidOf(n) === id ? nu : n; })
         .filter(function (n, i, a) { return a.indexOf(n) === i; });
     });
+    db.workouts.forEach(function (w) { w.exercises.forEach(function (e) { if (!e.eid) e.eid = eidOf(e); }); });
+    window.LIFTLOG_NAMES.renameEid(db.workouts, id, nu, into, Date.now());
   }
 
   function move(w, i, d) {
@@ -1144,7 +1170,7 @@
   // it is saved on this workout (ex.goal) and synced.
   function targetLine(w, ex) {
     if (w.date < today()) return null; // past days: already done
-    var t = window.LIFTLOG_OVERLOAD.target(recent(ex.name, w), w.type === 'lower', db.unit);
+    var t = window.LIFTLOG_OVERLOAD.target(recent(ex, w), w.type === 'lower', db.unit);
     if (!t && !ex.goal) return null;
     var u = ' ' + db.unit;
     var why = ex.goal ? tr('Your own target.')
@@ -1164,8 +1190,11 @@
     return box;
   }
 
+  // Redraw the workout where you are (no jump to the top).
+  function keepScroll(w) { var y = window.scrollY; renderWorkout(w); window.scrollTo(0, y); }
+
   function exerciseCard(w, ex, i) {
-    var prev = lastTime(ex.name, w);
+    var prev = lastTime(ex, w);
     var prevMax = prev ? maxWeight(prev.ex) : 0;
     var body = el('tbody');
 
@@ -1186,16 +1215,20 @@
         aRow.hidden = !repScheme(s);
         if (!aRow.hidden) td.appendChild(schemeBox([s], function () { save(); renderWorkout(w); }));
       }
+      function shown(key) { return isDone(s) || !!(s.typed && s.typed[key]); }
       function field(key, lbl) {
         var reps = key === 'reps';
         // Text, not number: a number box changes when you scroll over it.
         // Not done yet: last time's number shows as a grey hint. ✓ saves it;
-        // typing a different number replaces it.
-        return el('input', { type: 'text', inputmode: 'decimal', value: isDone(s) ? s[key] : '', placeholder: isDone(s) ? '' : s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
+        // typing a number keeps it (s.typed), even before you tick.
+        return el('input', { type: 'text', inputmode: 'decimal', value: shown(key) ? s[key] : '', placeholder: shown(key) ? '' : s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
           autocomplete: 'off', on: { input: function (e) {
             var v = reps ? cleanReps(e.target.value) : cleanWeight(e.target.value);
             if (v !== e.target.value) e.target.value = v;
-            s[key] = e.target.value; save();
+            s[key] = e.target.value;
+            if (v) { s.typed = s.typed || {}; s.typed[key] = 1; }
+            else if (s.typed) { delete s.typed[key]; if (!s.typed.reps && !s.typed.weight) delete s.typed; }
+            save();
             if (key === 'weight') { warn.textContent = warnText(s); wRow.hidden = !warn.textContent; }
           }, change: askScheme } });
       }
@@ -1204,7 +1237,7 @@
         if (isDone(s)) s.done = false; else delete s.done;
         tick.setAttribute('aria-pressed', String(isDone(s))); tick.textContent = isDone(s) ? '✓' : String(j + 1);
         row.classList.toggle('todo', !isDone(s)); save();
-        [rIn, wIn].forEach(function (inp, k) { var v = s[k ? 'weight' : 'reps']; inp.value = isDone(s) ? v : ''; inp.placeholder = isDone(s) ? '' : v; });
+        [rIn, wIn].forEach(function (inp, k) { var key = k ? 'weight' : 'reps', v = s[key]; inp.value = shown(key) ? v : ''; inp.placeholder = shown(key) ? '' : v; });
       } } });
       var rIn = field('reps', 'Reps'), wIn = field('weight', 'Weight');
       var row = el('tr', { class: isDone(s) ? '' : 'todo' }, [
@@ -1212,10 +1245,10 @@
         el('td', {}, [rIn]),
         el('td', {}, [wIn]),
         el('td', { class: 'r' }, [el('button', { class: 'again', 'aria-label': tr('Copy set {0}', j + 1), title: tr('Copy set {0}', j + 1), on: { click: function () {
-          ex.sets.splice(j + 1, 0, todo(s)); save(); renderWorkout(w);
+          WK.copySet(ex, j); save(); keepScroll(w);
         } } })]),
         el('td', { class: 'd' }, [el('button', { class: 'x del', 'aria-label': tr('Remove set'), text: '×', on: { click: function () {
-          ex.sets.splice(j, 1); save(); renderWorkout(w);
+          ex.sets.splice(j, 1); save(); keepScroll(w);
         } } })])
       ]);
       body.appendChild(row);
@@ -1228,10 +1261,13 @@
         nameEdit(exName(ex.name), tr('Rename exercise'), function (v) {
           var old = ex.name, nu = askFull(canon(v));
           if (!nu || nu === old) return;
-          renameIn(w, old, nu);
-          var others = db.workouts.filter(function (x) { return x !== w && exactIn(x, old); }).length;
-          if (others && confirm(tr('Also change “{0}” to “{1}” in {2} other workouts?', exName(old), exName(nu), others))) renameAll(old, nu);
-          save(); renderWorkout(w);
+          var id = eidOf(ex), into = otherEid(nu, id);
+          var others = db.workouts.filter(function (x) { return x !== w && x.exercises.some(function (e) { return eidOf(e) === id; }); }).length;
+          if (others && confirm(tr('Also change “{0}” to “{1}” in {2} other workouts?', exName(old), exName(nu), others))) renameAll(id, nu);
+          // Only here: if that name is another exercise, this becomes it;
+          // else it's its own exercise from now on (history elsewhere stays).
+          else window.LIFTLOG_NAMES.renameEntry(w, ex, nu, into || (others ? 'e:' + uid() : id), Date.now());
+          save(); keepScroll(w);
         }),
         i > 0 && el('button', { class: 'x', 'aria-label': tr('Move up'), text: '↑', on: { click: function () { move(w, i, -1); } } }),
         i < w.exercises.length - 1 && el('button', { class: 'x', 'aria-label': tr('Move down'), text: '↓', on: { click: function () { move(w, i, 1); } } }),
@@ -1249,13 +1285,11 @@
         body
       ]),
       el('button', { class: 'ghost', text: tr('+ Add set'), on: { click: function () {
-        var last = ex.sets[ex.sets.length - 1];
-        ex.sets.push(todo(last || { reps: '', weight: '' }));
-        save(); renderWorkout(w);
+        WK.addSet(ex); save(); keepScroll(w);
       } } }),
       // "+10": extra reps with no weight after the weighted sets.
       el('button', { class: 'ghost plus-reps', text: tr('+ Reps with no weight'), on: { click: function () {
-        ex.sets.push(todo({ reps: '', weight: '0' })); save(); renderWorkout(w);
+        ex.sets.push(todo({ reps: '', weight: '0' })); save(); keepScroll(w);
       } } })
     ]);
   }
@@ -1263,10 +1297,10 @@
   // ---------- progress ----------
   // Heaviest set per day for one exercise, oldest first.
   function historyOf(name) {
-    var key = name.trim().toLowerCase(), days = {};
+    var days = {};
     db.workouts.forEach(function (w) {
       w.exercises.forEach(function (ex) {
-        if (!sameEx(ex.name, name)) return;
+        if (!sameEx(ex, name)) return;
         ex = logged(ex);
         var top = maxWeight(ex), txt = setsText(ex);
         if (!txt) return;
@@ -1282,9 +1316,9 @@
 
   // Progress: one button per day type. Tap it to see that type's exercises.
   function progRows() {
-    var names = {};
+    var names = {}; // one row per exercise (eid), newest name
     sorted().forEach(function (w) { w.exercises.forEach(function (e) {
-      var n = e.name.trim(), k = n && nameKey(n); if (k && !names[k]) names[k] = n;
+      var n = e.name.trim(), k = n && eidOf(e); if (k && !names[k]) names[k] = n;
     }); });
     return Object.keys(names).map(function (k) { return { name: names[k], h: historyOf(names[k]) }; })
       .filter(function (r) { return r.h.length; });
@@ -1429,7 +1463,7 @@
         var merge = historyOf(nu).length;
         if (!confirm(merge ? tr('Rename “{0}” to “{1}” in {2} workouts? It joins your existing “{1}”.', exName(name), exName(nu), days)
                            : tr('Rename “{0}” to “{1}” in {2} workouts?', exName(name), exName(nu), days))) { renderExercise(name); return; }
-        renameAll(name, nu, true); save();
+        renameAll(eidOf(name), nu); save();
         location.replace('#progress/' + encodeURIComponent(nu));
       }),
       el('span', { class: 'sub', text: tr('Tap the name to rename it everywhere') })
@@ -1475,7 +1509,7 @@
     db.workouts.slice().forEach(function (w) {
       if (!which(w) || !hasEx(w, name)) return;
       before.push({ w: w, ex: w.exercises.slice(), idx: db.workouts.indexOf(w) });
-      w.exercises = w.exercises.filter(function (e) { return !sameEx(e.name, name); });
+      w.exercises = w.exercises.filter(function (e) { return !sameEx(e, name); });
       if (!w.exercises.length && !w.cardio && !w.note) {
         db.workouts.splice(db.workouts.indexOf(w), 1);
         db.deleted = db.deleted || {}; db.deleted[w.id] = now; gone.push(w);
@@ -3053,9 +3087,9 @@
       // Period & About me ride along as db.health in the cloud copy only,
       // never in the phone's main data (so never in backup files).
       var local = Object.assign({}, db, { health: healthLocal() });
-      var full = merge(local, remote && Array.isArray(remote.workouts) ? window.LIFTLOG_MERGE.clean(remote) : { workouts: [] });
+      var full = merge(local, remote && Array.isArray(remote.workouts) ? fixDb(remote) : { workouts: [] });
       var gotHealth = healthApply(full.health);
-      db = window.LIFTLOG_MERGE.clean(Object.assign({}, full)); delete db.health;
+      db = fixDb(Object.assign({}, full)); delete db.health;
       resetSnap(); store();
       var after = JSON.stringify(db);
       if (after !== before || gotHealth) refresh();
@@ -3686,7 +3720,7 @@
     try { drawRoute(); routeFails = 0; } catch (err) {
       if (window.console) console.error(err);
       if (++routeFails > 2) { app.textContent = 'Something went wrong. Your workouts are saved. Please reload.'; return; }
-      db = window.LIFTLOG_MERGE.clean(db); store();
+      db = fixDb(db); store();
       if (location.hash) location.hash = ''; else route();
     }
   }
@@ -3726,7 +3760,7 @@
     }
     errBar.textContent = 'Something went wrong (tap to hide). Your workouts are saved. ' + msg;
     errBar.hidden = false;
-    if (Date.now() - lastErr > 2000) { lastErr = Date.now(); try { db = window.LIFTLOG_MERGE.clean(db); store(); var y = window.scrollY; route(); window.scrollTo(0, y); } catch (e) { /* shown above */ } }
+    if (Date.now() - lastErr > 2000) { lastErr = Date.now(); try { db = fixDb(db); store(); var y = window.scrollY; route(); window.scrollTo(0, y); } catch (e) { /* shown above */ } }
   }
   window.addEventListener('error', function (e) {
     if (!e.message) return; // a file that failed to load, not a code error

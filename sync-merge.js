@@ -11,11 +11,15 @@
     [a.deleted || {}, b.deleted || {}].forEach(function (d) {
       for (var k in d) out.deleted[k] = Math.max(out.deleted[k] || 0, d[k]);
     });
-    var map = {}, order = [];
+    var map = {}, order = [], other = {};
     a.workouts.concat(b.workouts || []).forEach(function (w) {
       if (!map[w.id]) order.push(w.id);
-      if (!map[w.id] || ver(w) > ver(map[w.id])) map[w.id] = w;
+      if (!map[w.id] || ver(w) > ver(map[w.id])) { if (map[w.id]) other[w.id] = map[w.id]; map[w.id] = w; }
+      else other[w.id] = w;
     });
+    // A name you set by hand on one phone survives an older copy of that
+    // workout edited on the other (same entry id, newest rename wins).
+    order.forEach(function (id) { if (other[id]) keepNames(map[id], other[id]); });
     order.forEach(function (id) {
       if (!(out.deleted[id] >= ver(map[id]))) out.workouts.push(map[id]);
     });
@@ -39,6 +43,15 @@
     return out;
   }
 
+  function keepNames(win, lose) {
+    var byId = {};
+    (lose.exercises || []).forEach(function (e) { if (e && e.id && e.named) byId[e.id] = e; });
+    (win.exercises || []).forEach(function (e) {
+      var o = e && e.id && byId[e.id];
+      if (o && o.named > (e.named || 0)) { e.name = o.name; e.eid = o.eid; e.named = o.named; }
+    });
+  }
+
   // Repair saved data so one broken entry (from a sync, import or old
   // version) can't crash the app. Keeps everything that is usable.
   function obj(x) { return x && typeof x === 'object' && !Array.isArray(x); }
@@ -47,14 +60,17 @@
   function clean(d) {
     d = obj(d) ? d : {};
     var seen = {};
-    d.workouts = arr(d.workouts).filter(obj).map(function (w) {
-      if (typeof w.id !== 'string' || !w.id || seen[w.id]) w.id = 'fix' + Math.random().toString(36).slice(2, 10);
+    d.workouts = arr(d.workouts).filter(obj).map(function (w, i) {
+      // Same new id on every phone, so a repair never makes copies on sync.
+      if (typeof w.id !== 'string' || !w.id) w.id = 'fix-' + (w.created || w.date || i);
+      while (seen[w.id]) w.id += '-2';
       seen[w.id] = 1;
       if (typeof w.date !== 'string' || !DAY.test(w.date)) w.date = new Date(w.created || w.updated || Date.now()).toISOString().slice(0, 10);
       if (typeof w.type !== 'string') w.type = 'upper';
       w.exercises = arr(w.exercises).filter(obj).map(function (e) {
         e.name = typeof e.name === 'string' ? e.name : String(e.name == null ? '' : e.name);
         e.sets = arr(e.sets).filter(obj);
+        ['id', 'eid'].forEach(function (k) { if (k in e && typeof e[k] !== 'string') delete e[k]; });
         return e;
       });
       return w;
