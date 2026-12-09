@@ -26,6 +26,7 @@
     if (s.looks) out.looks = s.looks;
     if (s.lookText != null) out.lookText = s.lookText;
     if (s.same) out.same = s.same;
+    if (s.keep) out.keep = s.keep;
     if (s.queued) out.queued = s.queued;
     if (s.colors) out.colors = s.colors;
     if (s.theme) out.theme = s.theme;
@@ -60,7 +61,7 @@
     });
     ['deleted', 'aims', 'queued', 'colors', 'same'].forEach(function (k) { if (k in d && !obj(d[k])) delete d[k]; });
     if (d.queued) for (var t in d.queued) d.queued[t] = arr(d.queued[t]).filter(function (n) { return typeof n === 'string'; });
-    ['goals', 'looks'].forEach(function (k) { if (k in d) d[k] = arr(d[k]).filter(function (n) { return typeof n === 'string'; }); });
+    ['goals', 'looks', 'keep'].forEach(function (k) { if (k in d) d[k] = arr(d[k]).filter(function (n) { return typeof n === 'string'; }); });
     if (d.unit !== 'kg') d.unit = 'lb';
     return d;
   }

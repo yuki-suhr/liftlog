@@ -233,7 +233,7 @@
   // devices can be merged without losing anything: the newest edit wins.
   var snap = {}, snapSettings = '';
   function bare(w) { return JSON.stringify(w, function (k, v) { return k === 'updated' ? undefined : v; }); }
-  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.aims || {}, db.queued || {}, db.colors || {}, db.theme || '', db.lang || '', db.style || '', db.looks || [], db.lookText || '', db.same || {}]); }
+  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.aims || {}, db.queued || {}, db.colors || {}, db.theme || '', db.lang || '', db.style || '', db.looks || [], db.lookText || '', db.same || {}, db.keep || []]); }
   function resetSnap() {
     snap = {};
     db.workouts.forEach(function (w) { snap[w.id] = bare(w); });
@@ -490,6 +490,7 @@
   // The standard name for what you typed, if it isn't already that.
   function fullName(n) {
     var t = n.trim(), k = nameKey(t), a = ALIAS[t.toLowerCase()];
+    if ((db.keep || []).indexOf(t.toLowerCase()) >= 0) return null; // you said keep this name
     if (a && a !== t) return a;
     var hit = Object.keys(EXI).concat(SUGGEST.upper, SUGGEST.lower, SUGGEST.core)
       .filter(function (x) { return x !== t && nameKey(x) === k; })[0];
@@ -504,7 +505,11 @@
   }
   function askFull(n) {
     var f = n && fullName(n);
-    return f && confirm(tr('Did you mean “{0}”? Tap OK to use that name.', exName(f))) ? f : n;
+    if (!f) return n;
+    if (confirm(tr('Did you mean “{0}”? Tap OK to use that name.', exName(f)))) return f;
+    // Keep your name, and don't change it back later.
+    db.keep = (db.keep || []).concat(n.trim().toLowerCase());
+    return n;
   }
   function sameEx(a, b) { return nameKey(a) === nameKey(b); }
   // Not sure: they share a main word, e.g. "Chest-supported row" and "Row".

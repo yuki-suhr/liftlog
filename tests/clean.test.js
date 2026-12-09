@@ -34,3 +34,12 @@ describe('repair saved data (crash fix)', () => {
     expect(cleanCycle(null).starts).toEqual([]);
   });
 });
+
+describe('names you chose to keep (rename glitch fix)', () => {
+  it('sync keeps the list of names you said to keep', () => {
+    const { merge } = require('../sync-merge.js');
+    const out = merge({ workouts: [], keep: ['machine hip thrust'], settingsUpdated: 2 }, { workouts: [], settingsUpdated: 1 });
+    expect(out.keep).toEqual(['machine hip thrust']);
+    expect(clean({ workouts: [], keep: 'x' }).keep).toEqual([]);
+  });
+});
