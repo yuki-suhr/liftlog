@@ -90,6 +90,20 @@ describe('suggestions', () => {
   });
 });
 
+describe('suggestions by how often, per day type', () => {
+  const d = (id, type, names) => ({ id, date: '2026-12-0' + id.length, type, exercises: names.map((nm) => ex(nm, [set(10, 50)], { eid: 'n:' + nm.toLowerCase() })) });
+  it('ranks by how often you did it on that day type, never mixing types', () => {
+    const list = [d('a', 'upper', ['Row']), d('b', 'upper', ['Lat pulldown', 'Row']), d('c', 'upper', ['Lat pulldown']), d('e', 'upper', ['Lat pulldown', 'Curl']),
+      d('f', 'lower', ['Hip thrust']), d('g', 'lower', ['Hip thrust']), d('h', 'lower', ['Hip thrust']), d('i', 'lower', ['Hip thrust'])];
+    expect(W.freq(list, 'upper', eidOf).map((r) => [r.ex.name, r.n])).toEqual([['Lat pulldown', 3], ['Row', 2], ['Curl', 1]]);
+    expect(W.freq(list, 'core', eidOf)).toEqual([]);
+  });
+  it('untouched suggestions do not count', () => {
+    const w = d('a', 'upper', ['Row']); w.exercises.push(ex('Fly', [plan(10, 20)], { eid: 'n:fly' }));
+    expect(W.freq([w], 'upper', eidOf).map((r) => r.ex.name)).toEqual(['Row']);
+  });
+});
+
 describe('exercise ids', () => {
   it('old data gets the same ids on every phone and on every refresh', () => {
     const mk = () => [wk('w1', '2026-12-01', [ex('RDL', [set(8, 60)]), ex('Hip thrust', [set(10, 100)]), ex('Machine hip thrust', [set(10, 90)])]),

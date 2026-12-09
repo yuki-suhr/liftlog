@@ -989,13 +989,19 @@
     var used = {};
     db.workouts.forEach(function (x) { x.exercises.forEach(function (e) { used[e.name] = 1; }); });
     Object.keys(SUGGEST).forEach(function (t) { SUGGEST[t].forEach(function (n) { used[n] = 1; }); });
-    var names = Object.keys(used);
+    // Yours for this day type first, most often done first (workout.js freq);
+    // other days' exercises never jump ahead of them.
+    var mine = WK.freq(sorted(), w.type, eidOf).map(function (r) { return r.ex.name; });
+    var names = mine.concat(SUGGEST[w.type] || [], Object.keys(used))
+      .filter(function (n, i, a) { return a.indexOf(n) === i; });
     var guesses = el('div', { class: 'chips guesses' });
     var input = el('input', { placeholder: tr('Add exercise'), enterkeyhint: 'done', autocomplete: 'off' });
     function guess() {
       guesses.innerHTML = '';
-      var q = input.value.trim().toLowerCase(); if (!q) return;
-      names.filter(function (n) { return !hasEx(w, n) && (n.toLowerCase().indexOf(q) >= 0 || exName(n).toLowerCase().indexOf(q) >= 0); })
+      var q = input.value.trim().toLowerCase();
+      // Empty box: your usual ones for this day that aren't in it yet.
+      (q ? names.filter(function (n) { return n.toLowerCase().indexOf(q) >= 0 || exName(n).toLowerCase().indexOf(q) >= 0; }) : mine)
+        .filter(function (n) { return !hasEx(w, n); })
         .slice(0, 6).forEach(function (n) {
           guesses.appendChild(el('button', { class: 'chip', text: exName(n), on: { click: function () { input.value = exName(n); add(); } } }));
         });
@@ -1010,7 +1016,7 @@
     }
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
     app.appendChild(el('div', { class: 'add-ex' }, [input, el('button', { text: tr('Add'), on: { click: add } })]));
-    app.appendChild(guesses);
+    app.appendChild(guesses); guess();
 
     // Notes for the day, e.g. "right side felt off". Pain flag shows ⚠ in History.
     app.appendChild(el('div', { class: 'section day-note' }, [

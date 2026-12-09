@@ -123,7 +123,27 @@
       .map(function (id) { return first[id].ex; });
   }
 
-  var api = { nameKey: nameKey, ensureIds: ensureIds, setHasData: setHasData, exHasData: exHasData, hasData: hasData,
+  // How often you did each exercise on this day type (logged only, other
+  // day types never count). Most often first; ties: the more recent one.
+  function freq(workouts, type, eidOf) {
+    var count = {}, first = {}, order = [];
+    workouts.forEach(function (w) {
+      if (w.type !== type) return;
+      var seen = {};
+      w.exercises.forEach(function (e) {
+        var id = eidOf(e);
+        if (seen[id] || !exHasData(e)) return;
+        seen[id] = 1;
+        count[id] = (count[id] || 0) + 1;
+        if (!first[id]) { first[id] = e; order.push(id); }
+      });
+    });
+    return order.map(function (id, i) { return { ex: first[id], n: count[id], i: i }; })
+      .sort(function (a, b) { return b.n - a.n || a.i - b.i; })
+      .map(function (r) { return { ex: r.ex, n: r.n }; });
+  }
+
+  var api = { freq: freq, nameKey: nameKey, ensureIds: ensureIds, setHasData: setHasData, exHasData: exHasData, hasData: hasData,
     addSet: addSet, copySet: copySet, skipEmpty: skipEmpty, usual: usual };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.LIFTLOG_WORKOUT = api;
