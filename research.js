@@ -2,7 +2,7 @@
 // "When to see a doctor". Checked every Sunday; newest first.
 // items: [title, link]. Peer-reviewed studies only (PubMed / PMC).
 window.LIFTLOG_RESEARCH = {
-  checked: '2026-12-07',
+  checked: '2026-12-14',
   items: [
     ['Effects of strength training on physical fitness and perceived health in women with endometriosis', 'https://pubmed.ncbi.nlm.nih.gov/42664763/'],
     ['The effect of menstrual cycle phase, symptoms, motivation, and readiness to perform on resistance training performance', 'https://pubmed.ncbi.nlm.nih.gov/42177355/'],
