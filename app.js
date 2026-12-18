@@ -285,7 +285,7 @@
   function logged(ex) {
     var sets = ex.sets.filter(isDone);
     if (sets.length === ex.sets.length) return ex;
-    var o = { name: ex.name, sets: sets }; if (ex.variation) o.variation = ex.variation; return o;
+    var o = { name: ex.name, sets: sets }; if (ex.variation) o.variation = ex.variation; if (ex.timed != null) o.timed = ex.timed; return o;
   }
   // Up to 6 earlier non-easy sessions of this exercise, newest first.
   function recent(name, current) {
@@ -321,11 +321,20 @@
   function maxWeight(ex) {
     return ex.sets.reduce(function (m, s) { var n = num(s.weight); return n !== null && n > m ? n : m; }, 0);
   }
-  // "+10" = extra reps with no weight after weighted sets.
+  // Timed exercises (plank, holds): the Reps box holds seconds instead.
+  // You can switch any exercise (ex.timed); else these names start timed.
+  var TIMED = /plank|hold|wall sit|dead hang|l-sit|hollow|superman/i;
+  function isTimed(ex) { return ex.timed != null ? !!ex.timed : TIMED.test(ex.name || ''); }
+  // "+10" = extra reps with no weight after weighted sets. No weight at
+  // all (core): just the reps or seconds. Adds the unit when weighted.
   function setsText(ex) {
-    var weighted = ex.sets.some(function (s) { return num(s.weight) > 0; });
-    return ex.sets.filter(function (s) { return num(s.reps) || num(s.weight); })
-      .map(function (s) { return weighted && !num(s.weight) ? '+' + (s.reps || '?') : (s.reps || '?') + '×' + (s.weight || 0); }).join(', ');
+    var weighted = ex.sets.some(function (s) { return num(s.weight) > 0; }), sec = isTimed(ex) ? 's' : '';
+    var txt = ex.sets.filter(function (s) { return num(s.reps) || num(s.weight); })
+      .map(function (s) {
+        var r = (s.reps || '?') + sec;
+        return !weighted ? r : !num(s.weight) ? '+' + r : r + '×' + s.weight;
+      }).join(', ');
+    return txt && weighted ? txt + ' ' + db.unit : txt;
   }
   // 888 or 666 reps with a weight is surely the 8-8-8 / 6-6-6 method.
   function repScheme(st) {
@@ -423,7 +432,12 @@
     core: { cardio: null, exercises: ['Plank', 'Dead bug', 'Cable crunch', 'Hanging knee raise'] },
     cardio: { cardio: 'Stairmaster', exercises: [] }
   };
-  function blankSets() { return [todo({ reps: '', weight: '' }), todo({ reps: '', weight: '' }), todo({ reps: '', weight: '' })]; }
+  // New exercise: 3 sets, or 1 on core days (one set each, e.g. 20 crunches).
+  function blankSets(type) {
+    var out = [];
+    for (var i = type === 'core' ? 1 : 3; i > 0; i--) out.push(todo({ reps: '', weight: '' }));
+    return out;
+  }
 
   function startWorkout(type, date) {
     var w = { id: uid(), date: date || today(), type: type, created: Date.now(), exercises: [] };
@@ -440,22 +454,26 @@
       w.exercises = pick.map(function (e) {
         // Sets you skipped (no ✓) take the numbers you last finished, else what was planned.
         var older = null;
-        var c = { name: e.name, eid: eidOf(e), sets: e.sets.map(function (s, j) {
+        // Core: only the sets you actually did come back (1 set stays 1 set).
+        var src = type === 'core' && logged(e).sets.length ? logged(e).sets : e.sets;
+        var c = { name: e.name, eid: eidOf(e), sets: src.map(function (s, j) {
           if (isDone(s)) return todo(s);
           if (older === null) older = lastTime(e, w) || false;
           return todo(older && older.ex.sets[j] || s);
         }) };
         if (e.variation) c.variation = e.variation;
+        if (e.timed != null) c.timed = e.timed;
         return c;
       });
       if (prev.cardio) w.cardio = { name: prev.cardio.name, minutes: prev.cardio.minutes };
     } else {
-      w.exercises = ROUTINE[type].exercises.map(function (n) { return { name: n, sets: blankSets() }; });
+      // First time: no preset exercises. You add your own.
+      w.exercises = [];
       if (ROUTINE[type].cardio) w.cardio = { name: ROUTINE[type].cardio, minutes: '' };
     }
     // Exercises added from Goals join this day.
     var q = (db.queued && db.queued[type]) || [];
-    q.forEach(function (n) { if (!hasEx(w, n)) w.exercises.push({ name: n, sets: blankSets() }); });
+    q.forEach(function (n) { if (!hasEx(w, n)) w.exercises.push({ name: n, sets: blankSets(type) }); });
     if (db.queued) db.queued[type] = [];
     db.workouts.push(w); save();
     setFresh(w.id);
@@ -982,6 +1000,10 @@
     if (easy) app.appendChild(easy);
     app.appendChild(feelBox(w.date, wRedraw));
     app.appendChild(cardioSection(w));
+    // One tap: every set you haven't touched is done with last time's numbers.
+    if (WK.sameAsLast(w, true)) app.appendChild(el('button', { class: 'secondary wide same-last', text: '✓ ' + tr('Same as last time'), on: { click: function () {
+      WK.sameAsLast(w); save(); wRedraw();
+    } } }));
     w.exercises.forEach(function (ex, i) { app.appendChild(exerciseCard(w, ex, i)); });
 
     // Add exercise
@@ -1011,7 +1033,7 @@
       var name = askFull(canon(input.value)); if (!name) { input.focus(); return; }
       var prev = lastTime(name, w);
       var sets = prev ? prev.ex.sets.map(todo)
-                      : blankSets();
+                      : blankSets(w.type);
       w.exercises.push({ name: name, sets: sets }); save(); renderWorkout(w);
     }
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
@@ -1054,7 +1076,7 @@
     var earlier = sorted().filter(function (o) { return o.id !== w.id && o.date <= w.date; });
     var st = S.stats(w, earlier, sameEx);
     var cv = S.draw({ title: tr(LABEL[w.type] || ''), date: niceDate(w.date), color: dayColor(w.type), unit: db.unit,
-      rows: st.rows.map(function (r) { return { name: exName(r.name), text: setsText({ sets: r.sets }) + ' ' + db.unit, pr: r.pr }; }),
+      rows: st.rows.map(function (r) { return { name: exName(r.name), text: setsText({ name: r.name, sets: r.sets, timed: (w.exercises.filter(function (e) { return e.name === r.name; })[0] || {}).timed }), pr: r.pr }; }),
       cardio: w.cardio && num(w.cardio.minutes) ? { name: exName(w.cardio.name || 'Cardio'), text: tr('{0} min', w.cardio.minutes) } : null,
       volume: st.volume, labels: { volume: tr('Total volume'), pr: 'PR', more: tr('+{0} more') } });
     S.share(cv, 'liftlog-' + w.date + '.png');
@@ -1175,7 +1197,7 @@
   // Next target (heaviest set) with a one-line reason. Tap to set your own;
   // it is saved on this workout (ex.goal) and synced.
   function targetLine(w, ex) {
-    if (w.date < today()) return null; // past days: already done
+    if (w.date < today() || isTimed(ex)) return null; // past days: already done; timed: no weight target
     var t = window.LIFTLOG_OVERLOAD.target(recent(ex, w), w.type === 'lower', db.unit);
     if (!t && !ex.goal) return null;
     var u = ' ' + db.unit;
@@ -1227,7 +1249,7 @@
         // Text, not number: a number box changes when you scroll over it.
         // Not done yet: last time's number shows as a grey hint. ✓ saves it;
         // typing a number keeps it (s.typed), even before you tick.
-        return el('input', { type: 'text', inputmode: 'decimal', value: shown(key) ? s[key] : '', placeholder: shown(key) ? '' : s[key], 'aria-label': tr(lbl + ', set {0}', j + 1),
+        return el('input', { type: 'text', inputmode: 'decimal', value: shown(key) ? s[key] : '', placeholder: shown(key) ? '' : s[key], 'aria-label': tr((reps && isTimed(ex) ? 'Seconds' : lbl) + ', set {0}', j + 1),
           autocomplete: 'off', on: { input: function (e) {
             var v = reps ? cleanReps(e.target.value) : cleanWeight(e.target.value);
             if (v !== e.target.value) e.target.value = v;
@@ -1283,13 +1305,16 @@
         } } })
       ]),
       variationRow(w, ex),
-      el('div', { class: 'last', text: prev ? tr('Last time ({0}): {1}', niceDate(prev.date), (prev.ex.variation ? tr(prev.ex.variation) + ': ' : '') + setsText(prev.ex) + ' ' + db.unit)
+      el('div', { class: 'last', text: prev ? tr('Last time ({0}): {1}', niceDate(prev.date), (prev.ex.variation ? tr(prev.ex.variation) + ': ' : '') + setsText(prev.ex))
                                            : tr('First time. Fill in each set.') }),
       targetLine(w, ex),
       el('table', { class: 'sets', style: '--tc:' + dayColor(w.type) }, [
-        el('thead', {}, [el('tr', {}, [el('th'), el('th', { text: tr('Reps') }), el('th', { text: tr('Weight ({0})', db.unit) }), el('th'), el('th')])]),
+        el('thead', {}, [el('tr', {}, [el('th'), el('th', {}, [el('button', { class: 'th-mode', 'aria-label': tr('Switch between reps and time'), text: tr(isTimed(ex) ? 'Seconds' : 'Reps') + ' ⇄', on: { click: function () {
+          ex.timed = !isTimed(ex); save(); keepScroll(w);
+        } } })]), el('th', { text: tr('Weight ({0})', db.unit) }), el('th'), el('th')])]),
         body
       ]),
+      isTimed(ex) ? timerLine(w, ex) : null,
       el('button', { class: 'ghost', text: tr('+ Add set'), on: { click: function () {
         WK.addSet(ex); save(); keepScroll(w);
       } } }),
@@ -1300,8 +1325,56 @@
     ]);
   }
 
+  // Timer for a timed exercise (plank): counts down the next set's seconds
+  // (default 60). At 0 it beeps, buzzes and ticks that set. Keeps running
+  // through redraws and a locked screen (it counts to an end time).
+  var timer = null;
+  function timerLine(w, ex) {
+    var j = ex.sets.findIndex(function (s) { return !isDone(s); });
+    var on = timer && timer.ex === ex.id;
+    if (j < 0 && !on) return null;
+    var secs = on ? timer.secs : num(ex.sets[j].reps) || 60;
+    var clock = el('span', { class: 'timer-clock' });
+    function mmss(t) { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
+    function paint() { clock.textContent = mmss(on ? (timer.end - Date.now()) / 1000 : secs); }
+    paint();
+    if (on) timer.paint = paint;
+    return el('div', { class: 'timer' + (on ? ' on' : '') }, [
+      clock,
+      el('button', { class: 'chip', text: on ? tr('Stop') : '▶ ' + tr('Start timer'), on: { click: function () {
+        if (on) { stopTimer(); keepScroll(w); return; }
+        var ctx = null;
+        try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* no sound */ }
+        timer = { ex: ex.id, secs: secs, end: Date.now() + secs * 1000, ctx: ctx };
+        timer.iv = setInterval(function () {
+          if (timer.paint) timer.paint();
+          if (Date.now() < timer.end) return;
+          var s = ex.sets.filter(function (x) { return !isDone(x); })[0];
+          if (s) { s.reps = String(timer.secs); delete s.done; save(); }
+          beep(timer.ctx);
+          if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+          stopTimer();
+          if (location.hash === '#w/' + w.id) keepScroll(w);
+        }, 250);
+        keepScroll(w);
+      } } })
+    ]);
+  }
+  function stopTimer() { if (timer) { clearInterval(timer.iv); timer = null; } }
+  function beep(ctx) {
+    if (!ctx) return;
+    [0, 0.35, 0.7].forEach(function (t) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.2;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2);
+    });
+  }
+
   // ---------- progress ----------
   // Heaviest set per day for one exercise, oldest first.
+  // Unit for a Progress number: lb/kg, or seconds/reps when no weight.
+  function U(d) { return d.unit || ' ' + db.unit; }
   function historyOf(name) {
     var days = {};
     db.workouts.forEach(function (w) {
@@ -1313,11 +1386,16 @@
         var d = days[w.date], all = ex.sets.map(function (st) { return num(st.weight); }).filter(function (v) { return v !== null && (v > 0 || !top); });
         if (ex.variation) txt = tr(ex.variation) + ': ' + txt;
         if (d) all = all.concat(d.all);
-        if (!d || top > d.top) days[w.date] = { date: w.date, type: w.type, top: top, sets: txt, all: all };
+        var most = ex.sets.reduce(function (m, st) { return Math.max(m, num(st.reps) || 0); }, 0);
+        var u = isTimed(ex) ? 's' : ' ' + tr('reps');
+        if (!d || top > d.top) days[w.date] = { date: w.date, type: w.type, top: top, sets: txt, all: all, most: most, u: u };
         else d.all = all;
       });
     });
-    return Object.keys(days).sort().map(function (k) { return days[k]; });
+    var h = Object.keys(days).sort().map(function (k) { return days[k]; });
+    // Never any weight (plank, crunches): show the best reps or seconds.
+    if (h.length && !h.some(function (d) { return d.top > 0; })) h.forEach(function (d) { d.top = d.most; d.all = []; d.unit = d.u; });
+    return h;
   }
 
   // Progress: one button per day type. Tap it to see that type's exercises.
@@ -1367,12 +1445,12 @@
           el('div', { class: 'grow' }, [
             el('div', { text: exName(r.name) }),
             el('div', { class: 'sub', text: (r.h.length === 1 ? tr('1 day') : tr('{0} days', r.h.length)) +
-              (r.h.length > 1 ? ' · ' + first + ' → ' + last + ' ' + db.unit : '') })
+              (r.h.length > 1 ? ' · ' + first + ' → ' + last + U(r.h[0]) : '') })
           ]),
-          el('span', { class: 'top-w', text: last + ' ' + db.unit }),
+          el('span', { class: 'top-w', text: last + U(r.h[0]) }),
           diff ? el('span', { class: 'delta ' + (diff > 0 ? 'up' : 'down'), text: (diff > 0 ? '+' : '') + fmt(diff) }) : null
         ]),
-        mini(r.h, COLOR[t], db.unit)
+        mini(r.h, COLOR[t], U(r.h[0]))
       ]), function () {
         // Swipe left: delete this exercise from every workout (with Undo).
         var n = db.workouts.filter(function (w) { return hasEx(w, r.name); }).length;
@@ -1389,7 +1467,7 @@
             el('div', { class: 'sub', text: ch.length === 1 ? tr('1 day') : tr('{0} days', ch.length) })]),
           el('span', { class: 'top-w', text: tr('{0} min', ch[ch.length - 1].top) })
         ]),
-        mini(ch, 'var(--muted)', tr('min'))
+        mini(ch, 'var(--muted)', ' ' + tr('min'))
       ]));
     }
   }
@@ -1440,7 +1518,7 @@
       var anchor = h.length === 1 ? 'middle' : i ? 'end' : 'start';
       var dx = h.length === 1 ? 0 : i ? 6 : -6;
       var v = s('text', { x: x(d) + dx, y: y(d.top) - 7, 'text-anchor': anchor, class: 'val' });
-      v.textContent = d.top + (i || h.length === 1 ? ' ' + unit : '');
+      v.textContent = d.top + (i || h.length === 1 ? unit : '');
       svg.appendChild(v);
       var p = d.date.split('-');
       var t = s('text', { x: x(d) + dx, y: H - 3, 'text-anchor': anchor, class: 'axis' });
@@ -1479,11 +1557,11 @@
     var diff = h[h.length - 1].top - h[0].top;
 
     app.appendChild(el('div', { class: 'stats' }, [
-      stat(tr('Now'), h[h.length - 1].top + ' ' + db.unit),
-      stat(tr('Best'), best.top + ' ' + db.unit),
-      stat(tr('Change'), (diff > 0 ? '+' : '') + fmt(diff) + ' ' + db.unit)
+      stat(tr('Now'), h[h.length - 1].top + U(h[0])),
+      stat(tr('Best'), best.top + U(h[0])),
+      stat(tr('Change'), (diff > 0 ? '+' : '') + fmt(diff) + U(h[0]))
     ]));
-    app.appendChild(el('h2', { text: tr('Heaviest set each day') }));
+    app.appendChild(el('h2', { text: tr(h[0].unit ? 'Best set each day' : 'Heaviest set each day') }));
     app.appendChild(chart(h, type));
 
     app.appendChild(el('h2', { class: 'grp', text: tr('By date') }));
@@ -1494,8 +1572,8 @@
         dropExercise(name, function (w) { return w.date === d.date; }, tr('Removed from {0}', niceDate(d.date)));
       }
       var row = el('div', { class: 'row static' }, [
-        el('div', { class: 'grow' }, [el('div', { text: niceDate(d.date) }), el('div', { class: 'sub', text: d.sets + ' ' + db.unit })]),
-        el('span', { class: 'top-w', text: d.top + ' ' + db.unit }),
+        el('div', { class: 'grow' }, [el('div', { text: niceDate(d.date) }), el('div', { class: 'sub', text: d.sets })]),
+        el('span', { class: 'top-w', text: d.top + U(d) }),
         el('button', { class: 'x del', 'aria-label': tr('Remove from {0}', niceDate(d.date)), text: '×', on: { click: drop } })
       ]);
       list.appendChild(swipeRow(row, drop));
@@ -1553,7 +1631,7 @@
     function y(v) { return T + (hi - v) / (hi - lo) * (H - T - B); }
     var color = COLOR[type] || COLOR.upper;
     var svg = s('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img',
-      'aria-label': tr('Heaviest set per day, from {0} to {1}', h[0].top, h[h.length - 1].top + ' ' + db.unit) });
+      'aria-label': tr('Heaviest set per day, from {0} to {1}', h[0].top, h[h.length - 1].top + U(h[0])) });
 
     [hi - pad, lo + pad].forEach(function (v) {
       v = Math.round(v);
@@ -1582,7 +1660,7 @@
       g.appendChild(s('circle', { cx: x(d), cy: y(d.top), r: 4, fill: color, stroke: '#000', 'stroke-width': 2 }));
       function show() {
         tip.hidden = false;
-        tip.textContent = niceDate(d.date) + ' · ' + d.top + ' ' + db.unit + ' (' + d.sets + ')';
+        tip.textContent = niceDate(d.date) + ' · ' + d.top + U(d) + ' (' + d.sets + ')';
       }
       g.addEventListener('click', show); g.addEventListener('mouseenter', show);
       svg.appendChild(g);
@@ -1618,7 +1696,7 @@
     if (t) {
       // Already training this type today: add it right in.
       if (!hasEx(t, name)) { var prev = lastTime(name, t);
-        t.exercises.push({ name: name, sets: prev ? prev.ex.sets.map(todo) : blankSets() }); }
+        t.exercises.push({ name: name, sets: prev ? prev.ex.sets.map(todo) : blankSets(t.type) }); }
     } else {
       db.queued = db.queued || {};
       db.queued[type] = db.queued[type] || [];
