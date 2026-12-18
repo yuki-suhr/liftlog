@@ -102,6 +102,21 @@
     return before - w.exercises.length;
   }
 
+  // "Same as last time": every set you haven't ticked or typed, that has
+  // last time's numbers as hints, becomes done with them. check = only ask
+  // whether there is any such set.
+  function sameAsLast(w, check) {
+    var n = 0;
+    w.exercises.forEach(function (e) {
+      e.sets.forEach(function (s) {
+        if (isDone(s) || s.typed || !(has(s.reps) || has(s.weight))) return;
+        n++;
+        if (!check) delete s.done;
+      });
+    });
+    return n;
+  }
+
   // Your usual exercises for a day type, newest order first. Counts only
   // exercises you actually logged, in your last few non-easy days of that
   // type: in the latest one, or in 2 of the last 5. Skipping one once
@@ -144,7 +159,7 @@
   }
 
   var api = { freq: freq, nameKey: nameKey, ensureIds: ensureIds, setHasData: setHasData, exHasData: exHasData, hasData: hasData,
-    addSet: addSet, copySet: copySet, skipEmpty: skipEmpty, usual: usual };
+    sameAsLast: sameAsLast, addSet: addSet, copySet: copySet, skipEmpty: skipEmpty, usual: usual };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.LIFTLOG_WORKOUT = api;
 })();

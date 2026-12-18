@@ -432,7 +432,12 @@
     core: { cardio: null, exercises: ['Plank', 'Dead bug', 'Cable crunch', 'Hanging knee raise'] },
     cardio: { cardio: 'Stairmaster', exercises: [] }
   };
-  function blankSets() { return [todo({ reps: '', weight: '' }), todo({ reps: '', weight: '' }), todo({ reps: '', weight: '' })]; }
+  // New exercise: 3 sets, or 1 on core days (one set each, e.g. 20 crunches).
+  function blankSets(type) {
+    var out = [];
+    for (var i = type === 'core' ? 1 : 3; i > 0; i--) out.push(todo({ reps: '', weight: '' }));
+    return out;
+  }
 
   function startWorkout(type, date) {
     var w = { id: uid(), date: date || today(), type: type, created: Date.now(), exercises: [] };
@@ -449,7 +454,9 @@
       w.exercises = pick.map(function (e) {
         // Sets you skipped (no ✓) take the numbers you last finished, else what was planned.
         var older = null;
-        var c = { name: e.name, eid: eidOf(e), sets: e.sets.map(function (s, j) {
+        // Core: only the sets you actually did come back (1 set stays 1 set).
+        var src = type === 'core' && logged(e).sets.length ? logged(e).sets : e.sets;
+        var c = { name: e.name, eid: eidOf(e), sets: src.map(function (s, j) {
           if (isDone(s)) return todo(s);
           if (older === null) older = lastTime(e, w) || false;
           return todo(older && older.ex.sets[j] || s);
@@ -460,12 +467,13 @@
       });
       if (prev.cardio) w.cardio = { name: prev.cardio.name, minutes: prev.cardio.minutes };
     } else {
-      w.exercises = ROUTINE[type].exercises.map(function (n) { return { name: n, sets: blankSets() }; });
+      // First time: no preset exercises. You add your own.
+      w.exercises = [];
       if (ROUTINE[type].cardio) w.cardio = { name: ROUTINE[type].cardio, minutes: '' };
     }
     // Exercises added from Goals join this day.
     var q = (db.queued && db.queued[type]) || [];
-    q.forEach(function (n) { if (!hasEx(w, n)) w.exercises.push({ name: n, sets: blankSets() }); });
+    q.forEach(function (n) { if (!hasEx(w, n)) w.exercises.push({ name: n, sets: blankSets(type) }); });
     if (db.queued) db.queued[type] = [];
     db.workouts.push(w); save();
     setFresh(w.id);
@@ -992,6 +1000,10 @@
     if (easy) app.appendChild(easy);
     app.appendChild(feelBox(w.date, wRedraw));
     app.appendChild(cardioSection(w));
+    // One tap: every set you haven't touched is done with last time's numbers.
+    if (WK.sameAsLast(w, true)) app.appendChild(el('button', { class: 'secondary wide same-last', text: '✓ ' + tr('Same as last time'), on: { click: function () {
+      WK.sameAsLast(w); save(); wRedraw();
+    } } }));
     w.exercises.forEach(function (ex, i) { app.appendChild(exerciseCard(w, ex, i)); });
 
     // Add exercise
@@ -1021,7 +1033,7 @@
       var name = askFull(canon(input.value)); if (!name) { input.focus(); return; }
       var prev = lastTime(name, w);
       var sets = prev ? prev.ex.sets.map(todo)
-                      : blankSets();
+                      : blankSets(w.type);
       w.exercises.push({ name: name, sets: sets }); save(); renderWorkout(w);
     }
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
@@ -1302,6 +1314,7 @@
         } } })]), el('th', { text: tr('Weight ({0})', db.unit) }), el('th'), el('th')])]),
         body
       ]),
+      isTimed(ex) ? timerLine(w, ex) : null,
       el('button', { class: 'ghost', text: tr('+ Add set'), on: { click: function () {
         WK.addSet(ex); save(); keepScroll(w);
       } } }),
@@ -1310,6 +1323,52 @@
         ex.sets.push(todo({ reps: '', weight: '0' })); save(); keepScroll(w);
       } } })
     ]);
+  }
+
+  // Timer for a timed exercise (plank): counts down the next set's seconds
+  // (default 60). At 0 it beeps, buzzes and ticks that set. Keeps running
+  // through redraws and a locked screen (it counts to an end time).
+  var timer = null;
+  function timerLine(w, ex) {
+    var j = ex.sets.findIndex(function (s) { return !isDone(s); });
+    var on = timer && timer.ex === ex.id;
+    if (j < 0 && !on) return null;
+    var secs = on ? timer.secs : num(ex.sets[j].reps) || 60;
+    var clock = el('span', { class: 'timer-clock' });
+    function mmss(t) { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
+    function paint() { clock.textContent = mmss(on ? (timer.end - Date.now()) / 1000 : secs); }
+    paint();
+    if (on) timer.paint = paint;
+    return el('div', { class: 'timer' + (on ? ' on' : '') }, [
+      clock,
+      el('button', { class: 'chip', text: on ? tr('Stop') : '▶ ' + tr('Start timer'), on: { click: function () {
+        if (on) { stopTimer(); keepScroll(w); return; }
+        var ctx = null;
+        try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* no sound */ }
+        timer = { ex: ex.id, secs: secs, end: Date.now() + secs * 1000, ctx: ctx };
+        timer.iv = setInterval(function () {
+          if (timer.paint) timer.paint();
+          if (Date.now() < timer.end) return;
+          var s = ex.sets.filter(function (x) { return !isDone(x); })[0];
+          if (s) { s.reps = String(timer.secs); delete s.done; save(); }
+          beep(timer.ctx);
+          if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+          stopTimer();
+          if (location.hash === '#w/' + w.id) keepScroll(w);
+        }, 250);
+        keepScroll(w);
+      } } })
+    ]);
+  }
+  function stopTimer() { if (timer) { clearInterval(timer.iv); timer = null; } }
+  function beep(ctx) {
+    if (!ctx) return;
+    [0, 0.35, 0.7].forEach(function (t) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.2;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2);
+    });
   }
 
   // ---------- progress ----------
@@ -1637,7 +1696,7 @@
     if (t) {
       // Already training this type today: add it right in.
       if (!hasEx(t, name)) { var prev = lastTime(name, t);
-        t.exercises.push({ name: name, sets: prev ? prev.ex.sets.map(todo) : blankSets() }); }
+        t.exercises.push({ name: name, sets: prev ? prev.ex.sets.map(todo) : blankSets(t.type) }); }
     } else {
       db.queued = db.queued || {};
       db.queued[type] = db.queued[type] || [];
