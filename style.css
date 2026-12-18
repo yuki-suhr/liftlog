@@ -90,6 +90,7 @@ h2 {
 
 .sets { width: 100%; border-collapse: collapse; }
 .sets th { color: var(--muted); font-weight: 400; font-size: 13px; text-align: center; padding: 0 4px 2px; }
+.sets th .th-mode { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .sets td { padding: 3px 4px; }
 .sets td.n { color: var(--muted); width: 36px; text-align: center; font-size: 14px; }
 .tick { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--muted); background: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 0; line-height: 1; }
