@@ -168,3 +168,17 @@ describe('sync', () => {
     expect(new Set(x.workouts.map((w) => w.id)).size).toBe(3);
   });
 });
+
+describe('Same as last time', () => {
+  it('ticks untouched sets that have last time numbers, leaves typed and empty ones', () => {
+    const w = { exercises: [{ name: 'Crunch', sets: [
+      { reps: '20', weight: '', done: false },
+      { reps: '15', weight: '', done: false, typed: { reps: 1 } },
+      { reps: '', weight: '', done: false },
+      { reps: '10', weight: '' }] }] };
+    expect(W.sameAsLast(w, true)).toBe(1);
+    expect(w.exercises[0].sets[0].done).toBe(false);
+    expect(W.sameAsLast(w)).toBe(1);
+    expect(w.exercises[0].sets.map((s) => s.done !== false)).toEqual([true, false, false, true]);
+  });
+});
