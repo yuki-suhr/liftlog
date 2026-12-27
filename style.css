@@ -155,12 +155,15 @@ h2 {
 .chart { width: 100%; height: auto; display: block; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 .chart .axis { fill: var(--muted); font-size: 11px; }
-.chart .pt { cursor: pointer; }
+.chart-box .chart { cursor: pointer; }
 .row.prog { flex-direction: column; align-items: stretch; gap: 6px; }
 .prog-head { display: flex; align-items: center; gap: 12px; }
 .chart.mini { margin-top: 2px; }
 .chart .val { fill: var(--text); font-size: 12px; font-weight: 600; }
-.tip { font-size: 13px; color: var(--text); padding: 6px 4px 0; }
+.tip { font-size: 13px; color: var(--text); padding: 6px 4px 0; display: flex; align-items: center; gap: 8px; }
+.tip[hidden] { display: none; }
+.tip span { flex: 1; }
+.tip .danger { width: auto; color: #ff4d4f; padding: 10px 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .chip {
   background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 15px; color: var(--muted);

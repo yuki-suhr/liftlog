@@ -1561,22 +1561,22 @@
       stat(tr('Best'), best.top + U(h[0])),
       stat(tr('Change'), (diff > 0 ? '+' : '') + fmt(diff) + U(h[0]))
     ]));
+    function drop(d) {
+      dropExercise(name, function (w) { return w.date === d.date; }, tr('Removed from {0}', niceDate(d.date)));
+    }
     app.appendChild(el('h2', { text: tr(h[0].unit ? 'Best set each day' : 'Heaviest set each day') }));
-    app.appendChild(chart(h, type));
+    app.appendChild(chart(h, type, drop));
 
     app.appendChild(el('h2', { class: 'grp', text: tr('By date') }));
     var list = el('div', { class: 'list' });
     h.slice().reverse().forEach(function (d, di) {
       if (di >= SHOW && !showAll.ex) return;
-      function drop() {
-        dropExercise(name, function (w) { return w.date === d.date; }, tr('Removed from {0}', niceDate(d.date)));
-      }
       var row = el('div', { class: 'row static' }, [
         el('div', { class: 'grow' }, [el('div', { text: niceDate(d.date) }), el('div', { class: 'sub', text: d.sets })]),
         el('span', { class: 'top-w', text: d.top + U(d) }),
-        el('button', { class: 'x del', 'aria-label': tr('Remove from {0}', niceDate(d.date)), text: '×', on: { click: drop } })
+        el('button', { class: 'x del', 'aria-label': tr('Remove from {0}', niceDate(d.date)), text: '×', on: { click: function () { drop(d); } } })
       ]);
-      list.appendChild(swipeRow(row, drop));
+      list.appendChild(swipeRow(row, function () { drop(d); }));
     });
     app.appendChild(list);
     app.appendChild(moreBtn('ex', h.length, function () { renderExercise(name); }));
@@ -1616,8 +1616,8 @@
     return el('div', {}, [el('div', { class: 'sub', text: label }), el('div', { class: 'stat-v', text: value })]);
   }
 
-  // Simple line chart (SVG). Tap a dot to see that day.
-  function chart(h, type) {
+  // Simple line chart (SVG). Tap a dot to see that day and delete it.
+  function chart(h, type, onDelete) {
     if (h.length < 2) return fewDays();
     var NS = 'http://www.w3.org/2000/svg';
     function s(tag, a) { var n = document.createElementNS(NS, tag); for (var k in a) n.setAttribute(k, a[k]); return n; }
@@ -1654,16 +1654,25 @@
       });
     });
     var tip = el('div', { class: 'tip', hidden: true });
-    h.forEach(function (d) {
-      var g = s('g', { class: 'pt' });
-      g.appendChild(s('circle', { cx: x(d), cy: y(d.top), r: 14, fill: 'transparent' }));
-      g.appendChild(s('circle', { cx: x(d), cy: y(d.top), r: 4, fill: color, stroke: '#000', 'stroke-width': 2 }));
-      function show() {
-        tip.hidden = false;
-        tip.textContent = niceDate(d.date) + ' · ' + d.top + U(d) + ' (' + d.sets + ')';
-      }
-      g.addEventListener('click', show); g.addEventListener('mouseenter', show);
-      svg.appendChild(g);
+    var dots = h.map(function (d) {
+      var c = s('circle', { cx: x(d), cy: y(d.top), r: 4, fill: color, stroke: '#000', 'stroke-width': 2 });
+      svg.appendChild(c);
+      return c;
+    });
+    // Picks the closest dot, so days that sit close together can each be tapped.
+    svg.addEventListener('click', function (e) {
+      var r = svg.getBoundingClientRect(), k = W / r.width, best = -1, min = 24;
+      h.forEach(function (d, i) {
+        var far = Math.hypot(x(d) - (e.clientX - r.left) * k, y(d.top) - (e.clientY - r.top) * k);
+        if (far < min) { min = far; best = i; }
+      });
+      if (best < 0) return;
+      var d = h[best];
+      dots.forEach(function (c, i) { c.setAttribute('r', i === best ? 7 : 4); });
+      tip.hidden = false;
+      tip.innerHTML = '';
+      tip.appendChild(el('span', { text: niceDate(d.date) + ' · ' + d.top + U(d) + ' (' + d.sets + ')' }));
+      tip.appendChild(el('button', { class: 'danger', 'aria-label': tr('Remove from {0}', niceDate(d.date)), text: tr('Delete'), on: { click: function () { onDelete(d); } } }));
     });
     return el('div', { class: 'chart-box' }, [svg, tip]);
   }
