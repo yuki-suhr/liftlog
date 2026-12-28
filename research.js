@@ -2,7 +2,7 @@
 // "When to see a doctor". Checked every Sunday; newest first.
 // items: [title, link]. Peer-reviewed studies only (PubMed / PMC).
 window.LIFTLOG_RESEARCH = {
-  checked: '2026-12-21',
+  checked: '2026-12-27',
   items: [
     ['Endometriosis-related health burden across age-defined reproductive life stages: associations with psychological distress, sleep, climacteric symptoms and quality of life', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC13873966/'],
     ['Effects of strength training on physical fitness and perceived health in women with endometriosis', 'https://pubmed.ncbi.nlm.nih.gov/42664763/'],
