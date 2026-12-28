@@ -82,6 +82,8 @@ h2 {
 .toggle button.on.core { background: var(--pink); color: var(--pink-ink, #fff); }
 .toggle button.on.cardio { background: var(--teal); color: var(--teal-ink, #111114); }
 
+.unit-pick { margin: 14px 0 0; }
+
 .section { padding: 16px 0; border-top: 1px solid var(--line); }
 .card-head { display: flex; align-items: center; gap: 8px; }
 .card-head h3 { flex: 1; margin: 0; font-size: 18px; font-weight: 600; }

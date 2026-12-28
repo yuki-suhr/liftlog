@@ -285,7 +285,7 @@
   function logged(ex) {
     var sets = ex.sets.filter(isDone);
     if (sets.length === ex.sets.length) return ex;
-    var o = { name: ex.name, sets: sets }; if (ex.variation) o.variation = ex.variation; if (ex.timed != null) o.timed = ex.timed; return o;
+    var o = { name: ex.name, sets: sets }; if (ex.variation) o.variation = ex.variation; if (ex.timed != null) o.timed = ex.timed; if (ex.mins != null) o.mins = ex.mins; return o;
   }
   // Up to 6 earlier non-easy sessions of this exercise, newest first.
   function recent(name, current) {
@@ -324,10 +324,14 @@
   // Timed exercises (plank, holds): the Reps box holds seconds instead.
   // You can switch any exercise (ex.timed); else these names start timed.
   var TIMED = /plank|hold|wall sit|dead hang|l-sit|hollow|superman/i;
-  function isTimed(ex) { return ex.timed != null ? !!ex.timed : TIMED.test(ex.name || ''); }
+  function isTimed(ex) { return WK.isMins(ex) ? false : ex.timed != null ? !!ex.timed : TIMED.test(ex.name || ''); }
   // "+10" = extra reps with no weight after weighted sets. No weight at
   // all (core): just the reps or seconds. Adds the unit when weighted.
   function setsText(ex) {
+    if (WK.isMins(ex)) { // cardio: "10 min"
+      var m = ex.sets.map(WK.minsText).filter(num).join(' + ');
+      return m && tr('{0} min', m);
+    }
     var weighted = ex.sets.some(function (s) { return num(s.weight) > 0; }), sec = isTimed(ex) ? 's' : '';
     var txt = ex.sets.filter(function (s) { return num(s.reps) || num(s.weight); })
       .map(function (s) {
@@ -344,7 +348,7 @@
   }
   function schemeSets(workouts) {
     var out = [];
-    workouts.forEach(function (w) { w.exercises.forEach(function (e) { e.sets.forEach(function (st) { if (repScheme(st)) out.push(st); }); }); });
+    workouts.forEach(function (w) { w.exercises.forEach(function (e) { if (!WK.isMins(e)) e.sets.forEach(function (st) { if (repScheme(st)) out.push(st); }); }); });
     return out;
   }
   function schemeBox(found, onDone) {
@@ -455,7 +459,7 @@
         // Sets you skipped (no ✓) take the numbers you last finished, else what was planned.
         var older = null;
         // Core: only the sets you actually did come back (1 set stays 1 set).
-        var src = type === 'core' && logged(e).sets.length ? logged(e).sets : e.sets;
+        var src = (type === 'core' || WK.isMins(e)) && logged(e).sets.length ? logged(e).sets : e.sets;
         var c = { name: e.name, eid: eidOf(e), sets: src.map(function (s, j) {
           if (isDone(s)) return todo(s);
           if (older === null) older = lastTime(e, w) || false;
@@ -463,6 +467,7 @@
         }) };
         if (e.variation) c.variation = e.variation;
         if (e.timed != null) c.timed = e.timed;
+        if (e.mins != null) c.mins = e.mins;
         return c;
       });
       if (prev.cardio) w.cardio = { name: prev.cardio.name, minutes: prev.cardio.minutes };
@@ -473,7 +478,7 @@
     }
     // Exercises added from Goals join this day.
     var q = (db.queued && db.queued[type]) || [];
-    q.forEach(function (n) { if (!hasEx(w, n)) w.exercises.push({ name: n, sets: blankSets(type) }); });
+    q.forEach(function (n) { if (!hasEx(w, n)) w.exercises.push({ name: n, sets: blankSets(WK.isMins({ name: n }) ? 'core' : type) }); });
     if (db.queued) db.queued[type] = [];
     db.workouts.push(w); save();
     setFresh(w.id);
@@ -1033,8 +1038,13 @@
       var name = askFull(canon(input.value)); if (!name) { input.focus(); return; }
       var prev = lastTime(name, w);
       var sets = prev ? prev.ex.sets.map(todo)
-                      : blankSets(w.type);
-      w.exercises.push({ name: name, sets: sets }); save(); renderWorkout(w);
+                      : null;
+      var ex = { name: name, sets: sets };
+      // Cardio is minutes: what you chose before, or a new one on a cardio day.
+      if (prev && prev.ex.mins != null) ex.mins = prev.ex.mins;
+      else if (!prev && w.type === 'cardio' && !EXI[name] && !isTimed(ex)) ex.mins = true;
+      if (!sets) ex.sets = blankSets(WK.isMins(ex) ? 'core' : w.type); // minutes: one box
+      w.exercises.push(ex); save(); renderWorkout(w);
     }
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') add(); });
     app.appendChild(el('div', { class: 'add-ex' }, [input, el('button', { text: tr('Add'), on: { click: add } })]));
@@ -1076,7 +1086,7 @@
     var earlier = sorted().filter(function (o) { return o.id !== w.id && o.date <= w.date; });
     var st = S.stats(w, earlier, sameEx);
     var cv = S.draw({ title: tr(LABEL[w.type] || ''), date: niceDate(w.date), color: dayColor(w.type), unit: db.unit,
-      rows: st.rows.map(function (r) { return { name: exName(r.name), text: setsText({ name: r.name, sets: r.sets, timed: (w.exercises.filter(function (e) { return e.name === r.name; })[0] || {}).timed }), pr: r.pr }; }),
+      rows: st.rows.map(function (r) { return { name: exName(r.name), text: setsText({ name: r.name, sets: r.sets, timed: (w.exercises.filter(function (e) { return e.name === r.name; })[0] || {}).timed, mins: (w.exercises.filter(function (e) { return e.name === r.name; })[0] || {}).mins }), pr: r.pr }; }),
       cardio: w.cardio && num(w.cardio.minutes) ? { name: exName(w.cardio.name || 'Cardio'), text: tr('{0} min', w.cardio.minutes) } : null,
       volume: st.volume, labels: { volume: tr('Total volume'), pr: 'PR', more: tr('+{0} more') } });
     S.share(cv, 'liftlog-' + w.date + '.png');
@@ -1197,7 +1207,7 @@
   // Next target (heaviest set) with a one-line reason. Tap to set your own;
   // it is saved on this workout (ex.goal) and synced.
   function targetLine(w, ex) {
-    if (w.date < today() || isTimed(ex)) return null; // past days: already done; timed: no weight target
+    if (w.date < today() || isTimed(ex) || WK.isMins(ex)) return null; // past days: already done; timed: no weight target
     var t = window.LIFTLOG_OVERLOAD.target(recent(ex, w), w.type === 'lower', db.unit);
     if (!t && !ex.goal) return null;
     var u = ' ' + db.unit;
@@ -1224,9 +1234,10 @@
   function exerciseCard(w, ex, i) {
     var prev = lastTime(ex, w);
     var prevMax = prev ? maxWeight(prev.ex) : 0;
-    var body = el('tbody');
+    var body = el('tbody'), mins = WK.isMins(ex); // mins = cardio: one box, minutes
 
     function warnText(s) {
+      if (mins) return '';
       var n = num(s.weight);
       if (!prevMax || n === null || n <= prevMax * 1.1) return '';
       var pct = Math.round((n / prevMax - 1) * 100);
@@ -1240,19 +1251,20 @@
       var aRow = el('tr', {}, [el('td', { colspan: 5 })]);
       function askScheme() {
         var td = aRow.firstChild; td.innerHTML = '';
-        aRow.hidden = !repScheme(s);
+        aRow.hidden = mins || !repScheme(s);
         if (!aRow.hidden) td.appendChild(schemeBox([s], function () { save(); renderWorkout(w); }));
       }
       function shown(key) { return isDone(s) || !!(s.typed && s.typed[key]); }
       function field(key, lbl) {
-        var reps = key === 'reps';
+        var reps = key === 'reps', val = mins ? WK.minsText(s) : s[key];
         // Text, not number: a number box changes when you scroll over it.
         // Not done yet: last time's number shows as a grey hint. ✓ saves it;
         // typing a number keeps it (s.typed), even before you tick.
-        return el('input', { type: 'text', inputmode: 'decimal', value: shown(key) ? s[key] : '', placeholder: shown(key) ? '' : s[key], 'aria-label': tr((reps && isTimed(ex) ? 'Seconds' : lbl) + ', set {0}', j + 1),
+        return el('input', { type: 'text', inputmode: 'decimal', value: shown(key) ? val : '', placeholder: shown(key) ? '' : val, 'aria-label': tr((mins ? 'Minutes' : reps && isTimed(ex) ? 'Seconds' : lbl) + ', set {0}', j + 1),
           autocomplete: 'off', on: { input: function (e) {
-            var v = reps ? cleanReps(e.target.value) : cleanWeight(e.target.value);
+            var v = reps && !mins ? cleanReps(e.target.value) : cleanWeight(e.target.value);
             if (v !== e.target.value) e.target.value = v;
+            if (mins && !num(s.reps)) s.weight = ''; // the minutes were under weight
             s[key] = e.target.value;
             if (v) { s.typed = s.typed || {}; s.typed[key] = 1; }
             else if (s.typed) { delete s.typed[key]; if (!s.typed.reps && !s.typed.weight) delete s.typed; }
@@ -1265,13 +1277,13 @@
         if (isDone(s)) s.done = false; else delete s.done;
         tick.setAttribute('aria-pressed', String(isDone(s))); tick.textContent = isDone(s) ? '✓' : String(j + 1);
         row.classList.toggle('todo', !isDone(s)); save();
-        [rIn, wIn].forEach(function (inp, k) { var key = k ? 'weight' : 'reps', v = s[key]; inp.value = shown(key) ? v : ''; inp.placeholder = shown(key) ? '' : v; });
+        [rIn, wIn].forEach(function (inp, k) { var key = k ? 'weight' : 'reps', v = mins ? WK.minsText(s) : s[key]; inp.value = shown(key) ? v : ''; inp.placeholder = shown(key) ? '' : v; });
       } } });
       var rIn = field('reps', 'Reps'), wIn = field('weight', 'Weight');
       var row = el('tr', { class: isDone(s) ? '' : 'todo' }, [
         el('td', { class: 'n' }, [tick]),
         el('td', {}, [rIn]),
-        el('td', {}, [wIn]),
+        mins ? null : el('td', {}, [wIn]),
         el('td', { class: 'r' }, [el('button', { class: 'again', 'aria-label': tr('Copy set {0}', j + 1), title: tr('Copy set {0}', j + 1), on: { click: function () {
           WK.copySet(ex, j); save(); keepScroll(w);
         } } })]),
@@ -1309,9 +1321,9 @@
                                            : tr('First time. Fill in each set.') }),
       targetLine(w, ex),
       el('table', { class: 'sets', style: '--tc:' + dayColor(w.type) }, [
-        el('thead', {}, [el('tr', {}, [el('th'), el('th', {}, [el('button', { class: 'th-mode', 'aria-label': tr('Switch between reps and time'), text: tr(isTimed(ex) ? 'Seconds' : 'Reps') + ' ⇄', on: { click: function () {
+        el('thead', {}, [el('tr', {}, [el('th'), mins ? el('th', { text: tr('Minutes') }) : el('th', {}, [el('button', { class: 'th-mode', 'aria-label': tr('Switch between reps and time'), text: tr(isTimed(ex) ? 'Seconds' : 'Reps') + ' ⇄', on: { click: function () {
           ex.timed = !isTimed(ex); save(); keepScroll(w);
-        } } })]), el('th', { text: tr('Weight ({0})', db.unit) }), el('th'), el('th')])]),
+        } } })]), mins ? null : el('th', { text: tr('Weight ({0})', db.unit) }), el('th'), el('th')])]),
         body
       ]),
       isTimed(ex) ? timerLine(w, ex) : null,
@@ -1319,7 +1331,7 @@
         WK.addSet(ex); save(); keepScroll(w);
       } } }),
       // "+10": extra reps with no weight after the weighted sets.
-      el('button', { class: 'ghost plus-reps', text: tr('+ Reps with no weight'), on: { click: function () {
+      mins ? null : el('button', { class: 'ghost plus-reps', text: tr('+ Reps with no weight'), on: { click: function () {
         ex.sets.push(todo({ reps: '', weight: '0' })); save(); keepScroll(w);
       } } })
     ]);
@@ -1376,11 +1388,19 @@
   // Unit for a Progress number: lb/kg, or seconds/reps when no weight.
   function U(d) { return d.unit || ' ' + db.unit; }
   function historyOf(name) {
-    var days = {};
+    var days = {}, mins = false;
     db.workouts.forEach(function (w) {
       w.exercises.forEach(function (ex) {
         if (!sameEx(ex, name)) return;
         ex = logged(ex);
+        if (WK.isMins(ex)) { // cardio: that day's minutes
+          var m = ex.sets.reduce(function (n, st) { return n + (num(WK.minsText(st)) || 0); }, 0), was = days[w.date];
+          if (!m) return;
+          mins = true;
+          if (was) m += was.top;
+          days[w.date] = { date: w.date, type: w.type, top: +fmt(m), sets: (was ? was.sets + ' + ' : '') + setsText(ex), all: [], unit: ' ' + tr('min') };
+          return;
+        }
         var top = maxWeight(ex), txt = setsText(ex);
         if (!txt) return;
         var d = days[w.date], all = ex.sets.map(function (st) { return num(st.weight); }).filter(function (v) { return v !== null && (v > 0 || !top); });
@@ -1394,7 +1414,7 @@
     });
     var h = Object.keys(days).sort().map(function (k) { return days[k]; });
     // Never any weight (plank, crunches): show the best reps or seconds.
-    if (h.length && !h.some(function (d) { return d.top > 0; })) h.forEach(function (d) { d.top = d.most; d.all = []; d.unit = d.u; });
+    if (h.length && !mins && !h.some(function (d) { return d.top > 0; })) h.forEach(function (d) { d.top = d.most; d.all = []; d.unit = d.u; });
     return h;
   }
 
@@ -1530,6 +1550,12 @@
     return svg;
   }
 
+  // Is this exercise logged in minutes? (its newest entry decides)
+  function isMinsNamed(name) {
+    var hit = null;
+    sorted().some(function (w) { return w.exercises.some(function (e) { if (sameEx(e, name)) { hit = e; return true; } }); });
+    return !!hit && WK.isMins(hit);
+  }
   var lastEx = null;
   function renderExercise(name) {
     if (lastEx !== name) { showAll.ex = false; lastEx = name; }
@@ -1564,7 +1590,17 @@
     function drop(d) {
       dropExercise(name, function (w) { return w.date === d.date; }, tr('Removed from {0}', niceDate(d.date)));
     }
-    app.appendChild(el('h2', { text: tr(h[0].unit ? 'Best set each day' : 'Heaviest set each day') }));
+    // Cardio: switch every day you logged between reps and minutes at once.
+    // Your numbers stay as they are.
+    var mins = isMinsNamed(name);
+    if (mins || type === 'cardio') app.appendChild(el('div', { class: 'toggle unit-pick' }, [false, true].map(function (m) {
+      return el('button', { class: m === mins ? 'on cardio' : '', 'aria-pressed': String(m === mins), text: tr(m ? 'Minutes' : 'Reps'), on: { click: function () {
+        if (m === mins) return;
+        db.workouts.forEach(function (w) { w.exercises.forEach(function (e) { if (sameEx(e, name)) e.mins = m; }); });
+        save(); var y = window.scrollY; renderExercise(name); window.scrollTo(0, y);
+      } } });
+    })));
+    app.appendChild(el('h2', { text: tr(mins ? 'Minutes each day' : h[0].unit ? 'Best set each day' : 'Heaviest set each day') }));
     app.appendChild(chart(h, type, drop));
 
     app.appendChild(el('h2', { class: 'grp', text: tr('By date') }));
