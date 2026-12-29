@@ -32,7 +32,7 @@
     if (s.same) out.same = s.same;
     if (s.keep) out.keep = s.keep;
     if (s.queued) out.queued = s.queued;
-    // Gyms are never deleted, so one added on either phone stays.
+    // Deleted gyms stay in the list (gone), so one added on either phone stays.
     if (a.gyms || b.gyms) {
       out.gyms = (s.gyms || []).slice();
       (a.gyms || []).concat(b.gyms || []).forEach(function (g) {

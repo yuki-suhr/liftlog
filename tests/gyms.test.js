@@ -12,6 +12,13 @@ describe('gyms', () => {
     expect(G.list({}).map((g) => g.id)).toEqual(['g1', 'g2']);
     expect(G.of({})).toBe('g1');
   });
+  it('a deleted gym leaves the picker but keeps its workouts; the next one becomes usual', () => {
+    const db = { gyms: [{ id: 'g1', name: '', gone: true }, { id: 'g2', name: 'B' }] };
+    expect(G.active(db).map((g) => g.id)).toEqual(['g2']);
+    expect(G.home(db)).toBe('g2');
+    expect(G.list(db)).toHaveLength(2);
+    expect(G.home({})).toBe('g1');
+  });
   it('machine weights stay in their gym; dumbbells and no-weight exercises are shared', () => {
     const here = { gym: 'g2' }, there = {};
     const c = (e) => G.counts(there, e, here, e);

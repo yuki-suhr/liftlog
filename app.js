@@ -445,6 +445,7 @@
 
   function startWorkout(type, date) {
     var w = { id: uid(), date: date || today(), type: type, created: Date.now(), exercises: [] };
+    if (GY.home(db) !== GY.FIRST) w.gym = GY.home(db);
     var same = sorted().filter(function (x) { return x.type === type && (x.exercises.length || (type === 'cardio' && x.cardio)); });
     // Copy your last normal day, not an easy day.
     var prev = same.filter(function (x) { return !x.easy; })[0] || same[0];
@@ -601,7 +602,7 @@
       var names = parts.join(' · ') || tr('Nothing logged yet');
       var row = el('button', { class: 'row', on: { click: function () { location.hash = '#w/' + w.id; } } }, [
         el('div', { class: 'grow' }, [
-          el('div', {}, [niceDate(w.date), GY.of(w) !== GY.FIRST ? el('span', { class: 'sub', text: ' · ' + gymName(w.gym) }) : null, w.pain ? el('span', { class: 'pain-dot', title: tr('Pain or injury'), text: ' ⚠' }) : null]),
+          el('div', {}, [niceDate(w.date), GY.of(w) !== GY.home(db) ? el('span', { class: 'sub', text: ' · ' + gymName(GY.of(w)) }) : null, w.pain ? el('span', { class: 'pain-dot', title: tr('Pain or injury'), text: ' ⚠' }) : null]),
           el('div', { class: 'sub', text: names }),
           w.note ? el('div', { class: 'sub note-line', text: '📝 ' + w.note }) : null
         ]),
@@ -1116,34 +1117,60 @@
       }
     }
   }
-  // Tap a gym to log there. Edit renames the picked one, + adds another.
+  // Tap a gym to log there. Hold it to rename or delete it.
   function gymRow(w) {
-    function named(v) { return GY.list(db).filter(function (g) { return gymName(g.id).toLowerCase() === v.toLowerCase(); })[0]; }
+    function named(list, v) { return list.filter(function (g) { return gymName(g.id).toLowerCase() === v.toLowerCase(); })[0]; }
     function ask(q, v) { return (prompt(q, v) || '').trim().slice(0, 30); }
-    var cur = GY.of(w);
-    var row = el('div', { class: 'chips gyms', role: 'group', 'aria-label': tr('Gym') }, [el('span', { class: 'sub', text: tr('Gym') })]);
-    GY.list(db).forEach(function (g) {
-      row.appendChild(el('button', { class: 'chip' + (g.id === cur ? ' on' : ''), 'aria-pressed': String(g.id === cur), text: gymName(g.id), on: { click: function () {
-        setGym(w, g.id); save(); keepScroll(w);
+    function edit(id, change) { db.gyms = GY.list(db).map(function (g) { return g.id === id ? Object.assign({}, g, change) : g; }); }
+    var cur = GY.of(w), row = el('div', { class: 'chips' }), menu = el('div', { class: 'gym-menu', hidden: true });
+    function openGymMenu(id) {
+      var name = gymName(id);
+      menu.innerHTML = ''; menu.hidden = false;
+      menu.appendChild(el('span', { class: 'grow', text: name }));
+      menu.appendChild(el('button', { text: tr('Rename'), on: { click: function () {
+        var v = ask(tr('New name for {0}', name), name);
+        if (v && v !== name) {
+          var same = named(GY.active(db), v);
+          if (same && same.id !== id) { alert(tr('You already have a gym with that name.')); return; }
+          edit(id, { name: v }); save();
+        }
+        keepScroll(w);
       } } }));
+      // The last gym can't be deleted: workouts need one.
+      if (GY.active(db).length > 1) menu.appendChild(el('button', { class: 'del', text: tr('Delete'), on: { click: function () {
+        if (!confirm(tr('Delete {0}? Workouts you did there stay in your history.', name))) return;
+        edit(id, { gone: true });
+        // Nothing logged here yet: move this workout to your usual gym.
+        if (id === cur && !WK.hasData(w)) setGym(w, GY.home(db));
+        save(); keepScroll(w);
+      } } }));
+      menu.appendChild(el('button', { class: 'x', 'aria-label': tr('Close'), text: '×', on: { click: function () { menu.hidden = true; } } }));
+    }
+    GY.list(db).forEach(function (g) {
+      // A deleted gym only shows on workouts done there.
+      if (g.gone && g.id !== cur) return;
+      var timer = null, held = false, x = 0, y = 0;
+      function stop() { clearTimeout(timer); }
+      function hold() { stop(); if (g.gone) return; held = true; openGymMenu(g.id); }
+      row.appendChild(el('button', { class: 'chip' + (g.id === cur ? ' on' : ''), 'aria-pressed': String(g.id === cur), text: gymName(g.id), on: {
+        pointerdown: function (e) { held = false; x = e.clientX; y = e.clientY; stop(); if (!e.button) timer = setTimeout(hold, 500); },
+        pointermove: function (e) { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); },
+        pointerup: stop, pointercancel: stop, pointerleave: stop,
+        contextmenu: function (e) { e.preventDefault(); if (!held) hold(); }, // right click; Android's own long press
+        click: function (e) {
+          if (held && e.detail) { held = false; return; } // letting go after a hold
+          setGym(w, g.id); save(); keepScroll(w);
+        }
+      } }));
     });
     row.appendChild(el('button', { class: 'chip add', text: tr('+ Add gym'), on: { click: function () {
       var v = ask(tr('Name of the gym'), ''); if (!v) return;
-      var g = named(v);
+      var g = named(GY.active(db), v) || named(GY.list(db), v);
       if (!g) { g = { id: uid(), name: v }; db.gyms = GY.list(db).concat([g]); }
+      else if (g.gone) edit(g.id, { gone: false });
       setGym(w, g.id); save(); keepScroll(w);
     } } }));
-    row.appendChild(el('button', { class: 'chip', text: tr('Rename'), 'aria-label': tr('Rename {0}', gymName(cur)), on: { click: function () {
-      var v = ask(tr('New name for {0}', gymName(cur)), gymName(cur));
-      if (!v || v === gymName(cur)) return;
-      var same = named(v);
-      if (same && same.id !== cur) { alert(tr('You already have a gym with that name.')); return; }
-      var had = false;
-      db.gyms = GY.list(db).map(function (g) { if (g.id !== cur) return g; had = true; return { id: g.id, name: v }; });
-      if (!had) db.gyms.push({ id: cur, name: v });
-      save(); keepScroll(w);
-    } } }));
-    return row;
+    return el('div', { class: 'gyms', role: 'group', 'aria-label': tr('Gym') }, [el('h3', { text: tr('Gym') }), row, menu]);
   }
 
   function cardioSection(w) {
@@ -1621,7 +1648,7 @@
       el('span', { class: 'sub', text: tr('Tap the name to rename it everywhere') })
     ]));
     // Done at 2+ gyms: see all of them, or just one.
-    if (at.length > 1) app.appendChild(el('div', { class: 'chips gyms', role: 'group', 'aria-label': tr('Gym') }, [{ id: '' }].concat(at).map(function (g) {
+    if (at.length > 1) app.appendChild(el('div', { class: 'chips gym-filter', role: 'group', 'aria-label': tr('Gym') }, [{ id: '' }].concat(at).map(function (g) {
       return el('button', { class: 'chip' + (g.id === exGym ? ' on' : ''), 'aria-pressed': String(g.id === exGym), text: g.id ? gymName(g.id) : tr('All gyms'), on: { click: function () {
         exGym = g.id; renderExercise(name);
       } } });
@@ -3874,6 +3901,7 @@
             return { name: e.name.trim(), sets: e.sets.map(function (s) { var o = { reps: s.reps, weight: s.weight }; if (s.keepReps) o.keepReps = true; return o; }) };
           }) };
           if (cardio) w.cardio = { name: cardio.name, minutes: cardio.minutes };
+          if (GY.home(db) !== GY.FIRST) w.gym = GY.home(db);
           db.workouts.push(w); n++;
         });
         save();

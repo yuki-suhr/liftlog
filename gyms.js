@@ -1,12 +1,20 @@
 // Gyms: which gym a workout was at, and whose numbers count there.
 // db.gyms = [{ id, name }]; the first one is your usual gym. An empty name
-// shows as "My gym" / "Other gym". A workout with no gym was at the usual one.
+// shows as "My gym" / "Other gym". A workout with no gym was at g1.
+// Deleting a gym only marks it gone: you can't pick it any more, but its
+// workouts keep it. Adding the same name again brings it back.
 (function () {
   'use strict';
   var FIRST = 'g1';
   function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
   function defaults() { return [{ id: FIRST, name: '' }, { id: 'g2', name: '' }]; }
   function list(db) { return db.gyms && db.gyms.length ? db.gyms : defaults(); }
+  function active(db) {
+    var on = list(db).filter(function (g) { return !g.gone; });
+    return on.length ? on : list(db).slice(0, 1);
+  }
+  // Your usual gym: new workouts start here.
+  function home(db) { return active(db)[0].id; }
   function of(w) { return w.gym || FIRST; }
 
   function weighted(ex) { return ex.sets.some(function (s) { return num(s.weight) > 0; }); }
@@ -32,7 +40,7 @@
     });
   }
 
-  var api = { FIRST: FIRST, list: list, of: of, counts: counts, rehint: rehint };
+  var api = { FIRST: FIRST, list: list, active: active, home: home, of: of, counts: counts, rehint: rehint };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.LIFTLOG_GYMS = api;
 })();

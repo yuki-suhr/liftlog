@@ -807,6 +807,14 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .same-last { margin: 4px 0 12px; }
 
 /* Gym row (workout) and gym filter (Progress) */
-.chips.gyms { align-items: center; margin: 0 0 14px; }
-.chips.gyms .chip { padding: 7px 12px; font-size: 14px; }
-.chips.gyms > .sub { margin-right: 4px; }
+.gyms { margin: 0 0 16px; }
+.gyms h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+.gyms .chips { gap: 8px; margin: 0; }
+.gyms .chip, .gym-filter .chip { padding: 7px 14px; font-size: 15px; }
+.gyms .chip { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.gym-filter { margin: 0 0 14px; }
+.gym-menu { display: flex; align-items: center; gap: 8px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 8px 12px; margin-top: 8px; font-size: 14px; }
+.gym-menu[hidden] { display: none; }
+.gym-menu .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gym-menu button:not(.x) { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-weight: 600; font-size: 14px; padding: 6px 12px; }
+.gym-menu button.del { color: #ff4d4f; }
