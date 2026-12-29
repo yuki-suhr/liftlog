@@ -32,6 +32,13 @@
     if (s.same) out.same = s.same;
     if (s.keep) out.keep = s.keep;
     if (s.queued) out.queued = s.queued;
+    // Gyms are never deleted, so one added on either phone stays.
+    if (a.gyms || b.gyms) {
+      out.gyms = (s.gyms || []).slice();
+      (a.gyms || []).concat(b.gyms || []).forEach(function (g) {
+        if (!out.gyms.some(function (x) { return x.id === g.id; })) out.gyms.push(g);
+      });
+    }
     if (s.colors) out.colors = s.colors;
     if (s.theme) out.theme = s.theme;
     if (s.style) out.style = s.style;
@@ -67,6 +74,7 @@
       seen[w.id] = 1;
       if (typeof w.date !== 'string' || !DAY.test(w.date)) w.date = new Date(w.created || w.updated || Date.now()).toISOString().slice(0, 10);
       if (typeof w.type !== 'string') w.type = 'upper';
+      if ('gym' in w && typeof w.gym !== 'string') delete w.gym;
       w.exercises = arr(w.exercises).filter(obj).map(function (e) {
         e.name = typeof e.name === 'string' ? e.name : String(e.name == null ? '' : e.name);
         e.sets = arr(e.sets).filter(obj);
@@ -78,6 +86,11 @@
     ['deleted', 'aims', 'queued', 'colors', 'same'].forEach(function (k) { if (k in d && !obj(d[k])) delete d[k]; });
     if (d.queued) for (var t in d.queued) d.queued[t] = arr(d.queued[t]).filter(function (n) { return typeof n === 'string'; });
     ['goals', 'looks', 'keep'].forEach(function (k) { if (k in d) d[k] = arr(d[k]).filter(function (n) { return typeof n === 'string'; }); });
+    if ('gyms' in d) {
+      d.gyms = arr(d.gyms).filter(function (g) { return obj(g) && typeof g.id === 'string' && g.id; });
+      d.gyms.forEach(function (g) { if (typeof g.name !== 'string') g.name = ''; });
+      if (!d.gyms.length) delete d.gyms;
+    }
     if (d.unit !== 'kg') d.unit = 'lb';
     return d;
   }
