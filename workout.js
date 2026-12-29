@@ -104,10 +104,11 @@
 
   // "Same as last time": every set you haven't ticked or typed, that has
   // last time's numbers as hints, becomes done with them. check = only ask
-  // whether there is any such set.
-  function sameAsLast(w, check) {
+  // whether there is any such set. skip(ex) = leave that exercise alone.
+  function sameAsLast(w, check, skip) {
     var n = 0;
     w.exercises.forEach(function (e) {
+      if (skip && skip(e)) return;
       e.sets.forEach(function (s) {
         if (isDone(s) || s.typed || !(has(s.reps) || has(s.weight))) return;
         n++;

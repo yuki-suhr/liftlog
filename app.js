@@ -227,6 +227,7 @@
   }
   // Repair, then give every exercise its ids (workout.js). Only adds fields.
   var WK = window.LIFTLOG_WORKOUT;
+  var GY = window.LIFTLOG_GYMS;
   function fixDb(d) {
     d = window.LIFTLOG_MERGE.clean(d);
     WK.ensureIds(d.workouts, function (n) { return WK.nameKey(n, (window.LIFTLOG_NOTES || {}).ALIAS, d.same); }, true, uid);
@@ -240,7 +241,7 @@
   // devices can be merged without losing anything: the newest edit wins.
   var snap = {}, snapSettings = '';
   function bare(w) { return JSON.stringify(w, function (k, v) { return k === 'updated' ? undefined : v; }); }
-  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.aims || {}, db.queued || {}, db.colors || {}, db.theme || '', db.lang || '', db.style || '', db.looks || [], db.lookText || '', db.same || {}, db.keep || []]); }
+  function settingsJSON() { return JSON.stringify([db.unit, db.goals || [], db.aims || {}, db.queued || {}, db.colors || {}, db.theme || '', db.lang || '', db.style || '', db.looks || [], db.lookText || '', db.same || {}, db.keep || [], db.gyms || []]); }
   function resetSnap() {
     snap = {};
     db.workouts.forEach(function (w) { snap[w.id] = bare(w); });
@@ -294,15 +295,17 @@
       if (out.length >= 6 || w.id === current.id || w.easy || w.date > current.date) return;
       if (w.date === current.date && (w.created || 0) > (current.created || 0)) return;
       var e = w.exercises.filter(function (x) { return sameEx(x, name); })[0];
-      if (e) out.push(logged(e));
+      if (e && GY.counts(w, logged(e), current, asEx(name))) out.push(logged(e));
     });
     return out;
   }
   // A planned set for a new workout: same numbers, not done yet.
   function todo(s) { var o = { reps: s.reps, weight: s.weight, done: false }; if (s.keepReps) o.keepReps = true; return o; }
 
-  // The most recent earlier workout that has this exercise (for "Last time").
-  function lastTime(name, current) {
+  function asEx(x) { return typeof x === 'string' ? { name: x, sets: [] } : x; }
+  // The most recent earlier workout that has this exercise (for "Last time"),
+  // at the same gym. anyGym = look at every gym.
+  function lastTime(name, current, anyGym) {
     var list = sorted();
     for (var i = 0; i < list.length; i++) {
       var w = list[i];
@@ -311,8 +314,9 @@
       if (w.date === current.date && (w.created || 0) > (current.created || 0)) continue;
       for (var j = 0; j < w.exercises.length; j++) {
         var ex = logged(w.exercises[j]);
-        if (sameEx(w.exercises[j], name) && ex.sets.some(function (s) { return num(s.reps) || num(s.weight); })) {
-          return { date: w.date, ex: ex };
+        if (sameEx(w.exercises[j], name) && ex.sets.some(function (s) { return num(s.reps) || num(s.weight); }) &&
+            (anyGym || GY.counts(w, ex, current, asEx(name)))) {
+          return { date: w.date, ex: ex, gym: GY.of(w) };
         }
       }
     }
@@ -441,6 +445,7 @@
 
   function startWorkout(type, date) {
     var w = { id: uid(), date: date || today(), type: type, created: Date.now(), exercises: [] };
+    if (GY.home(db) !== GY.FIRST) w.gym = GY.home(db);
     var same = sorted().filter(function (x) { return x.type === type && (x.exercises.length || (type === 'cardio' && x.cardio)); });
     // Copy your last normal day, not an easy day.
     var prev = same.filter(function (x) { return !x.easy; })[0] || same[0];
@@ -463,6 +468,9 @@
         }) };
         if (e.variation) c.variation = e.variation;
         if (e.timed != null) c.timed = e.timed;
+        // Last done at another gym: use this gym's numbers instead.
+        var at = db.workouts.filter(function (x) { return x.exercises.indexOf(e) >= 0; })[0];
+        if (at && !GY.counts(at, e, w, e)) gymHints(w, c);
         return c;
       });
       if (prev.cardio) w.cardio = { name: prev.cardio.name, minutes: prev.cardio.minutes };
@@ -594,7 +602,7 @@
       var names = parts.join(' · ') || tr('Nothing logged yet');
       var row = el('button', { class: 'row', on: { click: function () { location.hash = '#w/' + w.id; } } }, [
         el('div', { class: 'grow' }, [
-          el('div', {}, [niceDate(w.date), w.pain ? el('span', { class: 'pain-dot', title: tr('Pain or injury'), text: ' ⚠' }) : null]),
+          el('div', {}, [niceDate(w.date), GY.of(w) !== GY.home(db) ? el('span', { class: 'sub', text: ' · ' + gymName(GY.of(w)) }) : null, w.pain ? el('span', { class: 'pain-dot', title: tr('Pain or injury'), text: ' ⚠' }) : null]),
           el('div', { class: 'sub', text: names }),
           w.note ? el('div', { class: 'sub note-line', text: '📝 ' + w.note }) : null
         ]),
@@ -994,15 +1002,17 @@
         on: { change: function (e) { if (e.target.value) { w.date = e.target.value; save(); renderWorkout(w); } } } }),
       typeToggle
     ]));
+    app.appendChild(gymRow(w));
 
     var wRedraw = function () { var y = window.scrollY; renderWorkout(w); window.scrollTo(0, y); };
     var easy = easyBox(w, wRedraw);
     if (easy) app.appendChild(easy);
     app.appendChild(feelBox(w.date, wRedraw));
     app.appendChild(cardioSection(w));
+    var skip = function (e) { return newHere(w, e); };
     // One tap: every set you haven't touched is done with last time's numbers.
-    if (WK.sameAsLast(w, true)) app.appendChild(el('button', { class: 'secondary wide same-last', text: '✓ ' + tr('Same as last time'), on: { click: function () {
-      WK.sameAsLast(w); save(); wRedraw();
+    if (WK.sameAsLast(w, true, skip)) app.appendChild(el('button', { class: 'secondary wide same-last', text: '✓ ' + tr('Same as last time'), on: { click: function () {
+      WK.sameAsLast(w, false, skip); save(); wRedraw();
     } } }));
     w.exercises.forEach(function (ex, i) { app.appendChild(exerciseCard(w, ex, i)); });
 
@@ -1083,6 +1093,86 @@
   }
 
   // Optional cardio warm-up, e.g. Stairmaster for 10 minutes.
+  // ---------- gyms (gyms.js) ----------
+  function gymName(id) {
+    var i = GY.list(db).map(function (g) { return g.id; }).indexOf(id), g = GY.list(db)[i];
+    return (g && g.name) || tr(id === GY.FIRST ? 'My gym' : 'Other gym');
+  }
+  // You have done this exercise with weight, but only at other gyms: returns that time.
+  function newHere(w, ex) { return !lastTime(ex, w) && lastTime(ex, w, true); }
+  function gymHints(w, ex) {
+    var prev = lastTime(ex, w);
+    if (prev || lastTime(ex, w, true)) GY.rehint(ex, prev && prev.ex.sets);
+  }
+  function setGym(w, id) {
+    if (GY.of(w) === id) return;
+    w.gym = id;
+    w.exercises.forEach(function (ex) { gymHints(w, ex); });
+    if (w.easy) {
+      lighten(w.exercises, true);
+      if (easyUndo[w.id]) {
+        var old = JSON.parse(easyUndo[w.id]);
+        old.forEach(function (ex) { gymHints(w, ex); });
+        easyUndo[w.id] = JSON.stringify(old);
+      }
+    }
+  }
+  // Tap a gym to log there. Hold it to rename or delete it.
+  function gymRow(w) {
+    function named(list, v) { return list.filter(function (g) { return gymName(g.id).toLowerCase() === v.toLowerCase(); })[0]; }
+    function ask(q, v) { return (prompt(q, v) || '').trim().slice(0, 30); }
+    function edit(id, change) { db.gyms = GY.list(db).map(function (g) { return g.id === id ? Object.assign({}, g, change) : g; }); }
+    var cur = GY.of(w), row = el('div', { class: 'chips' }), menu = el('div', { class: 'gym-menu', hidden: true });
+    function openGymMenu(id) {
+      var name = gymName(id);
+      menu.innerHTML = ''; menu.hidden = false;
+      menu.appendChild(el('span', { class: 'grow', text: name }));
+      menu.appendChild(el('button', { text: tr('Rename'), on: { click: function () {
+        var v = ask(tr('New name for {0}', name), name);
+        if (v && v !== name) {
+          var same = named(GY.active(db), v);
+          if (same && same.id !== id) { alert(tr('You already have a gym with that name.')); return; }
+          edit(id, { name: v }); save();
+        }
+        keepScroll(w);
+      } } }));
+      // The last gym can't be deleted: workouts need one.
+      if (GY.active(db).length > 1) menu.appendChild(el('button', { class: 'del', text: tr('Delete'), on: { click: function () {
+        if (!confirm(tr('Delete {0}? Workouts you did there stay in your history.', name))) return;
+        edit(id, { gone: true });
+        // Nothing logged here yet: move this workout to your usual gym.
+        if (id === cur && !WK.hasData(w)) setGym(w, GY.home(db));
+        save(); keepScroll(w);
+      } } }));
+      menu.appendChild(el('button', { class: 'x', 'aria-label': tr('Close'), text: '×', on: { click: function () { menu.hidden = true; } } }));
+    }
+    GY.list(db).forEach(function (g) {
+      // A deleted gym only shows on workouts done there.
+      if (g.gone && g.id !== cur) return;
+      var timer = null, held = false, x = 0, y = 0;
+      function stop() { clearTimeout(timer); }
+      function hold() { stop(); if (g.gone) return; held = true; openGymMenu(g.id); }
+      row.appendChild(el('button', { class: 'chip' + (g.id === cur ? ' on' : ''), 'aria-pressed': String(g.id === cur), text: gymName(g.id), on: {
+        pointerdown: function (e) { held = false; x = e.clientX; y = e.clientY; stop(); if (!e.button) timer = setTimeout(hold, 500); },
+        pointermove: function (e) { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); },
+        pointerup: stop, pointercancel: stop, pointerleave: stop,
+        contextmenu: function (e) { e.preventDefault(); if (!held) hold(); }, // right click; Android's own long press
+        click: function (e) {
+          if (held && e.detail) { held = false; return; } // letting go after a hold
+          setGym(w, g.id); save(); keepScroll(w);
+        }
+      } }));
+    });
+    row.appendChild(el('button', { class: 'chip add', text: tr('+ Add gym'), on: { click: function () {
+      var v = ask(tr('Name of the gym'), ''); if (!v) return;
+      var g = named(GY.active(db), v) || named(GY.list(db), v);
+      if (!g) { g = { id: uid(), name: v }; db.gyms = GY.list(db).concat([g]); }
+      else if (g.gone) edit(g.id, { gone: false });
+      setGym(w, g.id); save(); keepScroll(w);
+    } } }));
+    return el('div', { class: 'gyms', role: 'group', 'aria-label': tr('Gym') }, [el('h3', { text: tr('Gym') }), row, menu]);
+  }
+
   function cardioSection(w) {
     var box = el('div', { class: 'section' });
     if (!w.cardio) {
@@ -1222,7 +1312,7 @@
   function keepScroll(w) { var y = window.scrollY; renderWorkout(w); window.scrollTo(0, y); }
 
   function exerciseCard(w, ex, i) {
-    var prev = lastTime(ex, w);
+    var prev = lastTime(ex, w), away = !prev && lastTime(ex, w, true);
     var prevMax = prev ? maxWeight(prev.ex) : 0;
     var body = el('tbody');
 
@@ -1306,6 +1396,7 @@
       ]),
       variationRow(w, ex),
       el('div', { class: 'last', text: prev ? tr('Last time ({0}): {1}', niceDate(prev.date), (prev.ex.variation ? tr(prev.ex.variation) + ': ' : '') + setsText(prev.ex))
+                                           : away ? tr('First time at this gym. At {0} you did up to {1}, so start lighter and see how it feels.', gymName(away.gym), maxWeight(away.ex) + ' ' + db.unit)
                                            : tr('First time. Fill in each set.') }),
       targetLine(w, ex),
       el('table', { class: 'sets', style: '--tc:' + dayColor(w.type) }, [
@@ -1375,9 +1466,10 @@
   // Heaviest set per day for one exercise, oldest first.
   // Unit for a Progress number: lb/kg, or seconds/reps when no weight.
   function U(d) { return d.unit || ' ' + db.unit; }
-  function historyOf(name) {
+  function historyOf(name, gym) {
     var days = {};
     db.workouts.forEach(function (w) {
+      if (gym && GY.of(w) !== gym) return;
       w.exercises.forEach(function (ex) {
         if (!sameEx(ex, name)) return;
         ex = logged(ex);
@@ -1531,9 +1623,12 @@
   }
 
   var lastEx = null;
+  var exGym = ''; // gym picked on this page, '' = all
   function renderExercise(name) {
-    if (lastEx !== name) { showAll.ex = false; lastEx = name; }
-    var h = historyOf(name);
+    if (lastEx !== name) { showAll.ex = false; lastEx = name; exGym = ''; }
+    var h = historyOf(name), at = GY.list(db).filter(function (g) { return historyOf(name, g.id).length; });
+    if (at.length < 2 || !at.some(function (g) { return g.id === exGym; })) exGym = '';
+    if (exGym) h = historyOf(name, exGym);
     titleEl.textContent = exName(name);
     backBtn.hidden = false;
     app.innerHTML = '';
@@ -1552,6 +1647,12 @@
       }),
       el('span', { class: 'sub', text: tr('Tap the name to rename it everywhere') })
     ]));
+    // Done at 2+ gyms: see all of them, or just one.
+    if (at.length > 1) app.appendChild(el('div', { class: 'chips gym-filter', role: 'group', 'aria-label': tr('Gym') }, [{ id: '' }].concat(at).map(function (g) {
+      return el('button', { class: 'chip' + (g.id === exGym ? ' on' : ''), 'aria-pressed': String(g.id === exGym), text: g.id ? gymName(g.id) : tr('All gyms'), on: { click: function () {
+        exGym = g.id; renderExercise(name);
+      } } });
+    })));
     var type = h[h.length - 1].type;
     var best = h.reduce(function (m, d) { return d.top > m.top ? d : m; }, h[0]);
     var diff = h[h.length - 1].top - h[0].top;
@@ -1562,7 +1663,8 @@
       stat(tr('Change'), (diff > 0 ? '+' : '') + fmt(diff) + U(h[0]))
     ]));
     function drop(d) {
-      dropExercise(name, function (w) { return w.date === d.date; }, tr('Removed from {0}', niceDate(d.date)));
+      var g = exGym; // only that gym's entry while one is picked
+      dropExercise(name, function (w) { return w.date === d.date && (!g || GY.of(w) === g); }, tr('Removed from {0}', niceDate(d.date)));
     }
     app.appendChild(el('h2', { text: tr(h[0].unit ? 'Best set each day' : 'Heaviest set each day') }));
     app.appendChild(chart(h, type, drop));
@@ -2165,6 +2267,16 @@
 
   // Easy day: about 20% lighter and one less set. For anyone, any day.
   var easyUndo = {};
+  // 20% lighter. hints = only the grey numbers you haven't ticked or typed.
+  function lighten(exercises, hints) {
+    var step = db.unit === 'kg' ? 2.5 : 5;
+    exercises.forEach(function (ex) {
+      ex.sets.forEach(function (s) {
+        var n = num(s.weight);
+        if (n > 0 && !(hints && (isDone(s) || (s.typed && s.typed.weight)))) s.weight = String(Math.max(step, Math.round(n * 0.8 / step) * step));
+      });
+    });
+  }
   function easyBox(w, redraw) {
     var weighted = w.exercises.some(function (e) { return e.sets.some(function (s) { return num(s.weight) > 0; }); });
     if (w.easy) {
@@ -2185,14 +2297,8 @@
       el('span', { class: 'grow', text: msg }),
       el('button', { text: tr('Easy day'), on: { click: function () {
         easyUndo[w.id] = JSON.stringify(w.exercises);
-        var step = db.unit === 'kg' ? 2.5 : 5;
-        w.exercises.forEach(function (ex) {
-          if (ex.sets.length > 1) ex.sets.pop();
-          ex.sets.forEach(function (s) {
-            var n = num(s.weight);
-            if (n > 0) s.weight = String(Math.max(step, Math.round(n * 0.8 / step) * step));
-          });
-        });
+        w.exercises.forEach(function (ex) { if (ex.sets.length > 1) ex.sets.pop(); });
+        lighten(w.exercises);
         w.easy = true; save(); redraw();
       } } })
     ]);
@@ -3795,6 +3901,7 @@
             return { name: e.name.trim(), sets: e.sets.map(function (s) { var o = { reps: s.reps, weight: s.weight }; if (s.keepReps) o.keepReps = true; return o; }) };
           }) };
           if (cardio) w.cardio = { name: cardio.name, minutes: cardio.minutes };
+          if (GY.home(db) !== GY.FIRST) w.gym = GY.home(db);
           db.workouts.push(w); n++;
         });
         save();
