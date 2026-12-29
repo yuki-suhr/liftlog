@@ -159,7 +159,21 @@
       .map(function (r) { return { ex: r.ex, n: r.n }; });
   }
 
-  var api = { freq: freq, nameKey: nameKey, ensureIds: ensureIds, setHasData: setHasData, exHasData: exHasData, hasData: hasData,
+  // Cardio is logged in minutes, not reps. ex.mins = your choice in Progress;
+  // else cardio names are minutes on their own (old entries too).
+  var CARDIO = /stair\s*master|stair\s*mill|step\s*mill|\bstairs?\b|treadmill|incline walk|elliptical|\bbike\b|cycling|\bspin\b|rower|rowing machine|\bwalk(ing)?$|\brun(ning)?\b|\bjog(ging)?\b|jump rope|\bswim(ming)?\b/i;
+  function isMins(e) {
+    if (e.mins != null) return !!e.mins;
+    return !e.timed && CARDIO.test(e.name || '');
+  }
+  // A set's minutes as text. The reps box used to turn "6.5" into "6-5".
+  // Nothing in reps: the number was put under weight.
+  function minsText(s) {
+    var r = String(s.reps == null ? '' : s.reps).trim().replace(/^(\d+)-(\d+)$/, '$1.$2');
+    return num(r) ? r : num(s.weight) > 0 ? String(s.weight) : r;
+  }
+
+  var api = { isMins: isMins, minsText: minsText, freq: freq, nameKey: nameKey, ensureIds: ensureIds, setHasData: setHasData, exHasData: exHasData, hasData: hasData,
     sameAsLast: sameAsLast, addSet: addSet, copySet: copySet, skipEmpty: skipEmpty, usual: usual };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.LIFTLOG_WORKOUT = api;
