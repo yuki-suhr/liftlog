@@ -146,6 +146,19 @@ describe('renaming', () => {
     renameEid(list, 'n:romanian deadlift', 'DB RDL', null, 7);
     expect(list.map((w) => w.exercises.map((e) => e.name))).toEqual([['DB RDL', 'Single leg RDL'], ['DB RDL']]);
   });
+  it('merge joins another exercise into the one you picked, keeping every set', () => {
+    const list = [wk('a', '2026-12-01', [ex('Tricep press', [set(10, 40)], { eid: 'n:tricep press' })]),
+      wk('b', '2026-12-05', [ex('Tricep press', [set(10, 45)], { eid: 'n:tricep press' }), ex('Tricep press machine', [set(10, 50)], { eid: 'n:tricep press machine' })])];
+    renameEid(list, 'n:tricep press', 'Tricep press machine', 'n:tricep press machine', 7);
+    expect(list.map((w) => w.exercises.map((e) => [e.name, e.eid, e.sets.length]))).toEqual([
+      [['Tricep press machine', 'n:tricep press machine', 1]], [['Tricep press machine', 'n:tricep press machine', 2]]]);
+  });
+  it('merged Cable and Machine in one workout stay two entries, and both come back next time', () => {
+    const w = wk('a', '2026-12-05', [ex('Lat pulldown machine', [set(10, 100)], { eid: 'm', variation: 'Machine' }), ex('Lat pulldown cable', [set(10, 60)], { eid: 'c', variation: 'Cable' })]);
+    renameEid([w], 'c', 'Lat pulldown machine', 'm', 7);
+    expect(w.exercises.map((e) => [e.eid, e.variation, e.sets.length])).toEqual([['m', 'Machine', 1], ['m', 'Cable', 1]]);
+    expect(W.usual([w], 'lower', eidOf).map((e) => e.variation)).toEqual(['Machine', 'Cable']);
+  });
   it('auto-fix of short names never touches a name you set by hand', () => {
     const w = wk('w', '2026-12-09', [ex('RDL', [set(8, 60)], { named: 3 })]);
     expect(fixShortNames([w], ALIAS, [])).toBe(false);

@@ -56,13 +56,30 @@
   function renameEid(workouts, eid, nu, intoEid, now) {
     workouts.forEach(function (w) {
       w.exercises.filter(function (e) { return e.eid === eid; }).forEach(function (e) {
-        if (intoEid && intoEid !== eid) renameEntry(w, e, nu, intoEid, now);
+        // Cable and Machine in one workout stay two entries, each with its own sets.
+        var both = intoEid && w.exercises.some(function (x) { return x.eid === intoEid && equipDiff(x, e); });
+        if (both) { e.name = nu; e.eid = intoEid; e.named = now; }
+        else if (intoEid && intoEid !== eid) renameEntry(w, e, nu, intoEid, now);
         else { e.name = nu; e.named = now; }
       });
     });
   }
 
-  var api = { renameIn: renameIn, fixShortNames: fixShortNames, renameEntry: renameEntry, renameEid: renameEid };
+  // Equipment in a name ("Lat pulldown cable" -> "Cable"), or null.
+  function equip(n) {
+    var m = /\b(cable|machine|dumbbell|db|barbell|bb|smith|band)s?\b/i.exec(n || '');
+    if (!m) return null;
+    var k = low(m[1]); k = k === 'db' ? 'dumbbell' : k === 'bb' ? 'barbell' : k;
+    return k.charAt(0).toUpperCase() + k.slice(1);
+  }
+  // Same exercise, but on different equipment (its variation says so): the
+  // weights don't compare.
+  function equipDiff(a, b) {
+    var x = equip(a.variation), y = equip(b.variation);
+    return !!x && !!y && x !== y;
+  }
+
+  var api = { equip: equip, equipDiff: equipDiff, renameIn: renameIn, fixShortNames: fixShortNames, renameEntry: renameEntry, renameEid: renameEid };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.LIFTLOG_NAMES = api;
 })();
