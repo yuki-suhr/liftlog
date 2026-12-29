@@ -2231,16 +2231,27 @@
     return { n: st.n, len: st.len, irr: irr, next: mid, lo: lo, hi: hi, late: tN > hi,
       ov: mid - 14, fLo: lo - 19, fHi: hi - 13, last: last };
   }
-  // Future days to mark: 'pred' = predicted period, 'fert' = possible fertile, 'ov' = possible ovulation.
+  // Days to mark: 'pred' = predicted period (future only), 'fert' = possible fertile,
+  // 'ov' = possible ovulation. Fertile and ovulation marks stay once the days have passed.
   function predictedDays() {
     var out = {};
     if (!cycOn()) return out;
     var c = cyc(), p = predict(c), tN = dayNum(today());
-    if (!p || p.late || c.starts.length < 2) return out; // need 2+ periods; late: wait before guessing more
-    var fert = phaseMode(c) !== 'none';
+    if (!p || c.starts.length < 2) return out; // need 2+ periods
+    var fert = phaseMode(c) !== 'none', i;
+    if (fert) {
+      // Finished cycles: count back from the period that really came.
+      var s = c.starts.slice().sort().map(dayNum);
+      for (var j = 1; j < s.length; j++) {
+        if (s[j] - s[j - 1] < 15 || s[j] - s[j - 1] > 60) continue; // same limits as cycLen
+        for (i = Math.max(s[j] - 19, s[j - 1] + 1); i <= s[j] - 13; i++) out[isoN(i)] = i === s[j] - 14 ? 'ov' : 'fert';
+      }
+      // This cycle, days already passed too.
+      for (i = Math.max(p.fLo, p.last + 1); i <= p.fHi; i++) out[isoN(i)] = i === p.ov && !p.irr ? 'ov' : 'fert';
+    }
+    if (p.late) return out; // late: wait before guessing more
     for (var k = 1; k <= 3; k++) {
-      var start = p.last + k * p.len, i;
-      if (k === 1 && fert) for (i = p.fLo; i <= p.fHi; i++) if (i > tN) out[isoN(i)] = i === p.ov && !p.irr ? 'ov' : 'fert';
+      var start = p.last + k * p.len;
       if (k > 1 && fert) for (i = start - 19; i <= start - 13; i++) if (i > tN) out[isoN(i)] = i === start - 14 ? 'ov' : 'fert';
       for (i = start; i < start + perLen(c).len; i++) if (i > tN) out[isoN(i)] = 'pred';
     }
