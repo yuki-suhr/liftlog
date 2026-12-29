@@ -182,3 +182,18 @@ describe('Same as last time', () => {
     expect(w.exercises[0].sets.map((s) => s.done !== false)).toEqual([true, false, false, true]);
   });
 });
+
+describe('cardio in minutes', () => {
+  it('cardio names are minutes on their own; your choice wins', () => {
+    ['Stairmaster', 'Treadmill', 'Incline walk', 'Bike', 'Rowing machine', 'Running'].forEach((name) => expect(W.isMins({ name })).toBe(true));
+    ['Walking lunge', 'Bicycle crunch', 'Seated row', 'Step-up', 'Plank'].forEach((name) => expect(W.isMins({ name })).toBe(false));
+    expect(W.isMins({ name: 'Stairmaster', mins: false })).toBe(false);
+    expect(W.isMins({ name: 'Boxing', mins: true })).toBe(true);
+  });
+  it('reads old numbers as minutes', () => {
+    expect(W.minsText({ reps: '10', weight: '0' })).toBe('10');
+    expect(W.minsText({ reps: '6-5', weight: '' })).toBe('6.5');
+    expect(W.minsText({ reps: '', weight: '12' })).toBe('12');
+    expect(W.minsText({ reps: '', weight: '' })).toBe('');
+  });
+});
