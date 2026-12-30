@@ -7,7 +7,8 @@
     elephant: 'M19.5,15.5A0.5,0.5 0 0,1 19,16A0.5,0.5 0 0,1 18.5,15.5V8.5C18.5,6.57 16.43,5 14.5,5H6A4,4 0 0,0 2,9V19H6V15H11V19H15V14.5A0.5,0.5 0 0,1 15.5,14A0.5,0.5 0 0,1 16,14.5V16A3,3 0 0,0 19,19A3,3 0 0,0 22,16V14H19.5V15.5Z',
     cat: 'M12,8L10.67,8.09C9.81,7.07 7.4,4.5 5,4.5C5,4.5 3.03,7.46 4.96,11.41C4.41,12.24 4.07,12.67 4,13.66L2.07,13.95L2.28,14.93L4.04,14.67L4.18,15.38L2.61,16.32L3.08,17.21L4.53,16.32C5.68,18.76 8.59,20 12,20C15.41,20 18.32,18.76 19.47,16.32L20.92,17.21L21.39,16.32L19.82,15.38L19.96,14.67L21.72,14.93L21.93,13.95L20,13.66C19.93,12.67 19.59,12.24 19.04,11.41C20.97,7.46 19,4.5 19,4.5C16.6,4.5 14.19,7.07 13.33,8.09L12,8Z'
   };
-  var DAY = { lower: ['#ff3d8b', '#2b0016'], upper: ['#ffe45c', '#2b2200'], core: ['#2746ff', '#fff'], cardio: ['#00d6b4', '#00302a'] };
+  // Purple and blue only, like the app.
+  var DAY = { lower: ['#a259ff', '#14062e'], upper: ['#4f7cff', '#060a24'], core: ['#d9c8ff', '#14062e'], cardio: ['#2f3bb8', '#fff'] };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function css(o) { return ' style="' + Object.keys(o).map(function (k) { return '--' + k + ':' + o[k]; }).join(';') + '"'; }
 
@@ -22,7 +23,7 @@
     function line(cls, text, dl) { return '<p class="ws-' + cls + ' ws-up"' + css({ d: dl + 's' }) + '>' + text + '</p>'; }
 
     var yr = '';
-    ['#ff3d8b', '#ff5a36', '#ffe45c', '#fff', '#00d6b4', '#6f8bff', '#b07bff'].forEach(function (c, i) {
+    ['#4a1fb8', '#6b2bff', '#a259ff', '#d9c8ff', '#8fb0ff', '#4f7cff', '#2746ff'].forEach(function (c, i) {
       yr += '<b style="color:' + c + ';--d:' + i * .09 + 's;--from:' + (i % 2 ? '' : '-') + '120cqw;--sway:' + (i % 2 ? '-' : '') + '5cqw">' + d.year + '</b>';
     });
     out.push(['#14062e', '#fff', '<div class="ws-year" aria-hidden="true">' + yr + '</div><div class="ws-plaque ws-up"' + css({ d: '1s' }) + '><p class="ws-l">' + t('Your year in lifting') + '</p><p class="ws-n"' + css({ fs: '15cqw' }) + '>LiftLog Wrapped</p></div>', 5]);
@@ -50,9 +51,9 @@
         (d.favorite.days === 1 ? t('You did it on 1 day') : t('You came back to it {0} times', d.favorite.days) + '<br>' + t('It must be love')) + '</p></div>', 6]);
     }
 
-    // A loaded bar: grey plates = where you started, bright ones = what you added.
+    // A loaded bar: white plates = where you started, bright ones = what you added.
       var side = function (sg) {
-        var p = [[34, '#e9fffb', .5], [34, '#e9fffb', .7], [30, '#ff5a36', 1.2], [24, '#ff5a36', 1.5], [17, '#ffe45c', 1.8]].map(function (x) {
+        var p = [[34, '#f1edff', .5], [34, '#f1edff', .7], [30, '#4f7cff', 1.2], [24, '#4f7cff', 1.5], [17, '#a9c2ff', 1.8]].map(function (x) {
           return '<i' + css({ h: x[0] + 'cqh', c: x[1], d: x[2] + 's', from: sg + '80cqw' }) + '></i>';
         });
         return (sg === '-' ? p.reverse() : p).join('');
@@ -60,7 +61,7 @@
     var bar = '<div class="ws-bar" aria-hidden="true">' + side('-') + '<u></u>' + side('') + '</div>';
     var g = d.gains[0];
     if (g) {
-      out.push(['#006b60', '#fff', line('l', t('Your biggest growth'), .2) + line('l', esc(g.name), .35) + bar +
+      out.push(['#1a1266', '#fff', line('l', t('Your biggest growth'), .2) + line('l', esc(g.name), .35) + bar +
         count(g.add, 36, '+', u, .6) + line('s', '<br>' + g.from + ' → ' + g.to + ' ' + esc(d.unit) + ', ' + t('since your first log'), 1.2), 6]);
       var top = d.gains.slice(0, 5);
       out.push(['#1b2be0', '#fff', line('l', t('All your gains together'), .2) + '<div style="margin-top:3cqh">' + count(d.gained, 36, '+', u, .3) + '</div>' +
@@ -71,12 +72,12 @@
 
     var a = d.animal;
     if (a) {
-      var herd = '', m = Math.min(a.n, 24), tone = ['#7a2f4b', '#561b3b', '#2f0b2a'];
+      var herd = '', m = Math.min(a.n, 24), tone = ['#3a3fb0', '#23237e', '#0f0b3d'];
       for (var i = 0; i < m; i++) {
         var rows = Math.min(m > 9 ? 4 : 3, m), depth = i % rows, per = Math.ceil((m - depth) / rows), col = Math.floor(i / rows), w = m === 1 ? 74 : Math.min([24, 32, 43, 43][depth], 125 / per - 3), gap = Math.min(w + 3, 94 / per);
         herd += '<svg viewBox="2 5 20 14" aria-hidden="true"' + css({ w: w + 'cqw', b: (rows === 4 ? [32, 22, 11, 1] : [30, 16, 1])[depth] + 'cqh', l: (m === 1 ? 13 : (94 - per * gap) * [.5, .8, .3, .5][depth] + 3 + (gap - w) / 2 + col * gap).toFixed(1) + 'cqw', c: tone[Math.min(depth, 2)], d: (.3 + (per - col) * .25 + depth * .15).toFixed(2) + 's' }) + '><path d="' + ANIMAL[a.kind] + '"/></svg>';
       }
-      out.push(['#ff5a36', '#2f0b2a', '<div class="ws-sun"></div><div class="ws-parade">' + herd + '</div>' + line('l', t('You lifted {0} in total', n(d.volume) + ' ' + d.unit), .2) + count(a.n, 40, '', '', .4) + line('l', esc(a.label), .6) + line('s', esc(a.note), .9), 7]);
+      out.push(['#a259ff', '#0f0b3d', '<div class="ws-sun"></div><div class="ws-parade">' + herd + '</div>' + line('l', t('You lifted {0} in total', n(d.volume) + ' ' + d.unit), .2) + count(a.n, 40, '', '', .4) + line('l', esc(a.label), .6) + line('s', esc(a.note), .9), 7]);
     }
 
     var f = [[t('Workouts'), n(d.workouts)]];
