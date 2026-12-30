@@ -582,8 +582,8 @@
     menuBtn.hidden = false;
     app.innerHTML = '';
     var wrap = wrapStats();
-    if (wrap) app.appendChild(el('button', { class: 'wrap-open', on: { click: function () { wrapStep = 0; location.hash = '#wrapped'; } } }, [
-      el('span', { text: '🎁 ' + tr('Your {0} Wrapped is here', wrap.year) }), el('span', { class: 'chev', text: '›' })]));
+    if (wrap) app.appendChild(el('button', { class: 'wrap-open', on: { click: function () { location.hash = '#wrapped'; } } }, [
+      el('span', { text: tr('Your {0} Wrapped is here', wrap.year) }), el('span', { class: 'chev', text: '›' })]));
     app.appendChild(el('div', { class: 'start' }, TYPES.map(function (t) {
       return el('button', { class: 'big ' + t, text: label(t), on: { click: function () { startWorkout(t); } } });
     })));
@@ -647,45 +647,29 @@
   }
 
   // ---------- yearly Wrapped (Dec 25-31) ----------
-  var WR = window.LIFTLOG_WRAPPED, wrapStep = 0;
+  var WR = window.LIFTLOG_WRAPPED;
   function wrapStats() {
     var y = WR.season(today()), s = y && WR.stats(db.workouts, y, { eidOf: eidOf, isTimed: isTimed });
     return s && s.workouts ? s : null;
   }
-  function wrapCards(s) {
-    var u = ' ' + db.unit, n = function (v) { return v.toLocaleString(locale()); }, g = s.gains[0], f = s.favorite;
-    var ton = db.unit === 'kg' ? 5400 : 12000, cat = db.unit === 'kg' ? 4.5 : 10, big = Math.floor(s.volume / ton), cats = Math.floor(s.volume / cat);
-    var gain = s.gained ? '+' + n(s.gained) + u : '';
-    // [color, emoji, small line, huge line, two short lines]
-    return [
-      ['purple', '🎁', tr('Your year in lifting'), String(s.year), 'LiftLog Wrapped', ''],
-      ['blue', '📅', tr('You showed up'), s.workouts === 1 ? tr('1 time') : tr('{0} times', n(s.workouts)), tr('workouts logged this year'), s.minutes ? tr('plus {0} minutes of cardio', n(s.minutes)) : ''],
-      s.types.length ? ['pink', s.types[0].type === 'upper' ? '💪' : s.types[0].type === 'core' ? '🔥' : '🍑', tr('You hit this the most'), label(s.types[0].type), s.types.map(function (t) { return short(t.type) + ' ' + t.n; }).join(' · '), ''] : null,
-      f ? ['purple', '💜', tr('Your favorite exercise'), exName(f.name), f.days === 1 ? tr('You did it on 1 day') : tr('You came back to it {0} times', f.days), f.days > 1 ? tr('It must be love') : ''] : null,
-      g ? ['teal', '🚀', tr('Your biggest growth'), '+' + n(g.add) + u, exName(g.name) + ': ' + g.from + ' → ' + g.to + u, tr('since your first log')] : null,
-      gain ? ['blue', '💪', tr('All your gains together'), gain, s.gains.length === 1 ? tr('on 1 exercise') : tr('across {0} exercises', s.gains.length), tr('since you started logging')] : null,
-      big ? ['coral', '🐘', tr('Cute little fact'), big === 1 ? tr('1 elephant') : tr('{0} elephants', n(big)), tr('You lifted {0} in total', n(s.volume) + u), tr('An elephant is about {0}', n(ton) + u)]
-        : cats ? ['coral', '🐈', tr('Cute little fact'), cats === 1 ? tr('1 cat') : tr('{0} cats', n(cats)), tr('You lifted {0} in total', n(s.volume) + u), tr('A cat is about {0}', cat + u)] : null,
-      ['purple', '✨', tr('{0} in one look', s.year), tr('Stronger'), (s.workouts === 1 ? tr('1 workout') : tr('{0} workouts', n(s.workouts))) + (gain ? ' · ' + gain : ''), f ? tr('Favorite: {0}', exName(f.name)) : '']
-    ].filter(Boolean);
+  // The numbers for the full-screen story (wrapped-show.js).
+  function wrapData(s) {
+    var kg = db.unit === 'kg', ton = kg ? 5400 : 12000, cat = kg ? 4.5 : 10, kind = s.volume >= ton ? 'elephant' : 'cat';
+    var many = Math.floor(s.volume / (kind === 'cat' ? cat : ton)), one = many === 1;
+    return {
+      year: s.year, unit: db.unit, workouts: s.workouts, minutes: s.minutes, gained: s.gained, volume: s.volume,
+      types: s.types.map(function (x) { return { type: x.type, label: label(x.type), n: x.n }; }),
+      other: s.workouts - s.types.reduce(function (n, x) { return n + x.n; }, 0), // cardio days
+      favorite: s.favorite && { name: exName(s.favorite.name), days: s.favorite.days },
+      gains: s.gains.map(function (g) { return { name: exName(g.name), from: g.from, to: g.to, add: g.add }; }),
+      animal: many ? { kind: kind, n: many, label: tr(kind + (one ? '' : 's')), note: tr(kind === 'cat' ? 'A cat is about {0}' : 'An elephant is about {0}', (kind === 'cat' ? cat : ton).toLocaleString(locale()) + ' ' + db.unit) } : null
+    };
   }
-  function renderWrapped(s) {
-    titleEl.textContent = 'Wrapped';
-    backBtn.hidden = false;
-    app.innerHTML = '';
-    var cards = wrapCards(s), last = cards.length - 1, i = wrapStep = Math.min(wrapStep, last), c = cards[i];
-    function go(to) { return { click: function () { wrapStep = to; renderWrapped(s); } }; }
-    app.appendChild(el('div', { class: 'wrap-bar' }, [el('span', { style: 'width:' + (i + 1) / cards.length * 100 + '%' })]));
-    app.appendChild(el('div', { class: 'wrap-card ' + c[0], 'aria-live': 'polite' }, [
-      el('div', { class: 'wrap-emoji', 'aria-hidden': 'true', text: c[1] }),
-      el('div', { class: 'wrap-small', text: c[2] }),
-      el('div', { class: 'wrap-huge' + (c[3].length > 12 ? ' long' : ''), text: c[3] }),
-      el('div', { text: c[4] }), c[5] ? el('div', { text: c[5] }) : null
-    ]));
-    app.appendChild(el('div', { class: 'wrap-btns' }, [
-      el('button', { text: tr('Back'), disabled: i === 0, on: go(i - 1) }),
-      el('button', { class: 'next', text: i === last ? tr('Replay') : tr('Next'), on: go(i === last ? 0 : i + 1) })
-    ]));
+  var show = null; // the open story; a sync redraw must not restart it
+  function closeWrapped() { if (show) { show.close(); show = null; } }
+  function openWrapped(s) {
+    if (show) return;
+    show = window.LIFTLOG_SHOW.open(wrapData(s), { t: tr, n: function (v) { return v.toLocaleString(locale()); }, close: function () { location.hash = ''; } });
   }
 
   // ---------- account & settings ----------
@@ -4113,7 +4097,8 @@
   function drawRoute() {
     applyColors();
     menuBtn.hidden = true;
-    var h = location.hash, wr;
+    var h = location.hash, wr = h === '#wrapped' && wrapStats();
+    if (!wr) closeWrapped();
     if (h !== lastRoute) { stripLeft = null; lastRoute = h; }
     var m = h.match(/^#w\/(.+)$/);
     var w = m && byId(m[1]);
@@ -4123,7 +4108,6 @@
     else if (p) renderExercise(decodeURIComponent(p[1]));
     else if (h === '#progress') renderProgress();
     else if (h === '#goals') renderGoals();
-    else if (h === '#wrapped' && (wr = wrapStats())) renderWrapped(wr);
     else if (h === '#account' && cloudOn()) renderAccount();
     else if (h === '#colors') renderColors();
     else if (h === '#language') renderLanguage();
@@ -4134,6 +4118,7 @@
     else if (/^#day\/\d{4}-\d\d-\d\d$/.test(h) && cycOn()) renderDay(h.slice(5));
     else if (h === '#delete-all' && db.workouts.length) renderDeleteAll();
     else renderHome();
+    if (wr) openWrapped(wr);
     window.scrollTo(0, 0);
   }
   // Any other error (e.g. from a button): show it on screen so it can be
