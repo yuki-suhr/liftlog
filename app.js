@@ -1644,13 +1644,14 @@
     titleEl.textContent = tr('Progress');
     backBtn.hidden = false;
     app.innerHTML = '';
-    var rows = progRows(), ch = cardioHistory();
+    var rows = progRows(), cr = cardioRows();
     var list = el('div', { class: 'list' });
     TYPES.forEach(function (t) {
       var mine = rows.filter(function (r) { return r.h[r.h.length - 1].type === t; });
-      var n = mine.length + (t === 'cardio' && ch.length ? 1 : 0);
+      if (t === 'cardio') mine = mine.concat(cr);
+      var n = mine.length;
       if (!n) return;
-      var first = mine.concat(t === 'cardio' && ch.length ? [{ h: ch }] : []).map(function (r) { return r.h[0].date; }).sort()[0];
+      var first = mine.map(function (r) { return r.h[0].date; }).sort()[0];
       var open = !!progOpen[t];
       list.appendChild(el('button', { class: 'row prog-grp' + (open ? ' open' : ''), style: '--c:' + COLOR[t], 'aria-expanded': String(open), on: { click: function () {
         progOpen[t] = !open; var y = window.scrollY; renderProgress(); window.scrollTo(0, y);
@@ -1691,29 +1692,45 @@
         dropExercise(r.name, function () { return true; }, tr('{0} deleted', exName(r.name)));
       }));
     });
-    // Cardio: minutes each day.
-    var ch = t === 'cardio' ? cardioHistory() : [];
-    if (ch.length) {
+    // Warm-up cardio: minutes each day, one row per machine. Tap the name to rename it.
+    if (t === 'cardio') cardioRows().forEach(function (r) {
+      var ch = r.h, shown = r.name ? exName(r.name) : tr('Cardio warm-up');
+      var days = ch.length === 1 ? tr('1 day') : tr('{0} days', ch.length);
       list.appendChild(el('div', { class: 'row prog static' }, [
         el('div', { class: 'prog-head' }, [
-          el('div', { class: 'grow' }, [el('div', { text: tr('Cardio warm-up') }),
-            el('div', { class: 'sub', text: ch.length === 1 ? tr('1 day') : tr('{0} days', ch.length) })]),
+          el('div', { class: 'grow' }, [nameEdit(shown, tr('Rename everywhere'), function (v) { renameCardio(r.name, canon(v), shown); }),
+            el('div', { class: 'sub', text: (r.name ? tr('Cardio warm-up') + ' · ' : '') + days })]),
           el('span', { class: 'top-w', text: tr('{0} min', ch[ch.length - 1].top) })
         ]),
         mini(ch, 'var(--muted)', ' ' + tr('min'))
       ]));
-    }
+    });
   }
   function fmt(n) { return String(Math.round(n * 10) / 10); }
-  function cardioHistory() {
-    var days = {};
-    db.workouts.forEach(function (w) {
+  function cardioKey(n) { return canon(n || '').toLowerCase(); }
+  function cardioRows() {
+    var by = {};
+    sorted().forEach(function (w) { // newest first, so the newest spelling is shown
       var m = w.cardio && num(w.cardio.minutes);
       if (!m) return;
-      days[w.date] = days[w.date] || { date: w.date, top: 0, all: [] };
-      days[w.date].top += m;
+      var k = cardioKey(w.cardio.name), r = by[k] = by[k] || { name: canon(w.cardio.name || ''), days: {} };
+      var d = r.days[w.date] = r.days[w.date] || { date: w.date, type: 'cardio', top: 0, all: [] };
+      d.top += m;
     });
-    return Object.keys(days).sort().map(function (k) { return days[k]; });
+    return Object.keys(by).map(function (k) {
+      return { name: by[k].name, h: Object.keys(by[k].days).sort().map(function (d) { return by[k].days[d]; }) };
+    });
+  }
+  // Rename a warm-up machine in every workout. A name you already use joins it.
+  function renameCardio(from, to, shown) {
+    var k = cardioKey(from), y = window.scrollY;
+    var hit = db.workouts.filter(function (w) { return w.cardio && cardioKey(w.cardio.name) === k; });
+    var join = cardioKey(to) !== k && cardioRows().some(function (r) { return cardioKey(r.name) === cardioKey(to); });
+    if (confirm(tr(join ? 'Rename “{0}” to “{1}” in {2} workouts? It joins your existing “{1}”.' : 'Rename “{0}” to “{1}” in {2} workouts?', shown, exName(to), hit.length))) {
+      hit.forEach(function (w) { w.cardio.name = to; });
+      save();
+    }
+    renderProgress(); window.scrollTo(0, y);
   }
 
   // Small line graph for the Progress list: date across, heaviest weight up.
