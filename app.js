@@ -228,6 +228,7 @@
   // Repair, then give every exercise its ids (workout.js). Only adds fields.
   var WK = window.LIFTLOG_WORKOUT;
   var GY = window.LIFTLOG_GYMS;
+  var NM = window.LIFTLOG_NAMES;
   function fixDb(d) {
     d = window.LIFTLOG_MERGE.clean(d);
     WK.ensureIds(d.workouts, function (n) { return WK.nameKey(n, (window.LIFTLOG_NOTES || {}).ALIAS, d.same); }, true, uid);
@@ -294,7 +295,7 @@
     sorted().forEach(function (w) {
       if (out.length >= 6 || w.id === current.id || w.easy || w.date > current.date) return;
       if (w.date === current.date && (w.created || 0) > (current.created || 0)) return;
-      var e = w.exercises.filter(function (x) { return sameEx(x, name); })[0];
+      var e = w.exercises.filter(function (x) { return sameEx(x, name) && !NM.equipDiff(x, asEx(name)); })[0];
       if (e && countsAt(w, logged(e), current, asEx(name))) out.push(logged(e));
     });
     return out;
@@ -316,7 +317,7 @@
       if (w.date === current.date && (w.created || 0) > (current.created || 0)) continue;
       for (var j = 0; j < w.exercises.length; j++) {
         var ex = logged(w.exercises[j]);
-        if (sameEx(w.exercises[j], name) && ex.sets.some(function (s) { return num(s.reps) || num(s.weight); }) &&
+        if (sameEx(w.exercises[j], name) && !NM.equipDiff(ex, asEx(name)) && ex.sets.some(function (s) { return num(s.reps) || num(s.weight); }) &&
             (anyGym || countsAt(w, ex, current, asEx(name)))) {
           return { date: w.date, ex: ex, gym: GY.of(w) };
         }
@@ -1092,11 +1093,14 @@
     }
     input.addEventListener('input', guess);
     function add() {
-      var name = askFull(canon(input.value)); if (!name) { input.focus(); return; }
-      var prev = lastTime(name, w);
+      var typed = canon(input.value), to = joined(typed), name = to !== typed ? to : askFull(typed); if (!name) { input.focus(); return; }
+      var ex = { name: name, sets: [] };
+      // An old name you merged, like "Lat pulldown cable": keep the Cable part.
+      if (to !== typed && NM.equip(typed) && NM.equip(typed) !== NM.equip(to)) ex.variation = NM.equip(typed);
+      var prev = lastTime(ex, w);
       var sets = prev ? prev.ex.sets.map(todo)
                       : null;
-      var ex = { name: name, sets: sets };
+      if (sets) ex.sets = sets;
       // Cardio is minutes: what you chose before, or a new one on a cardio day.
       if (prev && prev.ex.mins != null) ex.mins = prev.ex.mins;
       else if (!prev && w.type === 'cardio' && !EXI[name] && !isTimed(ex)) ex.mins = true;
@@ -1281,7 +1285,7 @@
     list.forEach(function (v) {
       var on = ex.variation === v;
       row.appendChild(el('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', text: tr(v), on: { click: function () {
-        if (on) delete ex.variation; else ex.variation = v; save(); renderWorkout(w);
+        if (on) delete ex.variation; else { ex.variation = v; if (NM.equip(v)) gymHints(w, ex); } save(); renderWorkout(w);
       } } }));
     });
     var add = el('button', { class: 'chip add', text: tr('+ Variation'), on: { click: function () {
@@ -1326,14 +1330,82 @@
   }
   // Rename everywhere: every entry of exercise `id`, whatever it was called.
   // A name another exercise already has joins them (you're asked first).
-  function renameAll(id, nu) {
-    var into = otherEid(nu, id);
+  // into = the eid of an exercise you picked to join (Merge in Progress).
+  function renameAll(id, nu, into) {
+    unjoin(nu);
+    into = into || otherEid(nu, id);
+    // Names you joined to the old name now mean the new one.
+    var olds = {};
+    db.workouts.forEach(function (w) { w.exercises.forEach(function (e) { if (eidOf(e) === id) olds[e.name.trim().toLowerCase()] = 1; }); });
+    for (var s in db.same || {}) if (olds[db.same[s].trim().toLowerCase()]) db.same[s] = nu;
     Object.keys(db.queued || {}).forEach(function (t) {
       db.queued[t] = db.queued[t].map(function (n) { return eidOf(n) === id ? nu : n; })
         .filter(function (n, i, a) { return a.indexOf(n) === i; });
     });
     db.workouts.forEach(function (w) { w.exercises.forEach(function (e) { if (!e.eid) e.eid = eidOf(e); }); });
     window.LIFTLOG_NAMES.renameEid(db.workouts, id, nu, into, Date.now());
+    return Object.keys(olds);
+  }
+  // The name you joined this one to (Merge, or "Is it this one?"), else itself.
+  function joined(n) { return (db.same && db.same[n.trim().toLowerCase()]) || n; }
+  // You picked this name yourself: it no longer stands for another one.
+  function unjoin(n) { if (db.same) { delete db.same[n.trim().toLowerCase()]; eidCache = null; } }
+  // Merge: exercise `from` becomes `to` in every workout, with Undo. Typing or
+  // importing the old name later goes to `to` as well.
+  function mergeEx(from, to) {
+    var id = eidOf(from), into = eidOf(to);
+    var q = JSON.stringify(db.queued || {}), same = JSON.stringify(db.same || {}), before = {};
+    db.workouts.forEach(function (w) { if (hasEx(w, from) || hasEx(w, to)) before[w.id] = JSON.stringify(w.exercises); });
+    // Cable and machine versions: each day keeps a label saying which it was.
+    var a = NM.equip(from), b = NM.equip(to);
+    if (a && b && a !== b) db.workouts.forEach(function (w) { w.exercises.forEach(function (e) {
+      var k = eidOf(e); if (!e.variation && (k === id || k === into)) e.variation = k === id ? a : b;
+    }); });
+    var olds = renameAll(id, to, into);
+    db.same = db.same || {};
+    olds.forEach(function (n) { if (n !== to.trim().toLowerCase()) db.same[n] = to; });
+    save(); route();
+    showUndo(tr('Merged into {0}', exName(to)), function () {
+      var now = Date.now();
+      db.queued = JSON.parse(q); db.same = JSON.parse(same);
+      db.workouts.forEach(function (w) {
+        if (!before[w.id]) return;
+        w.exercises = JSON.parse(before[w.id]);
+        // Newer than the merge, so a sync doesn't bring the merged name back.
+        w.exercises.forEach(function (e) { if (e.eid === id) e.named = now; });
+      });
+      save(); route();
+    });
+  }
+  // Progress exercise page: pick the exercise that is really this same one.
+  // Names that share the most words come first.
+  var mergeOpen = false;
+  function mergeBox(name) {
+    var box = el('div', { class: 'merge' }, [
+      el('button', { class: 'ghost', 'aria-expanded': String(mergeOpen), text: mergeOpen ? tr('Cancel') : tr('Merge with another exercise'), on: { click: function () {
+        mergeOpen = !mergeOpen; showAll.merge = false; renderExercise(name);
+      } } })
+    ]);
+    if (!mergeOpen) return box;
+    var mine = words(name);
+    var rows = progRows().filter(function (r) { return !sameEx(r.name, name); }).map(function (r, i) {
+      return { r: r, i: i, n: words(r.name).filter(function (x) { return mine.indexOf(x) >= 0; }).length };
+    }).sort(function (a, b) { return b.n - a.n || a.i - b.i; });
+    box.appendChild(el('p', { class: 'sub', text: rows.length ? tr('Which one is the same as {0}?', exName(name)) : tr('No other exercises yet.') }));
+    var list = el('div', { class: 'list' });
+    rows.slice(0, showAll.merge ? rows.length : SHOW).forEach(function (o) {
+      var r = o.r;
+      list.appendChild(el('button', { class: 'row', on: { click: function () {
+        if (!confirm(tr('Merge “{0}” into “{1}”? All its days move to “{1}”.', exName(r.name), exName(name)))) return;
+        mergeOpen = false; mergeEx(r.name, name);
+      } } }, [
+        el('div', { class: 'grow' }, [el('div', { text: exName(r.name) }), el('div', { class: 'sub', text: r.h.length === 1 ? tr('1 day') : tr('{0} days', r.h.length) })]),
+        el('span', { class: 'top-w', text: r.h[r.h.length - 1].top + U(r.h[0]) })
+      ]));
+    });
+    box.appendChild(list);
+    box.appendChild(moreBtn('merge', rows.length, function () { renderExercise(name); }));
+    return box;
   }
 
   function move(w, i, d) {
@@ -1438,6 +1510,7 @@
         nameEdit(exName(ex.name), tr('Rename exercise'), function (v) {
           var old = ex.name, nu = askFull(canon(v));
           if (!nu || nu === old) return;
+          unjoin(nu);
           var id = eidOf(ex), into = otherEid(nu, id);
           var others = db.workouts.filter(function (x) { return x !== w && x.exercises.some(function (e) { return eidOf(e) === id; }); }).length;
           if (others && confirm(tr('Also change “{0}” to “{1}” in {2} other workouts?', exName(old), exName(nu), others))) renameAll(id, nu);
@@ -1547,8 +1620,9 @@
         if (d) all = all.concat(d.all);
         var most = ex.sets.reduce(function (m, st) { return Math.max(m, num(st.reps) || 0); }, 0);
         var u = isTimed(ex) ? 's' : ' ' + tr('reps');
+        if (d && ex.variation && d.sets.indexOf(txt) < 0) txt = d.sets + ' · ' + txt;
         if (!d || top > d.top) days[w.date] = { date: w.date, type: w.type, top: top, sets: txt, all: all, most: most, u: u };
-        else d.all = all;
+        else { d.all = all; if (ex.variation) d.sets = txt; }
       });
     });
     var h = Object.keys(days).sort().map(function (k) { return days[k]; });
@@ -1698,7 +1772,7 @@
   var lastEx = null;
   var exGym = ''; // gym picked on this page, '' = all
   function renderExercise(name) {
-    if (lastEx !== name) { showAll.ex = false; lastEx = name; exGym = ''; }
+    if (lastEx !== name) { showAll.ex = false; mergeOpen = false; lastEx = name; exGym = ''; }
     var h = historyOf(name), at = GY.list(db).filter(function (g) { return historyOf(name, g.id).length; });
     if (at.length < 2 || !at.some(function (g) { return g.id === exGym; })) exGym = '';
     if (exGym) h = historyOf(name, exGym);
@@ -1712,7 +1786,7 @@
     app.appendChild(el('div', { class: 'rename' }, [
       nameEdit(exName(name), tr('Rename everywhere'), function (v) {
         var nu = canon(v); if (!nu || nu === name) { renderExercise(name); return; }
-        var merge = historyOf(nu).length;
+        var merge = !sameEx(nu, name) && historyOf(nu).length;
         if (!confirm(merge ? tr('Rename “{0}” to “{1}” in {2} workouts? It joins your existing “{1}”.', exName(name), exName(nu), days)
                            : tr('Rename “{0}” to “{1}” in {2} workouts?', exName(name), exName(nu), days))) { renderExercise(name); return; }
         renameAll(eidOf(name), nu); save();
@@ -1720,6 +1794,7 @@
       }),
       el('span', { class: 'sub', text: tr('Tap the name to rename it everywhere') })
     ]));
+    app.appendChild(mergeBox(name));
     // Done at 2+ gyms: see all of them, or just one.
     if (at.length > 1) app.appendChild(el('div', { class: 'chips gym-filter', role: 'group', 'aria-label': tr('Gym') }, [{ id: '' }].concat(at).map(function (g) {
       return el('button', { class: 'chip' + (g.id === exGym ? ' on' : ''), 'aria-pressed': String(g.id === exGym), text: g.id ? gymName(g.id) : tr('All gyms'), on: { click: function () {
@@ -3715,7 +3790,7 @@
       set({ step: 'load', pct: 0, engine: engine, stop: function () { stop = true; } });
       AI.load(engine, function (f) { if (imp.ai && imp.ai.step === 'load') { imp.ai.pct = Math.round(f * 100); paint(); } }).then(function (ask) {
         set({ step: 'run', done: 0, total: 0, stop: function () { stop = true; imp.ai.stopping = true; paint(); } });
-        var o = { today: today(), unit: db.unit, canon: canon, typeOf: knownType, dayFirst: lang === 'es' };
+        var o = { today: today(), unit: db.unit, canon: function (n) { return joined(canon(n)); }, typeOf: knownType, dayFirst: lang === 'es' };
         return AI.fixSkipped(imp.text, window.LIFTLOG_NOTES.parse, o, ask, function (i, n) {
           if (imp.ai) { imp.ai.done = i; imp.ai.total = n; paint(); }
         }, function () { return stop; });
@@ -3795,7 +3870,7 @@
       var msg = el('p', { class: 'status warn' });
       app.appendChild(msg);
       app.appendChild(el('button', { class: 'primary wide', text: tr('Preview'), on: { click: function () {
-        var found = window.LIFTLOG_NOTES.parse(imp.text, { today: today(), unit: db.unit, canon: canon, typeOf: knownType, dayFirst: lang === 'es' });
+        var found = window.LIFTLOG_NOTES.parse(imp.text, { today: today(), unit: db.unit, canon: function (n) { return joined(canon(n)); }, typeOf: knownType, dayFirst: lang === 'es' });
         if (!found.length) { msg.textContent = tr('No workouts found. Start each one with a date, then lines like "Glute bridge 10x70, 10x100".'); return; }
         found.forEach(function (x) { x.skip = false; });
         imp.list = found; imp.ai = null; imp.aiNote = ''; renderImport();

@@ -334,6 +334,9 @@ h2 {
 .rename { display: flex; flex-direction: column; gap: 2px; margin: -4px 0 16px; }
 .rename h3 { margin: 0; font-size: 18px; font-weight: 600; }
 .rename .sub { color: var(--muted); font-size: 13px; }
+.merge { margin: -8px 0 16px; }
+.merge .ghost:first-child { padding: 6px 0; }
+.merge p { margin: 6px 0 4px; }
 
 /* Variations, notes, no-weight reps */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }

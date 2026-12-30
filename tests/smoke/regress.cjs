@@ -75,6 +75,20 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await p.waitForTimeout(2000);
   await p.waitForTimeout(3000);
   ok(await p.evaluate((id) => window.__cloud.workouts.some(w => w.id === id), wid), 'sync: in-progress workout reached cloud');
+  // Merge two exercises on the Progress page, undo, merge again, type the old name
+  const names = async () => (await db()).workouts.flatMap(w => w.exercises.map(e => e.name));
+  await p.evaluate(() => { location.hash = '#progress/' + encodeURIComponent('Machine hip thrust'); });
+  const doMerge = async () => { await p.click('text=Merge with another exercise'); await p.click('.merge .row >> nth=0'); await p.waitForTimeout(200); };
+  const was = await names();
+  await doMerge();
+  ok(!(await names()).includes('Hip thrust'), 'merge: Hip thrust joined Machine hip thrust');
+  ok((await db()).workouts.find(w => w.id === 'a').exercises[0].sets.length === 3, 'merge: same-day sets joined, none lost');
+  await p.click('.undo button'); await p.waitForTimeout(3500);
+  ok(JSON.stringify(await names()) === JSON.stringify(was), 'merge: Undo brings both back, also after sync');
+  await doMerge();
+  await p.evaluate(() => { location.hash = ''; }); await p.click('button.big.upper'); await p.waitForTimeout(200);
+  await p.fill('.add-ex input', 'hip thrust'); await p.click('.add-ex button'); await p.waitForTimeout(200);
+  ok(!(await names()).some(n => /^hip thrust$/i.test(n)), 'merge: typing the old name adds the merged exercise');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');
   await b.close();

@@ -129,14 +129,20 @@
       var seen = {};
       w.exercises.forEach(function (e) {
         var id = eidOf(e);
-        if (seen[id] || !exHasData(e)) return;
+        if (!exHasData(e)) return;
+        if (seen[id]) {
+          // Done twice that day, e.g. Cable and Machine: both come back.
+          var f = first[id];
+          if (f.day === d && !f.exs.some(function (x) { return (x.variation || '') === (e.variation || ''); })) f.exs.push(e);
+          return;
+        }
         seen[id] = 1;
         count[id] = (count[id] || 0) + 1;
-        if (!first[id]) { first[id] = { ex: e, day: d }; order.push(id); }
+        if (!first[id]) { first[id] = { exs: [e], day: d }; order.push(id); }
       });
     });
     return order.filter(function (id) { return first[id].day === 0 || count[id] >= 2; })
-      .map(function (id) { return first[id].ex; });
+      .reduce(function (out, id) { return out.concat(first[id].exs); }, []);
   }
 
   // How often you did each exercise on this day type (logged only, other
