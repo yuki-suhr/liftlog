@@ -823,3 +823,23 @@ button.cal-d:not(.on) { color: var(--text); opacity: .85; }
 .gym-menu .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .gym-menu button:not(.x) { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-weight: 600; font-size: 14px; padding: 6px 12px; }
 .gym-menu button.del { color: #ff4d4f; }
+
+/* Yearly Wrapped (Dec 25-31) */
+.wrap-open { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; border-radius: 16px; padding: 16px 18px; margin-bottom: 12px; font-weight: 600; text-align: left; color: #fff; background: linear-gradient(120deg, #7a35d8, #3a5fe0); }
+.wrap-open .chev { color: #fff; }
+.wrap-bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; margin-bottom: 14px; }
+.wrap-bar span { display: block; height: 100%; background: var(--purple); }
+.wrap-card { min-height: min(460px, 62vh); border-radius: 24px; padding: 28px 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; }
+.wrap-card.purple { background: linear-gradient(160deg, #8a3fe8, #4a1f9c); }
+.wrap-card.blue { background: linear-gradient(160deg, #3d68ee, #1d3496); }
+.wrap-card.pink { background: linear-gradient(160deg, #d92f7d, #861a57); }
+.wrap-card.teal { background: linear-gradient(160deg, #0f8585, #0a4a5c); }
+.wrap-card.coral { background: linear-gradient(160deg, #d2492f, #8a2440); }
+.wrap-emoji { font-size: 72px; line-height: 1.2; }
+.wrap-small { font-weight: 600; margin-top: 14px; }
+.wrap-huge { font-size: 52px; font-weight: 800; line-height: 1.1; margin: 8px 0 14px; max-width: 100%; overflow-wrap: anywhere; }
+.wrap-huge.long { font-size: 38px; }
+.wrap-btns { display: flex; gap: 10px; margin-top: 14px; }
+.wrap-btns button { flex: 1; border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--soft); color: var(--text); font-weight: 600; }
+.wrap-btns .next { background: var(--purple); border-color: var(--purple); color: var(--purple-ink, #fff); }
+.wrap-btns button:disabled { opacity: .4; }
