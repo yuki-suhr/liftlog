@@ -14,6 +14,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
 (async () => {
   const b = await chromium.launch();
   const p = await (await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } })).newPage();
+  p.setDefaultTimeout(5000);
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('dialog', d => d.accept());
@@ -89,6 +90,17 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   await p.evaluate(() => { location.hash = ''; }); await p.click('button.big.upper'); await p.waitForTimeout(200);
   await p.fill('.add-ex input', 'hip thrust'); await p.click('.add-ex button'); await p.waitForTimeout(200);
   ok(!(await names()).some(n => /^hip thrust$/i.test(n)), 'merge: typing the old name adds the merged exercise');
+  // Warm-up cardio: rename it on the Progress screen
+  await p.evaluate(() => { location.hash = '#progress'; }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('liftlog.v1')); d.workouts.slice(0, 2).forEach((w, i) => { w.cardio = { name: i ? 'Treadmill' : '', minutes: '1' + i }; w.updated = Date.now() + 1e5; }); localStorage.setItem('liftlog.v1', JSON.stringify(d)); });
+  await p.reload(); await p.waitForTimeout(1200);
+  await p.click('.prog-grp:has-text("Cardio")');
+  const cards = () => p.$$eval('.row.prog.static h3', x => x.map(e => e.textContent));
+  ok((await cards()).sort().join() === 'Cardio warm-up,Treadmill', 'cardio: one row per machine');
+  for (const n of ['Cardio warm-up', 'Treadmill']) {
+    await p.click('.row.prog.static h3:text-is("' + n + '")'); await p.fill('.ex-name-in', 'stairmaster'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  }
+  ok((await cards()).join() === 'Stairmaster' && (await db()).workouts.filter(w => w.cardio && w.cardio.name === 'Stairmaster' && /^1[01]$/.test(w.cardio.minutes)).length === 2, 'cardio: renamed and joined, minutes kept');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');
   await b.close();

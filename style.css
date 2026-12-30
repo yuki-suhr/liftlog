@@ -160,6 +160,7 @@ h2 {
 .chart-box .chart { cursor: pointer; }
 .row.prog { flex-direction: column; align-items: stretch; gap: 6px; }
 .prog-head { display: flex; align-items: center; gap: 12px; }
+.prog-head h3 { margin: 0; font-size: inherit; font-weight: inherit; }
 .chart.mini { margin-top: 2px; }
 .chart .val { fill: var(--text); font-size: 12px; font-weight: 600; }
 .tip { font-size: 13px; color: var(--text); padding: 6px 4px 0; display: flex; align-items: center; gap: 8px; }
