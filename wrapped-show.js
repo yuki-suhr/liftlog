@@ -14,8 +14,10 @@
   // Each scene: [background, text color, html, seconds].
   function scenes(d, o) {
     var t = function () { return esc(o.t.apply(null, arguments)); }, n = o.n, u = '<small>' + esc(d.unit) + '</small>', out = [];
+    // Korean letters are about 1.6x as wide.
+    function wide(s) { return String(s).replace(/[\u3131-\uffff]/g, 'mm').length * .8 + String(s).replace(/[\u3131-\uffff]/g, '').length * .2; }
     // fs keeps the longest thing on one line: width / characters.
-    function fit(text, max) { return Math.min(max, Math.floor(150 / Math.max(1, String(text).length))) + 'cqw'; }
+    function fit(text, max) { return Math.min(max, Math.floor(150 / Math.max(1, wide(text)))) + 'cqw'; }
     function count(v, max, pre, after, d0) { return '<p class="ws-n ws-up"' + css({ fs: fit((pre || '') + n(v) + (after ? 'l' : ''), max), d: (d0 || .3) + 's' }) + '>' + (pre || '') + '<span data-to="' + v + '">' + n(v) + '</span>' + (after || '') + '</p>'; }
     function line(cls, text, dl) { return '<p class="ws-' + cls + ' ws-up"' + css({ d: dl + 's' }) + '>' + text + '</p>'; }
 
@@ -34,7 +36,7 @@
       dots += '<i' + css({ x: (r * Math.cos(a)).toFixed(1), y: (r * Math.sin(a)).toFixed(1), s: Math.max(3, Math.min(9, 70 / Math.sqrt(N))).toFixed(1) + 'cqw', c: DAY[ty][0], d: (.2 + k / N * 1.2).toFixed(2) + 's' }) + '></i>';
     });
     out.push(['#0b0b12', '#fff', '<div class="ws-dots" aria-hidden="true">' + dots + '</div>' + line('l', t('You showed up'), .2) +
-      '<div class="ws-mid">' + count(d.workouts, 30, '', '', .4) + line('s', t('workouts'), .7) + '</div>' +
+      '<div class="ws-mid">' + count(d.workouts, 30, '', '', .4) + line('s', t(d.workouts === 1 ? 'workout' : 'workouts'), .7) + '</div>' +
       line('s ws-end', t('One light for every workout') + (d.minutes ? '<br>' + t('plus {0} minutes of cardio', n(d.minutes)) : ''), 1.2), 7]);
 
     if (d.types.length) out.push([DAY[d.types[0].type][0], DAY[d.types[0].type][1], '<div class="ws-fill">' + d.types.map(function (x, i) {
@@ -44,7 +46,7 @@
     if (d.favorite) {
       var row = '<span>' + new Array(9).join(esc(d.favorite.name) + ' &nbsp;') + '</span>';
       out.push(['#b07bff', '#14062e', '<div class="ws-reel" aria-hidden="true">' + new Array(12).join(row) + '</div><div class="ws-plaque ws-pop">' +
-        '<p class="ws-l">' + t('Your favorite exercise') + '</p><p class="ws-n"' + css({ fs: Math.min(20, Math.floor(140 / Math.max.apply(null, d.favorite.name.split(' ').map(function (w) { return w.length; })))) + 'cqw' }) + ' >' + esc(d.favorite.name) + '</p><p class="ws-s" style="margin-top:2.5cqh">' +
+        '<p class="ws-l">' + t('Your favorite exercise') + '</p><p class="ws-n"' + css({ fs: Math.min(20, Math.floor(140 / Math.max.apply(null, d.favorite.name.split(' ').map(wide)))) + 'cqw' }) + ' >' + esc(d.favorite.name) + '</p><p class="ws-s" style="margin-top:2.5cqh">' +
         (d.favorite.days === 1 ? t('You did it on 1 day') : t('You came back to it {0} times', d.favorite.days) + '<br>' + t('It must be love')) + '</p></div>', 6]);
     }
 
@@ -71,17 +73,17 @@
     if (a) {
       var herd = '', m = Math.min(a.n, 24), tone = ['#7a2f4b', '#561b3b', '#2f0b2a'];
       for (var i = 0; i < m; i++) {
-        var rows = Math.min(3, m), depth = i % rows, per = Math.ceil((m - depth) / rows), col = Math.floor(i / rows), w = m === 1 ? 74 : Math.min([24, 32, 43][depth], 94 / per - 3);
-        herd += '<svg viewBox="2 5 20 14" aria-hidden="true"' + css({ w: w + 'cqw', b: [30, 16, 1][depth] + 'cqh', l: (m === 1 ? 13 : (97 - per * (w + 3)) * [.5, .8, .3][depth] + 3 + col * (w + 3)).toFixed(1) + 'cqw', c: tone[depth], d: (.3 + (per - col) * .25 + depth * .15).toFixed(2) + 's' }) + '><path d="' + ANIMAL[a.kind] + '"/></svg>';
+        var rows = Math.min(m > 9 ? 4 : 3, m), depth = i % rows, per = Math.ceil((m - depth) / rows), col = Math.floor(i / rows), w = m === 1 ? 74 : Math.min([24, 32, 43, 43][depth], 125 / per - 3), gap = Math.min(w + 3, 94 / per);
+        herd += '<svg viewBox="2 5 20 14" aria-hidden="true"' + css({ w: w + 'cqw', b: (rows === 4 ? [32, 22, 11, 1] : [30, 16, 1])[depth] + 'cqh', l: (m === 1 ? 13 : (94 - per * gap) * [.5, .8, .3, .5][depth] + 3 + (gap - w) / 2 + col * gap).toFixed(1) + 'cqw', c: tone[Math.min(depth, 2)], d: (.3 + (per - col) * .25 + depth * .15).toFixed(2) + 's' }) + '><path d="' + ANIMAL[a.kind] + '"/></svg>';
       }
       out.push(['#ff5a36', '#2f0b2a', '<div class="ws-sun"></div><div class="ws-parade">' + herd + '</div>' + line('l', t('You lifted {0} in total', n(d.volume) + ' ' + d.unit), .2) + count(a.n, 40, '', '', .4) + line('l', esc(a.label), .6) + line('s', esc(a.note), .9), 7]);
     }
 
     var f = [[t('Workouts'), n(d.workouts)]];
-    if (d.gained) f.push([t('Pounds gained'), '+' + n(d.gained) + ' ' + esc(d.unit)]);
+    if (d.gained) f.push([t(d.unit === 'kg' ? 'Weight gained' : 'Pounds gained'), '+' + n(d.gained) + ' ' + esc(d.unit)]);
     if (d.favorite) f.push([t('Favorite'), esc(d.favorite.name)]);
     if (d.types.length) f.push([t('Most trained'), esc(d.types[0].label)]);
-    out.push(['#6b2bff', '#fff', '<div class="ws-rays"></div>' + line('l', t('{0} in one look', d.year), .2) + '<p class="ws-n ws-pop"' + css({ fs: fit(o.t('Stronger'), 21), d: '.4s' }) + '>' + t('Stronger') + '</p>' + bar + '<dl class="ws-facts">' + f.map(function (x, i) {
+    out.push(['#6b2bff', '#fff', '<div class="ws-rays"></div>' + line('l', t('{0} in one look', d.year), .2) + '<p class="ws-n ws-pop"' + css({ fs: fit(o.t('Stronger'), 21), d: '.4s' }) + '>' + t('Stronger') + '</p>' + bar.replace('ws-bar', 'ws-bar sm') + '<dl class="ws-facts">' + f.map(function (x, i) {
       return '<div class="ws-up"' + css({ d: (.7 + i * .15).toFixed(2) + 's' }) + '><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>';
     }).join('') + '</dl><button class="ws-again ws-up"' + css({ d: '1.4s' }) + '>' + t('Replay') + '</button>', 0]);
     return out;
@@ -94,6 +96,7 @@
     root.innerHTML = '<div class="ws-stage"><div class="ws-segs">' + list.map(function (s) { return '<i' + css({ len: (s[3] || .6) + 's' }) + '></i>'; }).join('') + '</div><div class="ws-live" aria-live="polite"></div>' +
       '<button class="ws-tap prev" aria-label="' + esc(o.t('Back')) + '"></button><button class="ws-tap next" aria-label="' + esc(o.t('Next')) + '"></button>' + (o.close ? '<button class="ws-x" aria-label="' + esc(o.t('Close')) + '">×</button>' : '') + '</div>';
     document.body.appendChild(root);
+    document.body.style.overflow = 'hidden';
     var live = root.querySelector('.ws-live'), segs = root.querySelectorAll('.ws-segs i');
 
     function go(i) {
@@ -122,7 +125,7 @@
         if (p < 1) raf = requestAnimationFrame(step);
       })(0);
     }
-    function close() { cancelAnimationFrame(raf); document.removeEventListener('keydown', key); root.remove(); }
+    function close() { cancelAnimationFrame(raf); document.removeEventListener('keydown', key); root.remove(); document.body.style.overflow = ''; }
     function key(e) {
       if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1);
       else if (e.key === 'Escape' && o.close) o.close();
