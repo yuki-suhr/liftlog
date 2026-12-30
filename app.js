@@ -649,24 +649,26 @@
   // ---------- yearly Wrapped (Dec 25-31) ----------
   var WR = window.LIFTLOG_WRAPPED, wrapStep = 0;
   function wrapStats() {
-    var y = WR.season(today()), s = y && WR.stats(db.workouts, y, { eidOf: eidOf, isTimed: isTimed });
-    return s && s.workouts ? s : null;
+    var y = WR.season(today()), s = y && WR.stats(db.workouts, y, { eidOf: eidOf });
+    return s && s.any ? s : null;
   }
   function wrapCards(s) {
     var u = ' ' + db.unit, n = function (v) { return v.toLocaleString(locale()); }, g = s.gains[0], f = s.favorite;
     var ton = db.unit === 'kg' ? 5400 : 12000, cat = db.unit === 'kg' ? 4.5 : 10, big = Math.floor(s.volume / ton), cats = Math.floor(s.volume / cat);
     var gain = s.gained ? '+' + n(s.gained) + u : '';
+    // Which machine and gym the biggest growth was on, when it isn't obvious.
+    var where = !g ? '' : (g.variation ? ' (' + tr(g.variation) + ')' : '') + (g.gym !== GY.home(db) ? ' · ' + gymName(g.gym) : '');
     // [color, emoji, small line, huge line, two short lines]
     return [
       ['purple', '🎁', tr('Your year in lifting'), String(s.year), 'LiftLog Wrapped', ''],
-      ['blue', '📅', tr('You showed up'), s.workouts === 1 ? tr('1 time') : tr('{0} times', n(s.workouts)), tr('workouts logged this year'), s.minutes ? tr('plus {0} minutes of cardio', n(s.minutes)) : ''],
-      s.types.length ? ['pink', s.types[0].type === 'upper' ? '💪' : s.types[0].type === 'core' ? '🔥' : '🍑', tr('You hit this the most'), label(s.types[0].type), s.types.map(function (t) { return short(t.type) + ' ' + t.n; }).join(' · '), ''] : null,
-      f ? ['purple', '💜', tr('Your favorite exercise'), exName(f.name), f.days === 1 ? tr('You did it on 1 day') : tr('You came back to it {0} times', f.days), f.days > 1 ? tr('It must be love') : ''] : null,
-      g ? ['teal', '🚀', tr('Your biggest growth'), '+' + n(g.add) + u, exName(g.name) + ': ' + g.from + ' → ' + g.to + u, tr('since your first log')] : null,
+      ['blue', '📅', tr('You showed up'), s.days === 1 ? tr('1 day') : tr('{0} days', n(s.days)), tr('with a workout this year'), s.minutes ? tr('plus {0} minutes of cardio', n(s.minutes)) : ''],
+      s.types.length ? ['pink', s.types[0].type === 'upper' ? '💪' : s.types[0].type === 'core' ? '🔥' : '🍑', tr('You hit this the most'), label(s.types[0].type), s.types.map(function (t) { return short(t.type) + ' ' + t.n; }).join(' · '), tr('days this year')] : null,
+      f ? ['purple', '💜', tr('Your favorite exercise'), exName(f.name), f.days === 1 ? tr('You did it on 1 day') : tr('You did it on {0} days this year', f.days), f.days > 1 ? tr('It must be love') : ''] : null,
+      g ? ['teal', '🚀', tr('Your biggest growth'), '+' + n(g.add) + u, exName(g.name) + where + ': ' + g.from + ' → ' + g.to + u, tr('from your first log to your best')] : null,
       gain ? ['blue', '💪', tr('All your gains together'), gain, s.gains.length === 1 ? tr('on 1 exercise') : tr('across {0} exercises', s.gains.length), tr('since you started logging')] : null,
-      big ? ['coral', '🐘', tr('Cute little fact'), big === 1 ? tr('1 elephant') : tr('{0} elephants', n(big)), tr('You lifted {0} in total', n(s.volume) + u), tr('An elephant is about {0}', n(ton) + u)]
-        : cats ? ['coral', '🐈', tr('Cute little fact'), cats === 1 ? tr('1 cat') : tr('{0} cats', n(cats)), tr('You lifted {0} in total', n(s.volume) + u), tr('A cat is about {0}', cat + u)] : null,
-      ['purple', '✨', tr('{0} in one look', s.year), tr('Stronger'), (s.workouts === 1 ? tr('1 workout') : tr('{0} workouts', n(s.workouts))) + (gain ? ' · ' + gain : ''), f ? tr('Favorite: {0}', exName(f.name)) : '']
+      big ? ['coral', '🐘', tr('Cute little fact'), big === 1 ? tr('1 elephant') : tr('{0} elephants', n(big)), tr('You lifted {0} this year', n(s.volume) + u), tr('An elephant is about {0}', n(ton) + u)]
+        : cats ? ['coral', '🐈', tr('Cute little fact'), cats === 1 ? tr('1 cat') : tr('{0} cats', n(cats)), tr('You lifted {0} this year', n(s.volume) + u), tr('A cat is about {0}', cat + u)] : null,
+      ['purple', '✨', tr('{0} in one look', s.year), tr('Stronger'), (s.days === 1 ? tr('1 day') : tr('{0} days', n(s.days))) + (gain ? ' · ' + gain : ''), f ? tr('Favorite: {0}', exName(f.name)) : '']
     ].filter(Boolean);
   }
   function renderWrapped(s) {
